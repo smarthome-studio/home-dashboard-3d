@@ -518,7 +518,7 @@ class Home3dCard extends HTMLElement {
     { const b = (this.spB = el('button', 'lk gl sp2', icon('mdi:arrow-expand-left') + '<b>패널 보이기</b>')); b.setAttribute('aria-label', '패널 보이기'); b.onclick = () => this.setBig(false); this.S.append(b); }
     const all = this.c.rooms.flatMap((r) => r.rects); this.B = [Math.min(...all.map((r) => r[0])), Math.min(...all.map((r) => r[1])), Math.max(...all.map((r) => r[2])), Math.max(...all.map((r) => r[3]))]; this.view = { x: (this.B[0] + this.B[2]) / 2, z: (this.B[1] + this.B[3]) / 2, th: 0.22, ph: 0.6, r: 24 }; this.goal = { ...this.view }; this.mk = null; this.up = false; this.po = null; this.S.classList.remove('up', 'dn'); this.input();
     /* 같은 조명 상태로 본 적이 있으면 그때의 완성 화면을, 없으면 간단한 입체 도면을 먼저 보여 줌 */
-    this.pw = performance.now() + 90; this.poster();
+    this.pad ||= { l: 0, r: 0, t: 0, b: 0 }; this.pw = performance.now() + 90; this.poster();
     this.ready = true;
     this.setLv = (n) => { n = clamp(n, 0, 2); if (n === this.lv) return; this.lv = n; this.fitUi(); this.frame(); };
     /* 패널을 숨기면 3D가 빈자리까지 넓어짐. 직접 확대·이동해 둔 화면이면 그 크기는 그대로 두고 가운데만 맞춤 */
