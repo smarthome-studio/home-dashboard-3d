@@ -86,12 +86,18 @@ furniture:
   r: 90
   sm: [-0.92, 0, 0.92]
   up: 2
-- k: tvwall
-  x: 5.08
+- k: lowtv
+  x: 5.0
   z: 4.95
-  w: 2.4
-  d: 0.24
-  tw: 1.45
+  w: 2.0
+  d: 0.4
+  h: 0.35
+  r: -90
+- k: tvw
+  x: 5.2
+  z: 4.95
+  w: 1.45
+  gy: 1.2
   r: -90
   e: media_player.tv
 - k: shag
