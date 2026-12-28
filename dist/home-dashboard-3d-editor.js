@@ -461,7 +461,7 @@ class Home3dEditor extends HTMLElement {
   }
 
   /* ── 3D로 보기: 지금 그린 집을 실제 카드로 띄움. 기기는 움직이지 않음 ── */
-  safe() { const h = this.hs; return h && { ...h, callService: async () => ({}), callWS: (q) => (/^(call_service|frontend\/set_user_data)$/.test(q.type) ? Promise.resolve({}) : h.callWS(q)) }; }
+  safe() { const h = this.hs; return h && { ...h, callService: async () => ({}), callWS: (q) => (q.service !== 'get_forecasts' && /^(call_service|frontend\/set_user_data)$/.test(q.type) ? Promise.resolve({}) : h.callWS(q)) }; }
   prev(on = !this.v3) {
     if (!on) { if (!this.v3) return; this.v3.parentNode?.remove(); clearTimeout(this.v3.v?.dt); this.v3.v?.teardown?.(); this.v3 = null; this.pB?.classList.remove('on'); return; }
     const w = h$('div', 'v3'), c = document.createElement('home-dashboard-3d'), H = this.mp.getBoundingClientRect().height; w.style.setProperty('--header-height', `calc(100dvh - ${H}px)`); try { c.setConfig({ ...this.out(), type: 'custom:home-dashboard-3d' }); } catch (e) { this.say = '3D로 띄우지 못했습니다: ' + e.message; return this.all(); } c.hass = this.safe(); w.append(c, h$('div', 'no', '미리보기입니다. 눌러도 실제 기기는 움직이지 않습니다')); this.mp.append(w); this.v3 = c; this.pB.classList.add('on');
