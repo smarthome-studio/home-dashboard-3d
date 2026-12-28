@@ -2723,21 +2723,35 @@ const KEEP = new Map();
 class Home3dShell extends HTMLElement {
   setConfig(c) {
     if (!Array.isArray(c.rooms)) throw new Error('rooms 설정이 필요합니다'); const k = JSON.stringify(c); if (this.v && this.k === k) return; this.k = k; this.cf = c;
-    if (!c.rooms.some((r) => r.rects?.length)) { this.v = null; const e = el('div'); e.style.cssText = 'display:grid;place-content:center;text-align:center;gap:6px;min-height:240px;padding:24px;box-sizing:border-box;border-radius:12px;background:#141a2c;color:#e8ecf8;font:500 15px/1.5 system-ui,sans-serif'; e.append(Object.assign(el('b'), { textContent: '아직 그린 집이 없습니다' }), Object.assign(el('span'), { textContent: '대시보드 편집에서 이 카드의 "편집"을 누르고 집을 그려 주세요' })); this.replaceChildren(e); return; }
+    if (!c.rooms.some((r) => r.rects?.length)) { this.v = null; if (c.start) { this.begin(c); return; } const e = el('div'); e.style.cssText = 'display:grid;place-content:center;text-align:center;gap:6px;min-height:240px;padding:24px;box-sizing:border-box;border-radius:12px;background:#141a2c;color:#e8ecf8;font:500 15px/1.5 system-ui,sans-serif'; e.append(Object.assign(el('b'), { textContent: '아직 그린 집이 없습니다' }), Object.assign(el('span'), { textContent: '대시보드 편집에서 이 카드의 "편집"을 누르고 집을 그려 주세요' })); this.replaceChildren(e); return; }
     this.take(); if (this.isConnected) this.replaceChildren(this.v);
   }
   take() {
     let v = KEEP.get(this.k); if (!v || v.isConnected) { v = document.createElement('home-dashboard-3d-view'); v.setConfig(this.cf); for (const [q, o] of KEEP) if (!o.isConnected) { clearTimeout(o.dt); if (o.built) o.teardown(); KEEP.delete(q); } KEEP.set(this.k, v); }
     this.v = v; if (this.hs) v.hass = this.hs;
   }
-  set hass(h) { this.hs = h; if (this.v) this.v.hass = h; }
+  set hass(h) { this.hs = h; if (this.v) this.v.hass = h; else if (this.bE && this.bg?.isConnected) this.bE.hass = h; }
   get hass() { return this.hs; }
   connectedCallback() { this.style.display = 'block'; if (!this.v || this.v.parentNode === this) return; if (this.v.isConnected) this.take(); this.replaceChildren(this.v); }
   getCardSize() { return 12; }
   static getStubConfig(h) { const w = Object.keys(h?.states || {}).find((k) => k.startsWith('weather.')); return { ...(w ? { weather: w } : {}), face: 180, rooms: [], devices: [] }; }
   /* 편집 화면은 카드를 편집할 때만 불러옴 */
+  /* 대시보드 추가 목록으로 만든 새 대시보드: 편집 화면을 바로 보여 주고, 집이 생기면 일반 대시보드로 저장 */
+  async begin(c) {
+    const W = el('div'); W.style.cssText = 'max-width:520px;margin:0 auto;padding:32px 20px;box-sizing:border-box;color:var(--primary-text-color)'; const T = el('h2', '', '3D 홈 대시보드 시작하기'); T.style.cssText = 'font:600 22px/1.4 inherit;margin:0 0 12px'; const say = el('p'); say.style.cssText = 'margin:12px 0;color:var(--error-color,#db4437)'; W.append(T, say); this.replaceChildren(W); this.bg = W;
+    let E; try { E = await Home3dShell.getConfigElement(); } catch (e) { say.textContent = '편집 화면을 불러오지 못했습니다. 새로 고쳐 주세요.'; return; } if (this.bg !== W) return; this.bE = E; E.setConfig({ type: c.type, face: 180, rooms: [], devices: [], ...(c.weather ? { weather: c.weather } : {}) }); if (this.hs) E.hass = this.hs; W.insertBefore(E, say);
+    E.addEventListener('config-changed', async (ev) => {
+      const n = ev.detail.config; ev.stopPropagation(); if (!n.rooms?.length) return; const p = location.pathname.split('/')[1], u = p === 'lovelace' ? null : p; say.textContent = '';
+      try { if (!this.hs.user?.is_admin) throw new Error('관리자 계정으로 저장해야 합니다'); const now = await this.hs.callWS({ type: 'lovelace/config', url_path: u, force: true }); if (now?.strategy?.type !== 'custom:home-dashboard-3d') throw new Error('이미 바뀐 대시보드입니다. 새로 고쳐 주세요'); await this.hs.callWS({ type: 'lovelace/config/save', url_path: u, config: { views: [{ title: '집', path: 'home', type: 'panel', cards: [{ ...n, type: 'custom:home-dashboard-3d' }] }] } }); setTimeout(() => location.reload(), 300); } catch (e) { say.textContent = '저장하지 못했습니다: ' + (e.message || e.code); }
+    });
+  }
   static async getConfigElement() { await import(new URL('./home-dashboard-3d-editor.js' + QV, import.meta.url).href); return document.createElement('home-dashboard-3d-editor'); }
 }
 if (!customElements.get('home-dashboard-3d')) customElements.define('home-dashboard-3d', Home3dShell);
 (window.customCards ||= []).push({ type: 'home-dashboard-3d', name: '3D 홈 대시보드', description: '우리 집을 3D로 보고 조명과 가전을 조작합니다' });
 console.info('home-dashboard-3d', VER);
+/* HA의 '대시보드 추가' 목록에 올림 (HA가 지원할 때만 보임) */
+if (!customElements.get('ll-strategy-dashboard-home-dashboard-3d')) {
+  customElements.define('ll-strategy-dashboard-home-dashboard-3d', class extends HTMLElement { static async generate(c, h) { const w = Object.keys(h?.states || {}).find((k) => k.startsWith('weather.')); return { views: [{ title: '집', path: 'home', type: 'panel', cards: [{ type: 'custom:home-dashboard-3d', rooms: [], start: true, ...(w ? { weather: w } : {}) }] }] }; } });
+  (window.customStrategies ||= []).push({ type: 'home-dashboard-3d', strategyType: 'dashboard', name: '3D 홈 대시보드', description: '우리 집을 3D로 보며 조명과 가전을 조작합니다', documentationURL: 'https://github.com/smarthome-studio/home-dashboard-3d' });
+}
