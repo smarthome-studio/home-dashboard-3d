@@ -369,7 +369,19 @@ info:
     living: {t: climate.living, h: sensor.living_humidity, pm: sensor.living_pm25}
 ```
 
-`t` 온도, `h` 습도, `pm` 초미세먼지입니다. 없는 센서는 항목을 뺍니다.
+`t` 온도, `h` 습도, `pm` 초미세먼지, `co2` 이산화탄소입니다. 없는 센서는 항목을 뺍니다.
+
+정보 탭에 보일 것도 여기에 씁니다. 사용자가 부탁할 때만 쓰세요. 안 쓰면 날씨, 가족, 배터리, 대기 화면이 기본으로 나옵니다.
+
+```yaml
+info:
+  tab: [wx, ppl, u1, bat, idle]     # 보일 카드와 순서. 빈 목록이면 정보 탭이 사라짐
+  wx: {pm10: sensor.pm10, pm25: sensor.pm25, feel: sensor.feels_like}   # 날씨 카드에 더할 센서
+  people: [{e: person.me, n: 나}]   # 안 쓰면 person 모두
+  bat: {hide: [sensor.old_battery]} # 배터리 카드에서 뺄 것
+  sys:                              # 내 카드. id는 u1, u2처럼 겹치지 않게
+    - {id: u1, t: 전기, i: "mdi:flash", r: [{e: sensor.power, n: 지금 전력}]}
+```
 
 ## 내놓기 전에 확인할 것
 
