@@ -15,4 +15,4 @@ with sync_playwright() as pw:
     p.mouse.move(400,450); p.mouse.down(); p.mouse.move(520,430,steps=6); p.mouse.up(); p.wait_for_timeout(900); g=G(); ok('돌아감',g!=[-40,50],g)
     p.evaluate("()=>{window.K=card;card.remove()}"); p.wait_for_timeout(1100); p.evaluate("()=>document.body.append(K)"); p.wait_for_timeout(900); ok('갔다 오면 시작 각도',G()==[-40,50],G())
     b.close()
-print('실패',bad); sys.exit(bool(bad))
+print('실패한 것',bad,'개'); sys.exit(bool(bad))

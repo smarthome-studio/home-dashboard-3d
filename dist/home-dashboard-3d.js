@@ -1986,12 +1986,11 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
   }
   /* 불꽃 그림 */
   flame(q, x, y, s, c) { q.fillStyle = c; q.beginPath(); q.moveTo(x + s * 0.06, y - s * 0.62); q.bezierCurveTo(x + s * 0.12, y - s * 0.2, x + s * 0.46, y - s * 0.12, x + s * 0.4, y + s * 0.24); q.bezierCurveTo(x + s * 0.36, y + s * 0.5, x + s * 0.1, y + s * 0.5, x + s * 0.12, y + s * 0.46); q.bezierCurveTo(x + s * 0.24, y + s * 0.2, x, y + s * 0.12, x + s * 0.02, y - s * 0.08); q.bezierCurveTo(x - s * 0.18, y + s * 0.1, x - s * 0.16, y + s * 0.34, x - s * 0.08, y + s * 0.48); q.bezierCurveTo(x - s * 0.42, y + s * 0.38, x - s * 0.46, y + s * 0.02, x - s * 0.18, y - s * 0.2); q.bezierCurveTo(x - s * 0.02, y - s * 0.34, x + s * 0.06, y - s * 0.4, x + s * 0.06, y - s * 0.62); q.fill(); }
-  /* 넓적한 손 샤워기. 손잡이 아래 끝이 원점, 앞(+z)이 물 나오는 면. 헤드 0.092×0.118 */
+  /* 손 샤워기. 자루 아래 끝이 원점. 밖(+z)은 매끈한 금속 뒷면, 물 나오는 흰 면은 벽 쪽 */
   hshower(Q, mesh, M, c, o) {
-    mesh(this.loft([[-0.012, 0.008, 0.008], [0, 0.0105, 0.0095], [0.05, 0.0115, 0.01], [0.1, 0.0135, 0.0095, 0, 2.4], [0.128, 0.02, 0.0088, 0, 3], [0.143, 0.031, 0.0085, 0, 3.6], [0.152, 0.0405, 0.0088, 0, 4.4]], 40), M(c, o), 0, 0, 0, Q);
-    const R = (w, h, r) => { const s = new T.Shape(), a = w / 2, b = h / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5); return s; }, ex = (s, d, b) => new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 4, curveSegments: 10 });
-    mesh(ex(R(0.084, 0.11, 0.02), 0.01, 0.004), M(c, o), 0, 0.197, -0.009, Q);
-    mesh(new T.PlaneGeometry(0.074, 0.1), this.pict(M, 'shwf', 370, 500, (q) => { q.clearRect(0, 0, 370, 500); q.fillStyle = '#e3e5e3'; q.beginPath(); q.roundRect(0, 0, 370, 500, 78); q.fill(); q.strokeStyle = '#c3c6c3'; q.lineWidth = 6; q.beginPath(); q.roundRect(18, 18, 334, 464, 64); q.stroke(); q.fillStyle = '#8f9593'; for (let i = 0; i < 9; i++) for (let j = 0; j < 12; j++) { if ((i === 0 || i === 8) && (j < 1 || j > 10)) continue; q.beginPath(); q.arc(57 + i * 32, 52 + j * 36, 5.5, 0, 7); q.fill(); } }, { r: 0.35, cut: 1 }), 0, 0.197, 0.0054, Q);
+    const s = new T.Shape(), a = 0.0125, b = 0.0165, H = 0.118, w = 0.0405, h = 0.083, r = 0.021, f = 0.011; s.moveTo(-a + 0.003, 0); s.lineTo(a - 0.003, 0); s.quadraticCurveTo(a, 0, a, 0.003); s.lineTo(b, H - f); s.quadraticCurveTo(b + 0.001, H, b + f, H + 0.002); s.quadraticCurveTo(w, H + 0.003, w, H + r); s.lineTo(w, H + h - r); s.quadraticCurveTo(w - 0.001, H + h, w - r, H + h); s.lineTo(-w + r, H + h); s.quadraticCurveTo(-w + 0.001, H + h, -w, H + h - r); s.lineTo(-w, H + r); s.quadraticCurveTo(-w, H + 0.003, -b - f, H + 0.002); s.quadraticCurveTo(-b - 0.001, H, -b, H - f); s.lineTo(-a, 0.003); s.quadraticCurveTo(-a, 0, -a + 0.003, 0);
+    mesh(new T.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.004, bevelSegments: 5, curveSegments: 14 }), M(c, o), 0, 0.003, -0.005, Q); mesh(this.rbox(0.011, 0.0034, 0.0006, 0.0002), M('#dcd9d4', { t: 0 }), 0, 0.014, 0.0091, Q);
+    mesh(this.rbox(0.066, 0.068, 0.003, 0.001), M('#e6e8e6', { r: 0.35, t: 0 }), 0, H + 0.0105, -0.0098, Q);
   }
   /* 홈이 뚫린 타원 비누받이. 원점은 봉 옆 끝, -x로 뻗음 */
   soap(Q, mesh, M, c, o) {
@@ -2009,8 +2008,13 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
     /* 가로지르는 얇은 판(토수구)과 받침 */
     { const m = B(0.05, 0.0085, 0.158, c, -0.01, 0.0265, 0.108, 0.0025, o); m.rotation.x = 0.07; } B(0.046, 0.02, 0.05, c, -0.01, 0.008, 0.066, 0.004, o); { const s = new T.Shape(); s.moveTo(-0.085, 0.028); s.lineTo(-0.175, 0.019); s.lineTo(-0.175, 0.013); s.quadraticCurveTo(-0.12, 0.012, -0.085, -0.004); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, curveSegments: 10 }); g.rotateY(Math.PI / 2); mesh(g, M(c, o), -0.03, 0, 0, Q); } C(0.0115, 0.0115, 0.004, '#3d3935', -0.01, 0.0095, 0.157, { t: 0 }); C(0.0105, 0.012, 0.016, c, 0.02, -0.038, 0.058, o);
   }
-  /* 봉에 끼우는 고리와 손잡이 */
-  clampR(Q, mesh, M, y, c, o) { mesh(this.cyl(0.0185, 0.0185, 0.03), M(c, o), 0, y - 0.015, 0.055, Q); const h = mesh(this.cyl(0.0125, 0.0125, 0.078), M(c, o), 0, 0, 0, Q); h.rotation.z = Math.PI / 2; h.position.set(0.05, y, 0.064); const k = mesh(this.cyl(0.0145, 0.0145, 0.012), M(c, o), 0, 0, 0, Q); k.rotation.z = Math.PI / 2; k.position.set(-0.014, y, 0.055); }
+  /* 봉에 끼우는 굵은 가로 원통. 오른쪽 위에 샤워기를 얹고 줄이 바로 아래로 나옴 */
+  clampR(Q, mesh, M, y, c, o) { for (const [x0, x1, r] of [[-0.046, 0.0335, 0.0185], [0.0345, 0.074, 0.0185], [0.033, 0.035, 0.0175]]) { const m = mesh(this.cyl(r, r, x1 - x0), M(c, o), 0, 0, 0, Q); m.rotation.z = -Math.PI / 2; m.position.set(x0, y, 0.063); } }
+  /* 샤워기와 줄 한 벌: y = 원통 높이, L = 줄이 지나는 자리 */
+  hangS(Q, mesh, M, y, L, c, o) {
+    const S = new T.Group(); S.position.set(0.054, y + 0.0165, 0.063); S.rotation.set(0.1, 0, -0.06); Q.add(S); this.hshower(S, mesh, M, c, o); { const m = mesh(this.cyl(0.0085, 0.0095, 0.02), M(c, o), 0.054, y - 0.034, 0.062, Q); void m; }
+    const cv = new T.CatmullRomCurve3([[0.054, y - 0.02, 0.062], [0.0545, y - 0.09, 0.056], ...L].map((p) => new T.Vector3(...p)), false, 'centripetal'), n = Math.round(cv.getLength() / 0.0042), h = this.pict(M, 'hose' + n, 8, 32, (q) => { const g = q.createLinearGradient(0, 0, 8, 0); g.addColorStop(0, '#4f4a44'); g.addColorStop(0.35, '#b3aca2'); g.addColorStop(0.65, '#b3aca2'); g.addColorStop(1, '#4f4a44'); q.fillStyle = g; q.fillRect(0, 0, 8, 32); }, { r: 0.35, m: 0.15 }); h.map.wrapS = T.RepeatWrapping; h.map.repeat.set(n, 1); mesh(new T.TubeGeometry(cv, 160, 0.0066, 12), h, 0, 0, 0, Q);
+  }
   /* 산세베리아 잎 한 포기 */
   sansev(Q, mesh, M, y, x0 = 0, z0 = 0, n0 = 14) {
     const lm = this.pict(M, 'snsv', 64, 256, (q) => { const g = q.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, '#8fae6a'); g.addColorStop(0.14, '#35633a'); g.addColorStop(0.5, '#2c5633'); g.addColorStop(0.86, '#35633a'); g.addColorStop(1, '#8fae6a'); q.fillStyle = g; q.fillRect(0, 0, 64, 256); for (let i = 0; i < 26; i++) { q.strokeStyle = i % 3 ? 'rgba(150,184,130,.42)' : 'rgba(20,46,26,.5)'; q.lineWidth = 2 + (i % 4); q.beginPath(); const y2 = i * 10 + 3; q.moveTo(6, y2); q.bezierCurveTo(20, y2 - 6, 40, y2 + 7, 58, y2 - 2); q.stroke(); } }, { r: 0.5, side: T.DoubleSide });
@@ -2679,10 +2683,10 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
       case 'shower3': {
         /* 봉 위아래 꺾인 받침, 끼우는 고리와 손 샤워기, 비누받이, 네모난 수전과 늘어진 줄 */
         const c = '#a39b91', o = { r: 0.36, m: 0.18, t: 0 }; C(0.0125, 0.0125, 0.8, c, 0, 1.2, 0.055, o); for (const [y, s] of [[1.245, 1], [1.955, -1]]) { const m = mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0, y, 0.055], [0, y, 0.03], [0, y + s * 0.012, 0.014], [0, y + s * 0.05, 0.012]].map((p) => new T.Vector3(...p))), 16, 0.0085, 10), M(c, o), 0, 0, 0, G); void m; B(0.022, 0.06, 0.008, c, 0, y + (s > 0 ? 0.02 : -0.08), 0.004, 0.003, o); C(0.017, 0.017, 0.032, c, 0, y - 0.016, 0.055, o); }
-        this.clampR(G, mesh, M, 1.62, c, o); { const Q = new T.Group(); Q.position.set(0.078, 1.6, 0.07); Q.rotation.set(0.24, 0, -0.03); G.add(Q); this.hshower(Q, mesh, M, c, o); }
+        this.clampR(G, mesh, M, 1.62, c, o); this.hangS(G, mesh, M, 1.62, [[0.055, 1.2, 0.03], [0.055, 1.02, 0.018], [0.054, 0.9, 0.022], [0.05, 0.78, 0.045], [0.042, 0.675, 0.062], [0.03, 0.655, 0.066], [0.022, 0.69, 0.064], [0.028, 0.8, 0.06], [0.038, 0.9, 0.058], [0.04, 0.938, 0.058]], c, o);
         { const Q = new T.Group(); Q.position.set(0, 1.36, 0.06); G.add(Q); this.soap(Q, mesh, M, c, o); C(0.0175, 0.0175, 0.034, c, 0, 1.345, 0.055, o); }
         { const Q = new T.Group(); Q.position.set(0.02, 0.972, 0); G.add(Q); this.mixer(Q, mesh, M, c, o); }
-        mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0.0785, 1.588, 0.067], [0.079, 1.5, 0.075], [0.075, 1.3, 0.092], [0.075, 1.02, 0.112], [0.085, 0.72, 0.085], [0.07, 0.585, 0.06], [0.045, 0.6, 0.054], [0.036, 0.75, 0.056], [0.035, 0.945, 0.06]].map((p) => new T.Vector3(...p))), 90, 0.0068, 10), M('#8f887e', { r: 0.32, m: 0.2, t: 0 }), 0, 0, 0, G); break;
+        break;
       }
       /* 모서리 삼각 선반 3단. 원점=모서리, sx·sz=펼치는 방향 */
       case 'corner3': for (const y of f.ys || [0.82, 1.12, 1.42]) {
@@ -3027,8 +3031,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
       }
       /* 샤워봉만: 슬라이드바, 손잡이, 비누받침 */
       case 'bar3': { const c = '#a39b91', o = { r: 0.36, m: 0.18, t: 0 }; C(0.0125, 0.0125, 0.74, c, 0, 1.2, 0.055, o); for (const [y, s] of [[1.245, 1], [1.9, -1]]) { mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0, y, 0.055], [0, y, 0.03], [0, y + s * 0.012, 0.014], [0, y + s * 0.05, 0.012]].map((p) => new T.Vector3(...p))), 16, 0.0085, 10), M(c, o), 0, 0, 0, G); B(0.022, 0.06, 0.008, c, 0, y + (s > 0 ? 0.02 : -0.08), 0.004, 0.003, o); C(0.017, 0.017, 0.032, c, 0, y - 0.016, 0.055, o); } this.clampR(G, mesh, M, 1.43, c, o); const Q = new T.Group(); Q.position.set(0, 1.35, 0.06); G.add(Q); this.soap(Q, mesh, M, c, o); C(0.0175, 0.0175, 0.034, c, 0, 1.335, 0.055, o);
-        /* 봉에 건 손 샤워기. 줄은 아래 욕조 수전(높이 my)까지 욕조 안으로 늘어짐 */ const S = new T.Group(), my = f.my || 0.62; S.position.set(0.078, 1.41, 0.07); S.rotation.set(0.24, 0, -0.03); G.add(S); this.hshower(S, mesh, M, c, o);
-        mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0.0785, 1.398, 0.067], [0.082, 1.3, 0.078], [0.1, 1.02, 0.13], [0.13, 0.72, 0.2], [0.135, 0.46, 0.235], [0.09, 0.34, 0.235], [0.045, 0.42, 0.205], [0.022, my - 0.08, 0.11], [0.02, my, 0.058]].map((p) => new T.Vector3(...p))), 120, 0.0068, 10), M('#8f887e', { r: 0.32, m: 0.2, t: 0 }), 0, 0, 0, G); break; }
+        /* 줄은 수전 뒤로 내려와 욕조 안으로 늘어졌다가 수전(높이 my)으로 */ const my = f.my || 0.66; this.hangS(G, mesh, M, 1.43, [[0.055, 1.05, 0.034], [0.055, my + 0.04, 0.018], [0.055, my - 0.05, 0.024], [0.06, my - 0.115, 0.075], [0.068, my - 0.155, 0.15], [0.07, my - 0.24, 0.2], [0.062, my - 0.36, 0.222], [0.043, my - 0.4, 0.224], [0.027, my - 0.35, 0.215], [0.02, my - 0.2, 0.17], [0.018, my - 0.09, 0.09], [0.02, my - 0.034, 0.058]], c, o); break; }
       /* 욕조 옆 안전 손잡이. w=길이 */
       case 'grab': { const o = { r: 0.12, m: 0.45 }, c = '#c9cdce', y = f.y || 0.87, a = w / 2; mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[-a, y, 0.005], [-a, y, 0.04], [-a + 0.03, y, 0.065], [0, y, 0.068], [a - 0.03, y, 0.065], [a, y, 0.04], [a, y, 0.005]].map((p) => new T.Vector3(...p))), 60, 0.0135, 14), M(c, o), 0, 0, 0, G); for (const e of [-1, 1]) { const q = C(0.036, 0.04, 0.012, c, 0, 0, 0, o); q.rotation.x = Math.PI / 2; q.position.set(e * a, y, 0.006); } break; }
       /* 천장·벽의 작은 동작 감지기. y=붙은 높이, up=천장 */
