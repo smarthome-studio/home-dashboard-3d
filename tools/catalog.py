@@ -13,6 +13,82 @@ CAT=[
 ('기본 도형',[('box','상자',{'w':0.6,'d':0.4,'h':0.8,'c':'#e9e4da'}),('part','가벽·파티션',{'w':1.2,'d':0.05,'h':1.6}),('pillar','둥근 기둥',{'w':0.4}),('ramp','문턱 경사대',{'w':0.17,'d':0.9,'h':0.06})]),
 ('마당·단독주택',[('stairs','계단',{}),('railing','난간',{}),('car','자동차',{}),('bike','자전거',{}),('evch','전기차 충전기',{'gy':1.1}),('solar','태양광 패널',{}),('heater','라디에이터',{}),('fire','벽난로',{}),('waterh','온수기',{'gy':1.2}),('garage','차고 문',{}),('fence','울타리',{}),('tree','나무',{}),('outtbl','파라솔 테이블',{}),('bbq','바비큐 그릴',{}),('mower','로봇 잔디깎기',{}),('pethouse','반려동물 집',{})]),
 ]
+# 종류: 목록에는 대표 하나만 보이고, 고르면 그 아래에서 고름. [이름, 바꿀 설정] (대표와 합쳐 4가지 안팎)
+def C3(*a): return [(n,dict(zip(('c','c2'),v.split()))) for n,v in (x.split(':') for x in a)]
+VAR={
+# 우리나라 집에 흔한 것
+'massage':C3('검정:#2f2d2c #1f1d1c','회색:#9c9e9f #3b3d40','와인색:#6d2f33 #2a2322'),
+'jwachair':[('회색',{'c':'#8b8f91'}),('남색',{'c':'#3d4a5e'}),('2인용',{'w':.95,'c':'#a89a86'})],
+'futon':[('2인용',{'w':1.6}),('분홍',{'c2':'#d9b3ab'}),('남색',{'c2':'#46546a'})],
+'stonebed':[('싱글',{'w':1.1}),('흙침대',{'c':'#8a6243','c2':'#96745a'}),('밝은 나무',{'c':'#b08a60','c2':'#cdc4b6'})],
+'bumper':[('회색',{'c':'#c9ccca','c2':'#8f9695'}),('분홍',{'c':'#ecd6cf','c2':'#cf9f94'}),('큰 것',{'w':1.7,'d':2.2})],
+'livbox':[('2단',{'n':2}),('5단',{'n':5}),('큰 것',{'w':.68,'d':.46,'n':2})],
+'bapsang':[('둥근 상',{'w':.8,'d':.8,'round':True}),('교자상',{'w':1.2,'d':.8,'h':.33,'c':'#5a3826','c2':'#3f271a'}),('흰 접이식 상',{'w':.6,'d':.4,'h':.27,'c':'#f1efe9','c2':'#c9ccca'})],
+'ematr':[('싱글',{'w':1}),('회색',{'c':'#a7aaa9'}),('갈색',{'c':'#8f7a66'})],
+'sdesk':[('작은 것',{'w':1}),('월넛',{'c':'#7a5a42','c2':'#6a4a34'}),('회색',{'c':'#c3c7c8','c2':'#e4ded3'})],
+'angle':[('3단',{'h':.95,'n':3}),('넓은 것',{'w':1.2,'n':5}),('검정',{'c':'#2c3033'})],
+'watps':[('검정',{'c':'#2a2d2f'}),('베이지',{'c':'#e2d8c8'}),('낮은 것',{'h':.98,'w':.26})],
+'dishrack':[('작은 것',{'w':.36,'d':.26}),('검정',{'c':'#2c3033'}),('흰색',{'c':'#f1f1ee'})],
+'burner':[('검정',{'c':'#2c2f31'}),('베이지',{'c':'#e2d6c0'}),('초록',{'c':'#6d7f6c'})],
+'ricebin':[('작은 것',{'w':.22,'d':.28,'h':.3}),('회색',{'c':'#b9bdbc','c2':'#8f9594'}),('베이지',{'c':'#e2d8c8','c2':'#c9ab82'})],
+'basinh':[('다리 없는 것',{'np':1}),('작은 것',{'w':.42,'d':.36}),('넓은 것',{'w':.64,'d':.48})],
+'ac4':[('작은 것',{'w':.62}),('검정',{'c':'#2c3033'}),('베이지',{'c':'#e2dacb'})],
+'circ':[('검정',{'c':'#2c3033'}),('키 큰 것',{'h':.8}),('베이지',{'c':'#ddd0bc'})],
+'ptc':[('검정',{'c':'#2c3033'}),('작은 것',{'w':.18,'h':.28}),('베이지',{'c':'#ddd0bc'})],
+'steril':[('회색',{'c':'#b9bdbc'}),('분홍',{'c':'#e8cdc4'}),('작은 것',{'w':.32,'h':.36})],
+'multitap':[('2구',{'n':2}),('6구',{'n':6}),('검정',{'c':'#2c3033'})],
+'descend':[('지지대 없이',{'nb':1}),('회색 함',{'c':'#a9aeac'}),('붉은 함',{'c':'#b5402f'})],
+'foldmat':[('회색',{'c':'#d3d6d5','c2':'#a3aaa9'}),('분홍',{'c':'#f0e2da','c2':'#dcb8ac'}),('작은 것',{'w':1,'d':1.4})],
+'babyroom':[('회색',{'c':'#e4e6e5','c2':'#a9b0af'}),('나무색',{'c':'#d3b48c','c2':'#e9dcc6'}),('큰 것',{'w':2.4,'d':1.8})],
+'jangdok':[('하나',{'n':1}),('검은 것',{'c':'#2f2623'}),('밝은 것',{'c':'#8a5a3c'})],
+'chin':[('흰색',{'c':'#e9ebea'}),('빨강',{'c':'#a8382e'}),('낮은 것',{'w':.72,'d':.9,'h':1.9})],
+'dryceil':[('접은 상태',{'lo':.1,'em':1}),('빨래 없이',{'em':1}),('검정',{'c':'#2c3033'})],
+'toilet#b':[('베이지',{'bc':'#e2d5c0'}),('회색',{'bc':'#9da3a3'}),('검정',{'bc':'#2f3335'})],
+# 원래 있던 것
+'sofa':C3('회색:#8f9496 #2f2a26','갈색 가죽:#7a4f36 #2f2a26','베이지:#d3c6b1 #6a4a34'),
+'sofa#4':C3('회색:#8f9496 #2f2a26','갈색 가죽:#7a4f36 #2f2a26','베이지:#d3c6b1 #6a4a34'),
+'sofal':[('반대쪽',{'flip':True}),('진회색',{'c':'#5a5f63','c3':'#c9b79c'}),('베이지',{'c':'#d3c6b1','c3':'#8a9a94'})],
+'sofa2':C3('베이지:#d3c6b1','갈색:#6a4532','회색:#8f9496'),
+'sofa1':C3('초록:#5f7a68 #6a4a34','회색:#8f9496 #2f2a26','갈색 가죽:#7a4f36 #2f2a26'),
+'chair2':C3('흰색:#e9e6df','베이지:#c9b79c','초록:#5f7a68'),'chairp':C3('검정:#2c3033 #2c3033','나무색:#b08a60 #8a5f3c','회색:#8f9496 #55595b'),
+'ofchair':C3('회색:#8f9496','흰색:#e4e6e5','파랑:#3f5f86'),'stool':C3('흰색:#f1efe9','빨강:#b5402f','검정:#2c3033'),
+'barst':C3('흰색:#e9e6df','검정:#2c3033','밝은 나무:#c9a274'),'bench':C3('월넛:#6a4a34 #4f3626','흰색:#efece5 #d9d5cb','검정:#2c3033 #1f2224'),
+'bean':C3('회색:#8f9496','노랑:#d3a24a','갈색:#7a5a42'),
+'bed':C3('흰색:#efece5','밝은 나무:#c9a274','회색 천:#8f9496'),'bed#k':C3('흰색:#efece5','밝은 나무:#c9a274','회색 천:#8f9496'),'bed#ss':C3('흰색:#efece5','밝은 나무:#c9a274','회색 천:#8f9496'),
+'wardrobe':[('한 칸',{'w':.6}),('월넛',{'c':'#6a4a34'}),('나무색',{'c':'#c9a77a'})],
+'bicab':[('3칸',{'w':1.8,'n':3}),('6칸',{'w':3.2,'n':6}),('회색',{'c':'#b9bdbc'})],
+'cabn':[('2칸',{'w':.8,'n':2}),('낮은 것',{'h':1,'w':1.2}),('나무색',{'c':'#c9a77a'})],
+'cabn#d':[('3단',{'h':.75,'dr':3}),('월넛',{'c':'#6a4a34'}),('나무색',{'c':'#c9a77a'})],
+'lowchest':C3('월넛:#6a4a34','나무색:#c9a77a','회색:#8f9496'),'night':C3('월넛:#6a4a34','나무색:#c9a77a','검정:#2c3033'),
+'table':[('6인용',{'w':1.8,'d':.85}),('흰색',{'c':'#efece5'}),('월넛',{'c':'#5f4029'})],
+'table2':[('6인용',{'w':1.8,'d':.9}),('나무색',{'c':'#c9a274'}),('흰색',{'c':'#efece5'})],
+'tabler':C3('흰색:#f1efe9 #c9ccca','월넛:#6a4a34 #2c3033','검정:#2c3033 #2c3033'),
+'coffee':C3('흰색:#efece5 #d9d5cb','검정:#2c3033 #1f2224','밝은 나무:#d3b48c #b08a60'),
+'desk':[('넓은 것',{'w':1.8}),('월넛',{'c':'#6a4a34'}),('검정',{'c':'#2c3033'})],'desk#n':[('넓은 것',{'w':1.6,'d':.75}),('월넛',{'c':'#6a4a34'}),('검정',{'c':'#2c3033'})],
+'shelf':[('낮은 것',{'h':.8}),('흰색',{'c':'#efece5'}),('빈 책장',{'em':1})],'bookc':[('월넛',{'c':'#6a4a34'}),('넓은 것',{'w':1.2}),('낮은 것',{'h':1.1})],
+'lowtv':C3('월넛:#6a4a34','나무색:#c9a77a','검정:#2c3033'),'counterl':[('반대쪽',{'flip':True}),('회색',{'c':'#a9aeac'}),('초록',{'c':'#66786c'})],
+'wallcab':[('좁은 것',{'w':.6,'n':1}),('회색',{'c':'#a9aeac','dc':'#a9aeac'}),('나무색',{'c':'#c9a77a','dc':'#c9a77a'})],
+'island':C3('나무색:#c9a77a #efece5','회색:#8f9594 #e4e2dc','초록:#5f7a68 #efece5'),'hoodc':[('검정',{'c':'#2c3033'}),('흰색',{'c':'#f1f1ee'}),('좁은 것',{'w':.6})],
+'range':[('흰색',{'c':'#eceeed'}),],'gasr':C3('검정:#2c3033','흰색:#eceeed'),
+'fridge':C3('흰색:#f1f1ee','회색:#8f9496','초록:#8c9f93'),'fridge#2':C3('흰색:#f1f1ee','검정:#2c3033','은색:#b4babc'),
+'fridge1':C3('은색:#b4babc','빨강:#a8382e','검정:#2c3033'),'kimchi':C3('흰색:#f1f1ee','회색:#8f9496','초록:#8c9f93'),'freezer':C3('은색:#b4babc','베이지:#e2d8c8'),
+'washer':C3('은색:#b4babc','검정:#2c3033','베이지:#ddd0bc'),'dryerw':C3('은색:#b4babc','검정:#2c3033','베이지:#ddd0bc'),'wtower':C3('은색:#b4babc','검정:#2c3033','베이지:#ddd0bc'),'washt':C3('은색:#b4babc','검정:#2c3033'),
+'styler':[('검정',{'c':'#17191b','mt':'#3a4147','mb':'#1b1f22'}),('베이지',{'c':'#ddd0bc','mt':'#d3c6b1','mb':'#c5b7a1'}),('초록',{'c':'#7f9186','mt':'#75877c','mb':'#6a7b71'})],
+'tv':[('작은 것',{'w':1.3}),('큰 것',{'w':2.1}),('흰 거실장',{'c':'#efece5'})],'tvw':[('43인치',{'w':.97,'h':.56}),('55인치',{'w':1.23,'h':.71}),('75인치',{'w':1.67,'h':.96}),('85인치',{'w':1.89,'h':1.08})],'tvst':C3('검정:#2c3033','베이지:#ddd0bc','초록:#8c9f93'),
+'acstd':C3('검정:#2c3033','베이지:#ddd0bc','회색:#a9aeac'),'acw':[('작은 것',{'w':.75}),('검정',{'c':'#2c3033'}),('베이지',{'c':'#ddd0bc'})],'acwin':C3('회색:#a9aeac','베이지:#ddd0bc'),
+'airp':C3('검정:#2c3033','베이지:#ddd0bc','초록:#8c9f93'),'dehum':[('물통이 큰 것',{'w':.44,'d':.24,'h':.7}),('베이지',{'c':'#ddd0bc'}),('회색',{'c':'#a9aeac'})],'humid':C3('분홍:#f1efe9 #e0b9ae','회색:#c3c7c6 #8f9594','초록:#f1efe9 #a9bfae'),
+'microg':C3('검정:#2c3033','은색:#b4babc','베이지:#ddd0bc'),'ricec':C3('검정:#2c3033 #55595b','빨강:#a8382e #d9dbdb','베이지:#ddd0bc #efeeea'),'airfry':C3('흰색:#f1f1ee','베이지:#ddd0bc','초록:#66786c'),'dishw':C3('검정:#2c3033 #1b1e20','은색:#b4babc #2a2d2f','초록:#8c9f93 #2a2d2f'),
+'kettle':C3('검정:#2c3033 #8d6b4c','은색:#b4babc #26292b','초록:#7f9186 #c9a77a'),'coffeem':C3('은색:#b4babc','흰색:#f1f1ee','빨강:#a8382e'),'capsule':C3('검정:#2c3033','흰색:#f1f1ee','초록:#7f9186'),'watp':C3('검정:#2c3033','은색:#b4babc','베이지:#ddd0bc'),'foodw':C3('검정:#2c3033','회색:#a9aeac','초록:#8c9f93'),'toast2':C3('검정:#2c3033','빨강:#a8382e','베이지:#ddd0bc'),
+'tub':[('작은 것',{'w':1.4,'d':.7}),('큰 것',{'w':1.7,'d':.8})],'vanb':C3('흰색:#f1f1ee','회색:#8f9594','월넛:#6a4a34'),'mirc':[('한 칸',{'n':1,'w':.45}),('세 칸',{'n':3,'w':1.2}),('나무색',{'c':'#c9a77a'})],'towel':[('회색 수건',{'tc':'#8f9594'}),('베이지 수건',{'tc':'#d3c6b1'}),('파란 수건',{'tc':'#6d8299'})],'laundb':C3('회색:#8f9594 #e4e2dc','흰색:#f1efe9 #d9d5cb','검정:#2c3033 #8f9594'),
+'lamp':[('검정 갓',{'c':'#2c3033'}),('초록 갓',{'c':'#5f7a68'})],'pend1':C3('흰색:#f1f1ee','노랑:#d3a24a','구리색:#a8693f'),'deskl':C3('흰색:#f1f1ee','빨강:#a8382e','초록:#5f7a68'),'sconce':C3('검정:#2c3033','흰색:#f1f1ee'),
+'curtain':C3('회색:#8f9594','남색:#3d4a5e','베이지:#d9ccb8','초록:#6d7f72'),'blind':C3('회색:#8f9594','나무색:#b08a60','검정:#2c3033'),'blind#r':C3('회색:#8f9594','베이지:#d9ccb8','남색:#3d4a5e'),
+'rug':C3('회색:#8f9594','남색:#3d4a5e','벽돌색:#a0604a'),'rugr':C3('회색:#a9aeac #8f9594','남색:#3d4a5e #d9d5cb','초록:#6d7f72 #d9d5cb'),'rugb':C3('회색:#d3d6d5 #6d7477','남색:#e4e2dc #3d4a5e','벽돌색:#ece4d8 #a0604a'),
+'bin':C3('검정:#2c3033','은색:#b4babc','분홍:#e0b9ae'),'car':C3('검정:#1f2326','회색:#7f868a','파랑:#34506f','빨강:#8f2f2a'),'bike':C3('검정:#2c3033','파랑:#3f5f86','초록:#5f7a68'),'piano':C3('흰색:#f1f1ee','월넛:#5f4029'),
+'spk':C3('흰색:#f1f1ee','월넛:#6a4a34'),'clock1':C3('흰색:#e9e6df','나무색:#b08a60'),'frame1':C3('흰색:#f1efe9','나무색:#b08a60'),'crib':C3('나무색:#c9a274','회색:#a9aeac'),'petbed':C3('회색:#8f9594 #d9d5cb','남색:#3d4a5e #d9d5cb'),
+'dlock':C3('은색:#b4babc','금색:#b89a63'),'wpad':C3('검정:#2c3033','회색:#a9aeac'),'swg':C3('검정:#2c3033','회색:#a9aeac'),'swg#2':C3('검정:#2c3033','회색:#a9aeac'),'swg#3':C3('검정:#2c3033','회색:#a9aeac'),
+'printer':C3('검정:#2c3033 #1b1e20','베이지:#ddd0bc #55595b'),'boilerw':C3('은색:#b4babc','베이지:#ddd0bc'),'console':C3('검정:#2c3033','회색:#a9aeac'),'laptop':C3('검정:#2c3033','분홍:#d9b3a6'),
+'box':C3('나무색:#c9a77a','회색:#8f9594','검정:#2c3033'),'part':C3('흰색:#efece5','회색:#8f9594','나무색:#c9a77a'),
+}
 # 특정 집의 모양이라 고르는 목록에는 안 보이는 것. 예전에 놓은 것은 그대로 나옴
 HIDE='poang bedhb splitcab syshanger bagst step3 sidewood rack opencab hood2 breadbox himpel mat3 towel2 corner3 bar3 erv tower tvwall dongleM aqm3 pirs tierlamp stlamp art picf clock pstand bin3 mat2 dryer wsw wsw#4 bed503 fridgecab lowcab'.split()
 LK={'fan':['fan'],'stfan':['fan'],'ceilac':['climate'],'robot':['vacuum'],'curtain':['cover'],'tv':['media_player'],'tvwall':['media_player'],'washer':['switch','sensor','binary_sensor'],'dryer':['sensor','switch'],'styler':['sensor'],'tower':['switch','climate'],'dehum':['humidifier','switch'],'nesthub':['media_player'],'erv':['fan'],'towerf':['fan'],'acwin':['climate'],'acport':['climate'],'garage':['cover'],'dryceil':['light','cover','switch'],'massage':['switch','sensor'],'ematr':['climate','switch'],'stonebed':['climate','switch'],'circ':['fan','switch'],'ac4':['climate'],'ptc':['climate','switch'],'watps':['switch','sensor'],'multitap':['switch'],'toilet':['switch','sensor'],'dryerw':['sensor','switch'],'wtower':['sensor','switch'],'washt':['sensor','switch'],**{k:['light'] for k in('downl','track','linel','ledst','bulb')},'tvw':['media_player'],'tvst':['media_player'],'pscreen':['media_player'],'fire':['switch','light','climate'],**{k:['light'] for k in('lamp','tierlamp','pend1','sconce','deskl')},'ceill':['light']}
@@ -37,6 +113,9 @@ if __name__=='__main__':
             v=f.get(q); 
             L.append({**f,q:(v or {'w':1,'d':.6,'h':1.2,'H':1.6}[q])*1.25,'_':k+'|'+q+('' if v else '?')})
             if not v: L.append({**f,q:{'w':1,'d':.6,'h':1.2,'H':1.6}[q],'_':k+'|'+q+'0'})
+    for k,vs in VAR.items():
+        f0=next(f for _,q,_,f in items if q==k)
+        for m,(vn,o) in enumerate(vs): L.append({**f0,**o,'k':k.split('#')[0],'_':f'{k}~{m}'})
     PW.stop()
     run=src[src.index('def run'):src.index("if __name__")].replace("out[f['k']]=r","out[f['_']]=r")
     ns['L']=L; exec(run,ns); R=ns['run']()
@@ -51,8 +130,14 @@ if __name__=='__main__':
             if a and b and 'err' not in a and 'err' not in b and dim(a['b'])[ax]-dim(b['b'])[ax]>dim(b['b'])[ax]*.08: nat+=q
         tot=sum(a for _,a in r['c']) or 1; pal=[c.lower() for c,a in r['c'] if a/tot>.05][:4]
         out.append([g,k,n,f,r['b'],nat,pal]+([1] if k in HIDE else [])); ims.append(Image.open(io.BytesIO(base64.b64decode(r['u'].split(',')[1]))).resize((104,104),Image.LANCZOS))
-    N=12; s=Image.new('RGB',(N*104,(len(ims)+N-1)//N*104),(117,128,143))
+        for m,(vn,o) in enumerate(VAR.get(k,[])):
+            q=R[f'{k}~{m}']
+            if 'err' in q: print('종류 안 됨',k,vn,q['err']); continue
+            if q['u']==r['u']: print('똑같음',k,vn); continue
+            tt=sum(a for _,a in q['c']) or 1
+            out.append([g,(k+'.' if '#' in k else k+'#')+f'v{m+1}',n+' · '+vn,{**f,**o},q['b'],nat,[c.lower() for c,a in q['c'] if a/tt>.05][:4],2,k]); ims.append(Image.open(io.BytesIO(base64.b64decode(q['u'].split(',')[1]))).resize((104,104),Image.LANCZOS))
+    N=20; s=Image.new('RGB',(N*104,(len(ims)+N-1)//N*104),(117,128,143))
     for i,m in enumerate(ims): s.paste(m,(i%N*104,i//N*104))
-    s.save('/tmp/sprite.png'); s.save('/tmp/sprite.webp',quality=80,method=6); b=open('/tmp/sprite.webp','rb').read()
-    open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'src/assets.js'),'w').write('/* 가구 목록과 그림. 편집 화면의 가구 탭에서만 불러옵니다. [분류, 종류, 이름, 기본 설정, 크기 [x0,y0,z0,x1,y1,z1], 설정으로 바뀌는 치수, 색] */\nexport const COLS = %d;\nexport const LINK = %s;\nexport const ITEMS = [\n%s\n];\nexport const SPRITE = "data:image/webp;base64,%s";\n'%(N,json.dumps(LK),',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in out),base64.b64encode(b).decode()))
+    s.save('/tmp/sprite.png'); s.save('/tmp/sprite.webp',quality=74,method=6); b=open('/tmp/sprite.webp','rb').read()
+    open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'src/assets.js'),'w').write('/* 가구 목록과 그림. 편집 화면의 가구 탭에서만 불러옵니다. [분류, 종류, 이름, 기본 설정, 크기 [x0,y0,z0,x1,y1,z1], 설정으로 바뀌는 치수, 색, 1=숨김 2=종류, 종류의 대표] */\nexport const COLS = %d;\nexport const LINK = %s;\nexport const ITEMS = [\n%s\n];\nexport const SPRITE = "data:image/webp;base64,%s";\n'%(N,json.dumps(LK),',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in out),base64.b64encode(b).decode()))
     print(len(out),'종, 그림',len(b)//1024,'KB'); print({k:[x[5],x[6][:3]] for x in out for k in [x[1]]})
