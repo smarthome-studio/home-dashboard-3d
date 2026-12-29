@@ -176,7 +176,7 @@ const KO = Object.keys(KINDS);
 let oTh, oPh, OA, OB1, OC, OE; const ang = (t, p) => { oTh = t; oPh = clamp(p, 0.2, 1.25); OA = Math.sin(oTh); OB1 = Math.cos(oTh); OC = Math.sin(oPh); OE = Math.cos(oPh); }; ang(0.22, 0.6); const angD = () => [Math.round((((oTh * 180) / Math.PI + 540) % 360) - 180), Math.round((oPh * 180) / Math.PI)], angV = (v) => (v ? ang((v[0] * Math.PI) / 180, (v[1] * Math.PI) / 180) : ang(0.22, 0.6));
 /* 집 좌표(미터) → 입체 화면(미터) */
 const obP = (x, y, z) => [x * OB1 - z * OA, (x * OA + z * OB1) * OE - y * OC];
-const COM = 'sofa sofal massage chair2 ofchair bed bed#k bed#ss night bicab cabn cabn#d vanity hangrail table2 table bapsang coffee desk sdesk shelf lowtv counter counterl range hoodc cooker watp microg airfry toilet#b toilet basinh tub showerb tvw tv fridge kimchi washer dryerw wtower styler acstd acw ceilac airp dehum fan stfan robot dryceil lamp pend1 wpad dlock rug foldmat curtain plant box part'.split(' ');
+const COM = 'sofa sofal massage chair2 ofchair bed bed#k bed#ss night bicab cabn cabn#d vanity hangrail table2 table bapsang coffee desk sdesk shelf lowtv counter counterl range gasr hoodc cooker watp microg airfry toilet#b toilet basinh tub showerb tvw tv fridge kimchi washer dryerw wtower styler acstd acw ceilac airp dehum fan stfan robot dryceil lamp pend1 wpad dlock rug foldmat curtain plant box part'.split(' ');
 const TABS = [['room', '방', 'mdi:vector-square'], ['open', '문·창문', 'mdi:door'], ['dev', '기기', 'mdi:lightbulb-outline'], ['fur', '가구', 'mdi:sofa-outline'], ['view', '화면', 'mdi:palette-outline']];
 
 /* 도면 사진은 이 브라우저(IndexedDB)에만 둠. 대시보드 설정에는 넣지 않음 */
