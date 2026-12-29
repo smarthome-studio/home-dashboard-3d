@@ -97,7 +97,7 @@ class Home3dEditor extends HTMLElement {
   /* AI에게 줄 이름: 줄바꿈과 숨은 글자, 표와 코드 기호를 빼서 이름이 지시문처럼 읽히지 않게 함 */
   ain(x) { return String(x ?? '').normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}|`#<>]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); }
   /* AI가 쓸 수 있는 기기인지. AI-GUIDE.md가 설명하는 것(문·재실 센서, CO₂, 전력 등)은 여기에도 있어야 함 */
-  aiE(e) { const d = dom(e), k = this.hs.states[e].attributes.device_class; return !!KINDS[d] || d === 'weather' || (d === 'binary_sensor' && /^(door|window|opening|garage_door|occupancy|presence|motion)$/.test(k)) || (d === 'sensor' && /^(temperature|humidity|pm25|pm10|carbon_dioxide|power)$/.test(k)); }
+  aiE(e) { const d = dom(e), k = this.hs.states[e].attributes.device_class; return !!KINDS[d] || d === 'weather' || (d === 'binary_sensor' && /^(door|window|opening|garage_door|occupancy|presence|motion)$/.test(k)) || (d === 'sensor' && /^(temperature|humidity|pm25|pm10|carbon_dioxide|power|energy)$/.test(k)); }
   /* 붙여 넣은 답이 지금 집보다 많이 줄었으면 알림. AI가 고친 부분만 주거나 답이 중간에 끊기면 나머지가 사라지기 때문 */
   less(o) { const n = (c, k) => c[k]?.length || 0; return [...[['rooms', '방'], ['walls', '벽'], ['windows', '창문'], ['furniture', '가구'], ['devices', '기기']].filter(([k]) => n(o, k) < n(this.c, k) * 0.75).map(([k, t]) => `${t} ${n(this.c, k)}개 → ${n(o, k)}개`), ...[['info', '정보 탭 설정'], ['theme', '화면 색']].filter(([k]) => this.c[k] && !o[k]).map(([, t]) => `${t} 없어짐`)]; }
   pack(m) {
@@ -106,10 +106,11 @@ class Home3dEditor extends HTMLElement {
   async copy(t) { try { if (navigator.clipboard && isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch { /* 아래 방법으로 */ } const a = h$('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0;top:0'; this.shadowRoot.append(a); a.focus(); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; } a.remove(); return ok; }
   /* 붙여 넣은 설정 검사. 형식은 schema.js가 보고, 여기서는 이 집의 HA와 맞는지만 봄. er=적용하면 안 됨, wa=알려만 줌, top=적용 전에 꼭 보여 줄 것 */
   vet(c) {
-    const { c: o, er, wa } = SC.norm(c); if (!o) return { er, wa, top: [] }; const top = [], S = this.hs?.states, same = (a, b) => String(a).replace(/\s/g, '') === String(b).replace(/\s/g, ''); let df = 0;
+    const { c: o, er, wa } = SC.norm(c); if (!o) return { er, wa, top: [] }; const top = [], S = this.hs?.states, no = [], same = (a, b) => String(a).replace(/\s/g, '') === String(b).replace(/\s/g, ''); let df = 0;
     for (const r of o.rooms) for (const q of r.rects) if (q[6]) this.cutF(q);
     for (const f of o.furniture || []) if (AS && !BYK.has(f.k) && f.k !== 'glb' && !f.o && !EK.has(f.k)) { wa.push(`모르는 가구 ${f.k}는 상자로 바꿨습니다`); f.nm = f.k; f.k = 'box'; f.w ??= 0.6; f.d ??= 0.4; f.h ??= 0.8; }
-    for (const v of o.devices || []) { v.n ??= this.nm(v.e); if (!S) continue; if (!S[v.e]) wa.push(`HA에 없는 기기 ${v.e}`); else if (SC.risky(v.e, S[v.e])) { if (!same(v.n, this.nm(v.e))) top.push(`"${v.n}"은 HA의 "${this.ain(this.nm(v.e))}" (${v.e})`); } else if (!same(v.n, this.nm(v.e))) df++; }
+    for (const v of o.devices || []) { v.n ??= this.nm(v.e); if (!S) continue; if (!S[v.e]) no.push(v.e); else if (SC.risky(v.e, S[v.e])) { if (!same(v.n, this.nm(v.e))) top.push(`"${v.n}"은 HA의 "${this.ain(this.nm(v.e))}" (${v.e})`); } else if (!same(v.n, this.nm(v.e))) df++; }
+    if (no.length) wa.push(`HA에 없는 기기 ${no.length}개: ${no.slice(0, 5).join(', ')}${no.length > 5 ? ' 등' : ''}`);
     if (S) { const ms = new Set(), w = (v) => { if (typeof v === 'string') { if (/^(sensor|binary_sensor|person|weather|light|climate|humidifier|fan|cover|media_player|switch|vacuum|lock|camera)\.[a-z0-9_]+$/.test(v) && !S[v]) ms.add(v); } else if (v && typeof v === 'object') for (const [q, x] of Object.entries(v)) if (q !== 'off' && q !== 'hide' && q !== 'skip') w(x); }; for (const k of ['weather', 'rooms', 'windows', 'furniture', 'info']) w(o[k]); for (const v of o.devices || []) ms.delete(v.e); if (ms.size) wa.push(`HA에 없는 센서나 기기 ${ms.size}개: ${[...ms].slice(0, 3).join(', ')}`); }
     if (df) wa.push(`이름이 HA와 다른 기기 ${df}개 (누르면 나오는 창에서 확인할 수 있습니다)`); for (const k of Object.keys(c)) delete c[k]; return { er, wa, top, c: Object.assign(c, o) };
   }

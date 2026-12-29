@@ -84,8 +84,6 @@ furniture:
   w: 2.4
   d: 1.0
   r: 90
-  sm: [-0.92, 0, 0.92]
-  up: 2
 - k: lowtv
   x: 5.0
   z: 4.95
@@ -246,7 +244,6 @@ devices:
   r: living
   n: 로봇청소기
   p: [4.9, 3.3, 0.1]
-  s: 청소기
 info:
   air:
     living:
