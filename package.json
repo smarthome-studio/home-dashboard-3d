@@ -3,6 +3,15 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "scripts": { "build": "node src/build.mjs", "test": "bash tests/run.sh" },
-  "devDependencies": { "@mdi/js": "7.4.47", "esbuild": "0.28.2", "js-yaml": "4.3.3", "three": "0.170.0" }
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "bash tests/run.sh"
+  },
+  "devDependencies": {
+    "@mdi/js": "7.4.47",
+    "esbuild": "0.28.2",
+    "js-yaml": "4.3.3",
+    "three": "0.170.0",
+    "typescript": "5.9.3"
+  }
 }
