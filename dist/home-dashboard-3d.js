@@ -2019,7 +2019,7 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
   }
   /* 샤워 봉: 위아래 두꺼운 마개, 검은 고무띠, 벽 받침 */
   railR(Q, mesh, M, y0, y1, c, o) {
-    const C = (r, a, b, q, oo) => mesh(this.cyl(r, r, b - a), M(q, oo), 0, (a + b) / 2, 0.055, Q); C(0.0122, y0 + 0.07, y1 - 0.07, c, o); for (const [a, b, k, w] of [[y0, y0 + 0.075, y0 + 0.0755, y0 + 0.05], [y1 - 0.075, y1, y1 - 0.0755, y1 - 0.055]]) { C(0.0136, a, b, c, o); C(0.0131, k - 0.0012, k + 0.0012, '#24272a', { t: 0 }); mesh(this.rbox(0.017, 0.036, 0.046, 0.003), M(c, o), 0, w - 0.018, 0.027, Q); const g = new T.ExtrudeGeometry(this.rrS(0.04, 0.058, 0.0085), { depth: 0.005, bevelEnabled: true, bevelSize: 0.001, bevelThickness: 0.001, bevelSegments: 2, curveSegments: 8 }); mesh(g, M(a === y0 ? c : '#e4e0da', a === y0 ? o : { r: 0.45, t: 0 }), 0, w, 0.001, Q); }
+    const C = (r, a, b, q, oo) => mesh(this.cyl(r, r, b - a), M(q, oo), 0, (a + b) / 2, 0.055, Q); C(0.0122, y0 + 0.07, y1 - 0.07, c, o); for (const [a, b, k, w] of [[y0, y0 + 0.075, y0 + 0.0755, y0 + 0.05], [y1 - 0.075, y1, y1 - 0.0755, y1 - 0.055]]) { C(0.0136, a, b, c, o); C(0.0131, k - 0.0012, k + 0.0012, '#24272a', { t: 0 }); mesh(this.rbox(0.017, 0.036, 0.046, 0.003), M(c, o), 0, w - 0.018, 0.027, Q); const g = new T.ExtrudeGeometry(this.rrS(0.04, 0.058, 0.0085), { depth: 0.005, bevelEnabled: true, bevelSize: 0.001, bevelThickness: 0.001, bevelSegments: 2, curveSegments: 8 }); mesh(g, M(c, o), 0, w, 0.001, Q); }
   }
   /* 봉에 끼우는 굵은 가로 원통: 회색 단추, 봉 둘레와 이음의 회색 고무, 오른쪽 끝에 샤워기 */
   clampR(Q, mesh, M, y, c, o) {
@@ -2028,8 +2028,8 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
     { const m = mesh(this.cyl(0.0068, 0.0072, 0.016), M(gr, { r: 0.55, t: 0 }), -0.029, y + 0.0165, 0.05, Q); m.rotation.x = -0.2; }
   }
   /* 샤워기와 줄 한 벌: y = 원통 높이, L = 줄이 지나는 자리 */
-  hangS(Q, mesh, M, y, L, c, o, tilt = 0) {
-    const S = new T.Group(); S.position.set(0.055, y + 0.0195, 0.057); S.rotation.set(0.13, 0, tilt); Q.add(S); this.hshower(S, mesh, M, c, o); for (const [r0, r1, h, yy] of [[0.0085, 0.0085, 0.012, 0.0165], [0.0078, 0.0085, 0.016, -0.024]]) mesh(this.cyl(r0, r1, h), M(c, o), 0.055, y + yy, 0.055, Q);
+  hangS(Q, mesh, M, y, L, c, o) {
+    const S = new T.Group(); S.position.set(0.055, y + 0.0195, 0.057); S.rotation.set(0.13, 0, 0); Q.add(S); this.hshower(S, mesh, M, c, o); for (const [r0, r1, h, yy] of [[0.0085, 0.0085, 0.012, 0.0165], [0.0078, 0.0085, 0.016, -0.024]]) mesh(this.cyl(r0, r1, h), M(c, o), 0.055, y + yy, 0.055, Q);
     const cv = new T.CatmullRomCurve3([[0.055, y - 0.028, 0.055], [0.0555, y - 0.09, 0.053], ...L].map((p) => new T.Vector3(...p)), false, 'centripetal'), n = Math.round(cv.getLength() / 0.0042), h = this.pict(M, 'hose' + n, 16, 32, (q) => { const g = q.createLinearGradient(0, 0, 16, 0); g.addColorStop(0, '#38332e'); g.addColorStop(0.2, '#8e867b'); g.addColorStop(0.5, '#bdb5aa'); g.addColorStop(0.8, '#8e867b'); g.addColorStop(1, '#38332e'); q.fillStyle = g; q.fillRect(0, 0, 16, 32); }, { r: 0.3, m: 0.2 }); h.map.wrapS = T.RepeatWrapping; h.map.repeat.set(n, 1); mesh(new T.TubeGeometry(cv, 200, 0.0068, 14), h, 0, 0, 0, Q);
   }
   /* 산세베리아 잎 한 포기 */
@@ -2699,7 +2699,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
       /* 샤워: 무광 니켈 슬라이드바, 네모 손샤워, 비누받침, 선반형 수전, 호스 */
       case 'shower3': {
         /* 아메리칸스탠다드 호라이즌 샤워 한 벌. 높이는 벽 타일 줄눈으로 잰 값 */
-        const c = '#a39b91', o = { r: 0.34, m: 0.2, t: 0 }; this.railR(G, mesh, M, 1.25, 2.08, c, o); this.clampR(G, mesh, M, 1.6, c, o); { const Q = new T.Group(); Q.position.set(0, 1.355, 0.055); G.add(Q); this.soap(Q, mesh, M, c, o); } { const Q = new T.Group(); Q.position.set(0.02, 0.88, 0); G.add(Q); this.mixer(Q, mesh, M, c, o); }
+        const c = '#a39b91', o = { r: 0.34, m: 0.2, t: 0 }; this.railR(G, mesh, M, 1.25, 2.05, c, o); this.clampR(G, mesh, M, 1.6, c, o); { const Q = new T.Group(); Q.position.set(0, 1.355, 0.055); G.add(Q); this.soap(Q, mesh, M, c, o); } { const Q = new T.Group(); Q.position.set(0.02, 0.88, 0); G.add(Q); this.mixer(Q, mesh, M, c, o); }
         this.hangS(G, mesh, M, 1.6, [[0.061, 1.355, 0.05], [0.09, 1.12, 0.034], [0.116, 0.95, 0.024], [0.126, 0.86, 0.025], [0.14, 0.78, 0.042], [0.165, 0.67, 0.058], [0.158, 0.6, 0.062], [0.122, 0.572, 0.063], [0.08, 0.6, 0.063], [0.066, 0.665, 0.062], [0.077, 0.76, 0.06], [0.082, 0.832, 0.06]], c, o); break;
       }
       /* 모서리 삼각 선반 3단. 원점=모서리, sx·sz=펼치는 방향 */
@@ -3047,8 +3047,8 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
       /* 샤워봉만: 슬라이드바, 손잡이, 비누받침 */
       case 'bar3': {
         /* 욕조 위 봉과 샤워기. 줄은 아래 욕조 수전(높이 my, 가운데가 봉에서 mx) 뒤로 내려와 욕조 안에서 한 바퀴 돌아 연결됨 */
-        const c = '#a39b91', o = { r: 0.34, m: 0.2, t: 0 }, m = f.my || 0.66, q = (f.mx ?? -0.05) + 0.05; this.railR(G, mesh, M, 1.2, 1.94, c, o); this.clampR(G, mesh, M, 1.382, c, o); { const Q = new T.Group(); Q.position.set(0, 1.305, 0.055); G.add(Q); this.soap(Q, mesh, M, c, o); }
-        this.hangS(G, mesh, M, 1.382, [[0.0605, 1.305, 0.05], [0.06, 1, 0.038], [0.052, m + 0.06, 0.0235], [0.034, m - 0.02, 0.0225], [0.002, m - 0.065, 0.038], [-0.032, m - 0.11, 0.08], [-0.06, m - 0.165, 0.135], [-0.066, m - 0.25, 0.18], [-0.046, m - 0.315, 0.2], [-0.012, m - 0.337, 0.205], [0.022, m - 0.315, 0.2], [0.041, m - 0.25, 0.18], [0.034, m - 0.155, 0.125], [0.018, m - 0.09, 0.075], [0.012, m - 0.048, 0.06]].map(([x, y, z], i) => [x + (i > 1 ? q : 0), y, z]), c, o, -0.2); break;
+        const c = '#a39b91', o = { r: 0.34, m: 0.2, t: 0 }, m = f.my || 0.66, q = (f.mx ?? -0.05) + 0.05; this.railR(G, mesh, M, 1.2, 2, c, o); this.clampR(G, mesh, M, 1.382, c, o); { const Q = new T.Group(); Q.position.set(0, 1.305, 0.055); G.add(Q); this.soap(Q, mesh, M, c, o); }
+        this.hangS(G, mesh, M, 1.382, [[0.06, 1.305, 0.05], [0.061, 1.15, 0.046], [0.0605, 0.98, 0.038], [0.058, m + 0.13, 0.028], [0.06, m + 0.02, 0.024], [0.068, m - 0.06, 0.045], [0.08, m - 0.125, 0.1], [0.087, m - 0.2, 0.16], [0.076, m - 0.275, 0.195], [0.04, m - 0.315, 0.21], [0, m - 0.285, 0.198], [-0.018, m - 0.215, 0.165], [-0.012, m - 0.14, 0.115], [0.004, m - 0.085, 0.074], [0.012, m - 0.048, 0.06]].map(([x, y, z], k) => [x + (k > 2 ? q : 0), y, z]), c, o); break;
       }
       /* 욕조 옆 안전 손잡이. w=길이 */
       case 'grab': { const o = { r: 0.12, m: 0.45 }, c = '#c9cdce', y = f.y || 0.87, a = w / 2; mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[-a, y, 0.005], [-a, y, 0.04], [-a + 0.03, y, 0.065], [0, y, 0.068], [a - 0.03, y, 0.065], [a, y, 0.04], [a, y, 0.005]].map((p) => new T.Vector3(...p))), 60, 0.0135, 14), M(c, o), 0, 0, 0, G); for (const e of [-1, 1]) { const q = C(0.036, 0.04, 0.012, c, 0, 0, 0, o); q.rotation.x = Math.PI / 2; q.position.set(e * a, y, 0.006); } break; }
