@@ -1,8 +1,8 @@
-"""집 네 개로 모든 탭, 방, 팝업, 되돌려보기, 대기 화면의 HTML을 기록. 기준(golden/dom.json)과 다르면 실패.
+"""집 네 개로 모든 탭, 방, 팝업, 되돌려보기, 대기 화면의 HTML을 기록. 기준(golden/dom.json.gz)과 다르면 실패.
 일부러 바꿨을 때: SAVE=1 python3 dom.py"""
 from et import *
-import yaml,hashlib
-GOLD=os.path.join(os.path.dirname(os.path.abspath(__file__)),'golden','dom.json')
+import gzip, yaml,hashlib
+GOLD=os.path.join(os.path.dirname(os.path.abspath(__file__)),'golden','dom.json.gz')
 def homes():
     L={n:json.load(open(f'fixtures/{n}.json')) for n in ('auto','made','cfg')}; L['example']=yaml.safe_load(open(ROOT+'example.yaml'))
     L['auto']['info']={**(L['auto'].get('info') or {}),'tab':['wx','ppl','u1','bat','idle'],'wx':{'pm10':'sensor.pm10','pm25':'sensor.pm25','feel':'sensor.feel'},'people':[{'e':'person.me','n':'나 <1>'}],'bat':{'hide':['sensor.b2']},'sys':[{'id':'u1','t':'전기 & "가스"','i':'mdi:flash','r':[{'e':'sensor.power','n':'지금 전력'},{'e':'sensor.none','n':'없는 센서'}]}]}
@@ -12,6 +12,7 @@ ST="""(c)=>{const A={light:['on',{supported_color_modes:['color_temp','xy'],colo
  JSON.stringify(c,(k,v)=>{if(typeof v==='string'&&/^[a-z_]+\\.[a-z0-9_]+$/.test(v)&&!/^sensor\\.none$/.test(v))add(v);return v});for(let i=1;i<4;i++){add('sensor.b'+i,'문 센서 '+i+' 배터리');S['sensor.b'+i].state=String(i*7);S['sensor.b'+i].attributes.device_class='battery'}
  S['sun.sun']={entity_id:'sun.sun',state:'below_horizon',attributes:{next_rising:'2026-12-29T22:45:00Z',next_setting:'2026-12-29T08:20:00Z',elevation:20,azimuth:200},last_changed:t,last_updated:t};return S}"""
 CARD="async([c,S])=>{document.body.innerHTML='';window.HH={...H,states:S};HH.callWS=async(q)=>q.type==='call_service'?{response:{[q.target.entity_id]:{forecast:[0,1,2].map(i=>({datetime:`2026-12-${29+i}T03:00:00Z`,condition:['sunny','rainy','snowy'][i],temperature:5-i,templow:-3-i,precipitation_probability:i*30}))}}}:q.type.startsWith('recorder')?Object.fromEntries(q.statistic_ids.map(e=>[e,Array.from({length:40},(_,i)=>({start:Date.parse('2026-12-28T12:00:00Z')+i*36e5/2,mean:20+i%7}))])):{};const v=document.createElement('home-dashboard-3d');v.style.cssText='display:block;width:1280px;height:860px';v.setConfig(c);v.hass=HH;document.body.append(v);window.card=v}"
+STY="""()=>[...new Set([...card.v.shadowRoot.querySelectorAll('.st,.st>*,.pn *')].filter(e=>!e.closest('svg')).map(e=>{const s=getComputedStyle(e);return [e.tagName,e.className,s.display,s.position,s.flexDirection,s.fontSize,s.gridTemplateColumns.split(' ').length].join('|')}))].sort()"""
 DUMP="""()=>{const W=(n)=>{if(n.nodeType===3)return n.data;if(n.nodeType!==1||/^(STYLE|CANVAS)$/.test(n.tagName)||n.classList.contains('ld'))return '';const a=[...n.attributes].filter(q=>q.name!=='id').map(q=>q.name==='style'?'':` ${q.name}=${JSON.stringify(q.value)}`).sort().join(''),s=n.getAttribute('style')||'',q=s.split(';').map(x=>x.trim()).filter(x=>x&&!/^(transform|width|height|left|right|top|opacity|translate|--ml|--mr|--h|z-index|display)\\b/.test(x)).join(';'),st=q?` style=${JSON.stringify(q)}`:'';return `<${n.tagName.toLowerCase()}${a}${st}>${n.tagName==='HA-ICON'?'':[...n.childNodes].map(W).join('')}</>`};return [...card.v.shadowRoot.childNodes].map(W).join('')}"""
 def norm(s): return re.sub(r'\bhg\b|\bpf\b| {2,}|(?<=class="na gl [lr]) show','',s)
 def run():
@@ -20,7 +21,9 @@ def run():
         b,p=page(pw,1300,900); p.set_default_timeout(90000); p.clock.set_fixed_time('2026-12-29T03:00:00Z')
         for n,c in homes().items():
             c.setdefault('weather','weather.home'); S=p.evaluate(ST,c); p.evaluate(CARD,[c,S]); p.wait_for_function("card.v?.up"); p.wait_for_timeout(900)
-            def snap(k): out[f'{n}/{k}']=norm(p.evaluate(DUMP))
+            def snap(k):
+                out[f'{n}/{k}']=norm(p.evaluate(DUMP))
+                if k.startswith('탭 ') : out[f'{n}/{k} 배치']='\n'.join(p.evaluate(STY))
             N=p.evaluate("card.v.segB.map(b=>b.k)")
             for k in N:
                 p.evaluate("(k)=>card.v.segB.find(b=>b.k===k).click()",k); p.wait_for_timeout(500); snap('탭 '+k)
@@ -42,8 +45,8 @@ def run():
     return out,bad
 if __name__=='__main__':
     out,bad=run(); f=os.environ.get('OUT') or GOLD
-    if os.environ.get('SAVE') or os.environ.get('OUT'): os.makedirs(os.path.dirname(f),exist_ok=True); json.dump(out,open(f,'w'),ensure_ascii=False,indent=0); print('기록',len(out),'장면',bad[:3]); sys.exit()
-    G=json.load(open(GOLD)); d=[k for k in {**G,**out} if G.get(k)!=out.get(k)]
+    if os.environ.get('SAVE') or os.environ.get('OUT'): os.makedirs(os.path.dirname(f),exist_ok=True); open(f,'wb').write(gzip.compress(json.dumps(out,ensure_ascii=False).encode(),mtime=0)) if f.endswith('.gz') else json.dump(out,open(f,'w'),ensure_ascii=False); print('기록',len(out),'장면',bad[:3]); sys.exit()
+    G=json.loads(gzip.open(GOLD).read()); d=[k for k in {**G,**out} if G.get(k)!=out.get(k)]
     for k in d[:12]:
         a,c=G.get(k,''),out.get(k,''); i=next((i for i,(x,y) in enumerate(zip(a,c)) if x!=y),min(len(a),len(c))); print('실패 다름:',k,'\n   기준 …'+a[max(0,i-60):i+90],'\n   지금 …'+c[max(0,i-60):i+90])
     for e in bad[:5]: print('실패 화면 오류',e[:200])

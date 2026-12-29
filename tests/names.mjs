@@ -9,6 +9,8 @@ for (const f of F) {
   (function v(n, inPut) {
     if (ts.isVariableDeclaration(n) && n.name.getText() === 'put') inPut = true;
     if (ts.isPropertyAccessExpression(n) && /^(innerHTML|outerHTML|insertAdjacentHTML)$/.test(n.name.text) && !inPut) say(s, n, `${n.name.text}은 put()으로만 씁니다`);
+    if (ts.isClassLike(n)) { const M = new Set(), nm = (m) => m.name?.getText(); for (const m of n.members) if (ts.isMethodDeclaration(m)) { if (M.has(nm(m))) say(s, m, `메서드 ${nm(m)}이 두 번 있어 앞엣것이 사라집니다`); M.add(nm(m)); } ts.forEachChild(n, function f(q) { if (ts.isClassLike(q)) return; if (ts.isBinaryExpression(q) && q.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(q.left) && q.left.expression.kind === ts.SyntaxKind.ThisKeyword && M.has(q.left.name.text)) say(s, q, `this.${q.left.name.text}에 값을 넣어 같은 이름의 메서드가 가려집니다`); ts.forEachChild(q, f); }); }
+    if (ts.isTaggedTemplateExpression(n) && /<(style|script)\b/i.test(n.getText())) say(s, n, '<style>은 el()로 만들어 textContent로 넣습니다 ($h 안에서는 >가 깨짐)');
     if (ts.isNewExpression(n) && n.expression.getText() === 'Tags' && !/^\$h/.test(n.parent?.parent?.getText() || '')) say(s, n, 'Tags는 $h만 만듭니다');
     if ((ts.isTemplateExpression(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isStringLiteral(n)) && !ts.isTaggedTemplateExpression(n.parent)) { const x = n.getText().slice(1, -1); if (/<\/?(div|span|b|i|u|small|button|h[1-6]|p|svg|g|path|rect|text|line|image|circle|em|style|ha-icon|br|q|s|table|img|a)[\s>\/$]/.test(x) && !/#include|uniform |^<[a-z]+>$/.test(x) && !ts.isPropertyAssignment(n.parent)) say(s, n, '태그가 든 글자에 $h가 없습니다: ' + x.slice(0, 50)); }
     ts.forEachChild(n, (c) => v(c, inPut));
