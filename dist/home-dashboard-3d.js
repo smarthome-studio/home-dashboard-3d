@@ -418,7 +418,7 @@ class Pop {
   /* 잠시 뜨는 되돌리기 */
   undo(t, name, fn) { clearTimeout(this.ut); this.ub?.remove(); const b = (this.ub = el('div', 'pu', '<span></span>')); b.setAttribute('role', 'status'); b.firstChild.textContent = t; b.append(this.btn(name, '', () => { b.remove(); fn(); })); this.F.prepend(b); this.ut = setTimeout(() => b.remove(), 10000); }
   /* 소리가 나거나 밤에 시끄러운 동작은 한 번 더 눌러야 함 */
-  twice(b, t, need, f) { let q = 0; const n = () => b.textContent; let old; b.onclick = () => { if (!need() || q) { clearTimeout(q); q = 0; if (old) b.textContent = old; old = ''; return f(); } old = n(); b.textContent = t; q = setTimeout(() => { q = 0; b.textContent = old; old = ''; this.upd(); }, 4000); }; b.wait = () => !!q; }
+  twice(b, t, need, f, gap = 0) { let q = 0, t0 = 0; const n = () => b.textContent; let old; b.onclick = () => { if (q && need() && performance.now() - t0 < gap) return; if (!need() || q) { clearTimeout(q); q = 0; if (old) b.textContent = old; old = ''; return f(); } old = n(); b.textContent = t; t0 = performance.now(); q = setTimeout(() => { q = 0; b.textContent = old; old = ''; this.upd(); }, 4000); }; b.wait = () => !!q; }
   more() { const b = this.btn('자세히 (기록 · 설정)', 'ln', () => this.k.moreHa(this.v.e)); const r = this.F.querySelector('.ft'); if (r) { b.textContent = '자세히 (지도 · 설정)'; r.append(b); } else this.F.append(b); }
   fmt(e, at, x) { const s = this.k.h.states[e]; try { return (at ? this.k.h.formatEntityAttributeValue(s, at, x) : this.k.h.formatEntityState(s, x)) || tr(x); } catch (er) { return tr(x); } }
   /* 고르는 항목(select) 하나를 버튼들로 */
@@ -498,7 +498,7 @@ class Pop {
   /* 도어락: 잠그기는 바로, 열기는 한 번 더 눌러야 함 */
   lock() {
     const S = () => this.s()?.state, code = () => !!this.a().code_format; this.stat = () => [this.k.look(this.v).t, this.since()];
-    const r = el('div', 'p2'), a = this.btn('잠그기', 'mid y', () => (code() ? this.k.moreHa(this.v.e) : this.call('lock', 'lock'))), b = this.btn('열기', 'mid'); this.twice(b, '한 번 더 누르면 열림', () => !code(), () => (code() ? this.k.moreHa(this.v.e) : this.call('lock', 'unlock'))); r.append(a, b); this.F.append(r);
+    const r = el('div', 'p2'), a = this.btn('잠그기', 'mid y', () => (code() ? this.k.moreHa(this.v.e) : this.call('lock', 'lock'))), b = this.btn('열기', 'mid'); this.twice(b, '한 번 더 누르면 열림', () => !code(), () => (code() ? this.k.moreHa(this.v.e) : this.call('lock', 'unlock')), 700); r.append(a, b); this.F.append(r);
     this.U.push(() => { const d = !this.ok(), s = S(); a.disabled = d || /^lock/.test(s); b.disabled = d || /^unlock/.test(s) || s === 'open'; });
   }
   /* 카메라: HA가 쓰는 실시간 영상 카드를 그대로 넣음. 없으면 사진을 10초마다 새로 받음 */
@@ -2712,7 +2712,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
   }
   input() {
     const P = (this.P = new Map()); let d0 = 0, mv = 0, G2 = null, two = false, rq = 0, S0 = null; const L = new Map(), g = this.goal, cv = this.cv;
-    const down = (e) => { this.tch = e.pointerType !== 'mouse'; cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); L.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) { mv = 0; two = false; S0 = { x: g.x, z: g.z, t: performance.now() }; } d0 = 0; G2 = null; if (this.tch && P.size === 2) { two = true; if (S0 && performance.now() - S0.t < 300) { g.x = S0.x; g.z = S0.z; } /* 첫 손가락이 먼저 닿아 조금 밀린 것은 되돌림 */ } if (this.tch) both(); }; cv.addEventListener('pointerdown', down);
+    const down = (e) => { this.tch = e.pointerType !== 'mouse'; cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); L.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) { mv = 0; two = false; S0 = { x: g.x, z: g.z, th: g.th, ph: g.ph, t: performance.now() }; } d0 = 0; G2 = null; if (this.tch && P.size === 2) { two = true; if (S0 && performance.now() - S0.t < 300) { g.x = S0.x; g.z = S0.z; g.th = S0.th; g.ph = S0.ph; } /* 첫 손가락이 먼저 닿아 조금 밀린 것은 되돌림 */ } if (this.tch) both(); }; cv.addEventListener('pointerdown', down);
     /* 아이콘 위에서 시작한 드래그도 화면 이동으로 넘김 */
     const od = new Map(), take = (id, q) => { od.delete(id); try { cv.setPointerCapture(id); } catch (e) {} P.set(id, [q[0], q[1]]); L.set(id, [q[0], q[1]]); G2 = null; mv = 8; this.dT = performance.now(); q[3]?.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id })); };
     /* 두 번째 손가락이 닿으면 아이콘 위에 있던 손가락도 함께 화면 조작으로 */
@@ -2725,11 +2725,12 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     const wr = (x) => x - Math.PI * 2 * Math.round(x / (Math.PI * 2)), geo = ([a, b]) => ({ c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), t: Math.atan2(b[1] - a[1], b[0] - a[0]) });
     const proc = (this.gst = () => {
       cancelAnimationFrame(rq); rq = 0; const ids = [...P.keys()].slice(0, 2), q1 = ids.map((i) => P.get(i)), q0 = ids.map((i) => L.get(i) || P.get(i)); ids.forEach((i) => L.set(i, P.get(i))); if (!ids.length || mv < 7) return; const Q = cv.getBoundingClientRect(), at = (c) => [c[0] - Q.left, c[1] - Q.top]; this.moved = true; this.dT = performance.now();
-      if (ids.length < 2) { if (two) return; /* 두 손가락 조작 뒤 남은 하나는 무시 */ const c0 = at(q0[0]), c1 = at(q1[0]); this.pinG(g, this.gnd(g, ...c0), c1, c0); this.dirty(); return; }
+      if (ids.length < 2) { if (two) return; /* 두 손가락 조작 뒤 남은 하나는 무시 */ const c0 = at(q0[0]), c1 = at(q1[0]); if (this.c.touch === '3d') { g.th -= (c1[0] - c0[0]) * 0.006; g.ph = clamp(g.ph - (c1[1] - c0[1]) * 0.005, 0.05, 1.25); this.dirty(); return; } this.pinG(g, this.gnd(g, ...c0), c1, c0); this.dirty(); return; }
       const o = geo(q0), n = geo(q1); G2 ||= { s: o, m: null }; const s = G2.s, D = Math.abs(n.d - s.d), C = Math.hypot(n.c[0] - s.c[0], n.c[1] - s.c[1]), A = (Math.abs(wr(n.t - s.t)) * Math.min(n.d, s.d)) / 2;
       if (!G2.m) { const z = Math.max(D * 0.68, A * 0.9), hi = Math.max(z, C); if (hi < 9 || (hi < 19 && hi < Math.min(z, C) * 1.3)) return; G2 = { s: n, m: C > z ? 'orbit' : 'zoom', s0: s, k: { r: g.r, x: g.x, z: g.z, th: g.th } }; if (G2.m === 'zoom') { G2.w = A * 0.9 > D * 0.68; const c = at(n.c), w0 = this.gnd(g, ...c); g.r = clamp((g.r * s.d) / n.d, 4, 60); if (G2.w) g.th += wr(n.t - s.t); this.pinG(g, w0, c, c); this.dirty(); } /* 판단하는 동안 움직인 만큼도 반영 */ return; }
       if (G2.s0) { /* 한 손가락이 늦게 따라와 확대로 잘못 본 경우: 되돌리고 돌려 보기로 */ const q = G2.s0, D2 = Math.abs(n.d - q.d), C2 = Math.hypot(n.c[0] - q.c[0], n.c[1] - q.c[1]), A2 = (Math.abs(wr(n.t - q.t)) * Math.min(n.d, q.d)) / 2; if (G2.m === 'zoom' && C2 > 30 && C2 > D2 * 1.5 && C2 > A2 * 1.5) { Object.assign(g, G2.k); G2 = { ...G2, s: n, m: 'orbit' }; } else if (G2.m === 'orbit' && D2 > 28 && D2 > C2 * 1.25) { Object.assign(g, G2.k); const c = at(o.c), w0 = this.gnd(g, ...c); g.r = clamp((g.r * q.d) / o.d, 4, 60); this.pinG(g, w0, c, c); G2 = { ...G2, s: n, m: 'zoom' }; } }
-      if (G2.m === 'orbit') { g.th -= (n.c[0] - o.c[0]) * 0.006; g.ph = clamp(g.ph - (n.c[1] - o.c[1]) * 0.005, 0.05, 1.25); }
+      if (G2.m === 'orbit' && this.c.touch === '3d') this.pinG(g, this.gnd(g, ...at(o.c)), at(n.c), at(o.c));
+      else if (G2.m === 'orbit') { g.th -= (n.c[0] - o.c[0]) * 0.006; g.ph = clamp(g.ph - (n.c[1] - o.c[1]) * 0.005, 0.05, 1.25); }
       else { const c = at(n.c), w0 = this.gnd(g, ...c); if (!G2.w && A > 20 && A > D * 0.5) G2.w = true; if (G2.w) g.th += wr(n.t - o.t); g.r = clamp((g.r * o.d) / n.d, 4, 60); this.pinG(g, w0, c, c); }
       this.dirty();
     });
