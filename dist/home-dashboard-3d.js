@@ -1,5 +1,5 @@
 /* home-dashboard-3d: 도면 기반 3D 홈 컨트롤 카드. 집 구조·가구·기기는 카드 설정(YAML)에 있습니다. */
-const VER = '1.2.0';
+const VER = '1.3.0';
 let T, loading;
 const loadThree = () => (loading ||= import(new URL('./home3d-three.min.js', import.meta.url).href).then((m) => (T = m)));
 const CLD = { cloudy: 0.72, partlycloudy: 0.3, fog: 0.85, rainy: 0.9, pouring: 0.96, snowy: 0.82, 'snowy-rainy': 0.9, lightning: 0.9, 'lightning-rainy': 0.95, hail: 0.9 };
@@ -54,11 +54,12 @@ const NM = { hood2: '주방 후드', splash: '주방 벽 패널', lowcab: '하�
 const KIND = {
   light: { i: 'mdi:ceiling-light', s: '조명' }, climate: { i: 'mdi:air-conditioner', s: '온도' }, humidifier: { i: 'mdi:air-humidifier', s: '온도' },
   fan: { i: 'mdi:fan', s: '온도' }, cover: { i: 'mdi:curtains', s: '커튼' }, media_player: { i: 'mdi:television', s: '가전' },
-  switch: { i: 'mdi:power-socket-eu', s: '가전' }, vacuum: { i: 'mdi:robot-vacuum', s: '가전' }, sensor: { i: 'mdi:information-outline', s: '가전' }, binary_sensor: { i: 'mdi:door', s: '가전' },
+  switch: { i: 'mdi:power-socket-eu', s: '가전' }, vacuum: { i: 'mdi:robot-vacuum', s: '가전' }, sensor: { i: 'mdi:information-outline', s: '가전' }, binary_sensor: { i: 'mdi:door', s: '문' }, lock: { i: 'mdi:lock', s: '문' }, camera: { i: 'mdi:cctv', s: '문' },
 };
-const SECT = ['조명', '온도', '커튼', '가전'];
-const SECT_NAME = { 조명: '조명', 온도: '온도·공기', 커튼: '커튼', 가전: '가전' };
-const TXT = { on: '켜짐', off: '꺼짐', open: '열림', closed: '닫힘', opening: '여는 중', closing: '닫는 중', docked: '충전대', cleaning: '청소 중', returning: '복귀 중', paused: '일시정지', idle: '대기', error: '오류', playing: '재생 중', standby: '대기', heat: '난방', cool: '냉방', dry: '제습', fan_only: '송풍', auto: '자동', heat_cool: '자동', power_off: '꺼짐', unknown: '알 수 없음', unavailable: '연결 끊김' };
+const SECT = ['조명', '온도', '커튼', '가전', '문'];
+const BST = { motion: ['움직임 감지', '움직임 없음'], occupancy: ['사람 있음', '사람 없음'], presence: ['사람 있음', '사람 없음'], moisture: ['누수 감지', '정상'], smoke: ['연기 감지', '정상'], gas: ['가스 감지', '정상'], carbon_monoxide: ['일산화탄소 감지', '정상'], problem: ['이상', '정상'], vibration: ['진동 감지', '정상'] };
+const SECT_NAME = { 조명: '조명', 온도: '온도·공기', 커튼: '커튼', 가전: '가전', 문: '문·카메라' };
+const TXT = { locked: '잠김', unlocked: '열림', locking: '잠그는 중', unlocking: '여는 중', jammed: '걸림 · 확인 필요', recording: '녹화 중', streaming: '실시간', on: '켜짐', off: '꺼짐', open: '열림', closed: '닫힘', opening: '여는 중', closing: '닫는 중', docked: '충전대', cleaning: '청소 중', returning: '복귀 중', paused: '일시정지', idle: '대기', error: '오류', playing: '재생 중', standby: '대기', heat: '난방', cool: '냉방', dry: '제습', fan_only: '송풍', auto: '자동', heat_cool: '자동', power_off: '꺼짐', unknown: '알 수 없음', unavailable: '연결 끊김' };
 const ACT = { heating: '난방 중', cooling: '냉방 중', drying: '제습 중', fan: '송풍 중', idle: '대기' };
 const tr = (s) => TXT[s] || s;
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -88,7 +89,7 @@ const wtemp = (w) => { const t = isDead(w) ? null : w.attributes?.temperature; r
 const isOn = (id, s) => {
   if (isDead(s)) return false;
   const d = dom(id);
-  if (d === 'cover') return s.state !== 'closed';
+  if (d === 'cover') return s.state !== 'closed'; if (d === 'camera') return false; if (d === 'lock') return !['locked', 'locking', 'unknown'].includes(s.state);
   if (d === 'vacuum') return ['cleaning', 'returning', 'paused'].includes(s.state);
   if (d === 'sensor') return !['power_off', 'off', 'unknown', 'end', 'idle', '0'].includes(s.state);
   return !['off', 'standby', 'unknown'].includes(s.state);
@@ -247,6 +248,7 @@ input.ct{background:linear-gradient(90deg,#ff9f45,#ffd9a8 45%,#fff 70%,#cfe2ff)}
 .pk{display:none}.nar .pk{display:block;position:absolute;inset:0;z-index:30;background:rgba(7,8,13,.5);animation:h3sv .18s ease both}
 .pp{position:absolute;z-index:31;display:flex;flex-direction:column;background:rgb(var(--p3,19 23 36));border:1px solid rgb(var(--l,203 211 238)/.14);box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden}.pp:before{content:"";position:absolute;left:0;right:0;top:0;height:210px;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(75% 100% at 82% 0,color-mix(in srgb,var(--c,var(--ac)) 46%,transparent),transparent 72%),radial-gradient(60% 80% at 22% 0,color-mix(in srgb,var(--c,var(--ac)) 22%,transparent),transparent 75%)}.pp.lit:before{opacity:1}.pp>*{position:relative}.pp [hidden]{display:none!important}
 .wide .pp{right:14px;top:14px;width:max(var(--pwi),min(404px,40%));max-height:calc(100% - 28px);border-radius:28px;animation:h3pr .2s ease both}@keyframes h3pr{from{opacity:0;transform:translateX(24px)}}
+.pp .cv0{position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;display:grid;place-content:center;color:#fff}.pp .cv0>p{margin:0;font-size:14px}.pp .cv0>:not(p){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;--ha-card-border-width:0;--ha-card-border-radius:0;--ha-card-box-shadow:none}.wide .pp.cam{width:min(640px,calc(100% - 28px))}
 .nar .pp{left:0;right:0;bottom:0;max-height:min(92%,calc(100% - 34px));border-radius:28px 28px 0 0;border-width:1px 0 0;animation:h3pu .22s cubic-bezier(.2,.8,.3,1) both}@keyframes h3pu{from{transform:translateY(60%);opacity:.4}}
 .pop.wide .pn{visibility:hidden;opacity:0;pointer-events:none}.pp header{position:relative;flex:none;display:flex;align-items:center;gap:12px;padding:18px 18px 12px 20px}.nar .pp header{padding-top:24px;touch-action:none}.nar .pp header:before{content:"";position:absolute;left:50%;top:9px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgb(var(--l,203 211 238)/.35)}
 .pp header>div{flex:1;min-width:0}.pp h2{margin:0;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.02em}.pp header small{font-size:14px;color:var(--sub)}.pp .ib{flex:none;width:48px;height:48px}
@@ -298,6 +300,8 @@ input.ct{background:linear-gradient(90deg,#ff9f45,#ffd9a8 45%,#fff 70%,#cfe2ff)}
 .vr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px}.vr button{display:flex;flex-direction:column;align-items:center;gap:9px;padding:14px 8px 13px;border-radius:18px;background:rgb(var(--w,255 255 255)/.045);text-align:center;min-width:0}.vr .rg{--z:84px}.vr .rg>i{font-size:23px;font-weight:300;letter-spacing:-.04em}.vr b{font-size:14px;font-weight:600}.vr small{font-size:12px;line-height:1.45;color:var(--sub);word-break:keep-all}
 .w0 b{font-size:46px;font-weight:300;letter-spacing:-.05em}.w0 ha-icon{--mdc-icon-size:52px}
 /* ---------- 패널 색: 밝은 잉크 유리 한 겹, 그 위에 타일 한 겹만 ---------- */
+.gc .cl.bar.on:not(.lo):not(.dead) .tp em{color:var(--ct,#14161f)!important}
+.idt{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.idt b{font-weight:600;flex:1}.idt small{opacity:.75}.idt+p{margin-top:8px!important}
 .pn.gl{background:linear-gradient(168deg,rgb(var(--p1,66 76 112)/var(--pa,.9)),rgb(var(--p2,47 54 82)/var(--pa,.92)) 46%,rgb(var(--p3,41 47 72)/var(--pa,.94)));border-color:rgb(var(--l,214 222 250)/.16)}.slow .pn.gl,.pp{background:linear-gradient(168deg,rgb(var(--p1,66 76 112)),rgb(var(--p2,47 54 82)) 46%,rgb(var(--p3,41 47 72)))}
 .pn,.pp,.ic{--sub:var(--tx2,#c2c9de)}.ps small,.pt small,.pt span,.pl span,.pr span,.pc2 em{color:var(--tx2,#ccd3e8)}.pp header small{color:var(--tx2,#e0e5f3)}
 .gc,.gc.ls{padding:0;margin:0 0 18px;background:none;border:0;border-radius:0;overflow:visible}.gc.lt:before{display:none}.gc>h3,.gc.ls>h3{margin:0 4px 9px!important;font-size:14px}
@@ -341,10 +345,10 @@ class Pop {
     const E = (this.el = el('section', 'pp')); E.setAttribute('role', 'dialog'); E.setAttribute('aria-label', this.n); E.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); k.popEnd(); } };
     const H = el('header', '', `<div><small></small><h2></h2></div>`); H.querySelector('small').textContent = k.room(v.r)?.name || ''; H.querySelector('h2').textContent = v.n; const x = (this.x = this.btn('', 'ib', () => k.popEnd())); x.innerHTML = icon('mdi:close'); x.setAttribute('aria-label', '닫기'); H.append(x); this.B = el('div', 'pb'); this.F = el('footer'); E.append(H, this.B, this.F);
     { let y = null; H.addEventListener('pointerdown', (e) => { y = e.target.closest('button') ? null : e.clientY; if (y != null) H.setPointerCapture(e.pointerId); }); H.addEventListener('pointerup', (e) => { if (y != null && e.clientY - y > 50 && k.S.classList.contains('nar')) k.popEnd(); y = null; }); H.addEventListener('pointercancel', () => (y = null)); }
-    this.head(); (this[{ climate: 'climate', fan: 'fan', humidifier: 'humid', vacuum: 'vac', cover: 'cover', light: 'light', media_player: 'media' }[v.d]] || this.plain).call(this); this.more();
+    this.head(); (this[{ climate: 'climate', fan: 'fan', humidifier: 'humid', vacuum: 'vac', cover: 'cover', light: 'light', media_player: 'media', lock: 'lock', camera: 'cam' }[v.d]] || this.plain).call(this); this.more();
     this.fl = () => { if (document.hidden) this.flush(); }; document.addEventListener('visibilitychange', this.fl); window.addEventListener('pagehide', (this.ph = () => this.flush())); this.iv = setInterval(() => this.upd(), 15000);
   }
-  end() { this.dead = true; this.flush(); clearInterval(this.iv); clearTimeout(this.ut); document.removeEventListener('visibilitychange', this.fl); window.removeEventListener('pagehide', this.ph); this.el.remove(); this.bk.remove(); }
+  end() { this.dead = true; clearInterval(this.cI); this.flush(); clearInterval(this.iv); clearTimeout(this.ut); document.removeEventListener('visibilitychange', this.fl); window.removeEventListener('pagehide', this.ph); this.el.remove(); this.bk.remove(); }
   see(o, h) { if (o.connected !== h.connected) return this.upd(); for (const e of this.ex) if (o.states[e] !== h.states[e]) return this.upd(); }
   upd() { if (!this.dead) for (const f of this.U) f(); }
   st(e) { this.ex.add(e); return this.k.h?.states[e]; }
@@ -369,7 +373,7 @@ class Pop {
   /* ---------- 부품 ---------- */
   head() {
     const b = this.put(el('div', 'ps', '<i></i><div><b></b><small></small></div>')), [i, d] = b.children, [t, s] = d.children; b.setAttribute('role', 'status');
-    this.U.push(() => { const v = this.v, L = this.k.look(v), q = this.ok() ? (this.stat?.() ?? [L.t, this.since()]) : this.k.h?.connected === false ? ['Home Assistant와 연결이 끊겼습니다', '연결되면 다시 조작할 수 있습니다'] : ['연결이 끊겼습니다', [this.since(), '전원과 연결을 확인해 주세요'].filter(Boolean).join(' · ')], dead = !this.ok(), send = !dead && Object.values(this.wt).some((w) => !w.s) ; this.txt(t, q[0]); this.txt(s, send ? '보내는 중…' : q[1] || ''); s.hidden = !s.textContent; b.className = 'ps' + (dead ? ' x' : L.on ? ' on' : ''); this.el.classList.toggle('lit', !dead && L.on); this.el.style.setProperty('--c', L.c); i.className = send ? 'go' : ''; });
+    this.U.push(() => { const v = this.v, L = this.k.look(v), q = this.ok() ? (this.stat?.() ?? [L.t, this.since()]) : this.k.h?.connected === false ? ['Home Assistant와 연결이 끊겼습니다', '연결되면 다시 조작할 수 있습니다'] : ['연결이 끊겼습니다', [this.since(), '전원과 연결을 확인해 주세요'].filter(Boolean).join(' · ')], dead = !this.ok(), send = !dead && Object.values(this.wt).some((w) => !w.s) ; this.txt(t, q[0]); this.txt(s, send ? '보내는 중…' : q[1] || ''); s.hidden = !s.textContent; b.hidden = !q[0] && !q[1]; b.className = 'ps' + (dead ? ' x' : L.on ? ' on' : ''); this.el.classList.toggle('lit', !dead && L.on); this.el.style.setProperty('--c', L.c); i.className = send ? 'go' : ''; });
   }
   sec(label, hint) {
     const w = this.put(el('div', 'pg2')); w.setAttribute('role', 'group'); w.setAttribute('aria-label', label); const h = el('div', 'pl', '<h3></h3><span></span>'); h.firstChild.textContent = label; w.append(h); if (hint) this.U.push(() => this.txt(h.lastChild, hint() || '')); return w;
@@ -491,6 +495,21 @@ class Pop {
     const r1 = el('div', 'p2'), a1 = this.btn('', 'mid y', () => this.call('vacuum', S() === 'paused' ? 'start' : 'pause')), a2 = this.btn('충전대로 보내기', 'mid', dock); r1.append(a1, a2); const r2 = el('div', 'p2'), fd = this.btn('소리로 찾기', 'ln'); this.twice(fd, '한 번 더 누르면 소리가 남', () => true, () => this.call('vacuum', 'locate')); r2.append(fd); this.F.append(go, r1); r2.className = 'p2 ft'; this.F.append(r2);
     this.U.push(() => { const s = S(), b = busy(), d = !this.ok(), l = Date.now() - (this.lk || 0) < 6000; go.hidden = b; if (!go.wait()) this.txt(go, `${where()} 청소 시작`); go.disabled = d || l; r1.hidden = !b && s !== 'idle' && s !== 'error'; a1.hidden = !b; this.txt(a1, s === 'paused' ? '이어서 청소' : '잠시 멈춤'); a2.disabled = d || s === 'returning'; a1.disabled = fd.disabled = d; });
   }
+  /* 도어락: 잠그기는 바로, 열기는 한 번 더 눌러야 함 */
+  lock() {
+    const S = () => this.s()?.state, code = () => !!this.a().code_format; this.stat = () => [this.k.look(this.v).t, this.since()];
+    const r = el('div', 'p2'), a = this.btn('잠그기', 'mid y', () => (code() ? this.k.moreHa(this.v.e) : this.call('lock', 'lock'))), b = this.btn('열기', 'mid'); this.twice(b, '한 번 더 누르면 열림', () => !code(), () => (code() ? this.k.moreHa(this.v.e) : this.call('lock', 'unlock'))); r.append(a, b); this.F.append(r);
+    this.U.push(() => { const d = !this.ok(), s = S(); a.disabled = d || /^lock/.test(s); b.disabled = d || /^unlock/.test(s) || s === 'open'; });
+  }
+  /* 카메라: HA가 쓰는 실시간 영상 카드를 그대로 넣음. 없으면 사진을 10초마다 새로 받음 */
+  cam() {
+    this.el.classList.add('cam'); const e = this.v.e, w = this.put(el('div', 'cv0')), t = el('p', '', '카메라에 연결하는 중'); w.append(t); this.stat = () => ['', '']; let C = null, im = null, bad = false;
+    const still = () => { if (this.dead) return; const u = this.st(e)?.attributes.entity_picture; if (!u || document.hidden) return; const n = new Image(); n.alt = this.n; n.onload = () => { if (this.dead) return; im?.remove(); w.append((im = n)); t.hidden = true; }; n.onerror = () => { if (!im) { t.hidden = false; t.textContent = '카메라가 응답하지 않습니다'; } }; n.src = u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(); };
+    const snap = () => { if (this.cI || this.dead) return; still(); this.cI = setInterval(still, 10000); };
+    const go = async () => { if (C || this.cS) return; this.cS = 1; try { if (!window.loadCardHelpers) throw 0; const H = await window.loadCardHelpers(); if (this.dead) return; const c = H.createCardElement({ type: 'picture-entity', entity: e, camera_view: 'live', show_name: false, show_state: false, tap_action: { action: 'none' }, hold_action: { action: 'none' }, double_tap_action: { action: 'none' } }); c.hass = this.k.h; C = c; w.append(c); t.hidden = true; } catch (x) { snap(); } };
+    this.U.push(() => { const ok = this.ok(); if (!ok) { t.hidden = false; t.textContent = '카메라 연결이 끊겨 있습니다'; if (C) C.hidden = true; if (im) im.hidden = true; return; } if (C) { C.hidden = false; C.hass = this.k.h; t.hidden = true; } else if (im) { im.hidden = false; t.hidden = true; } go(); });
+    if (document.fullscreenEnabled) this.F.append(this.btn('크게 보기', 'mid', () => w.requestFullscreen?.().catch(() => {})));
+  }
   /* 스위치·가전·문 */
   plain() {
     const v = this.v, k = this.k; if (v.d === 'switch') this.power('켜기', v.confirm ? '길게 눌러 끄기' : '끄기', !!v.confirm); const J = (k.c.info?.jobs || []).find((j) => j.e === v.e || (this.sib(/_current_status$/) === j.e && j.k === 'lg')), P = PROW.map(([re, n]) => [n, this.sib(re)]).filter((q) => q[1]);
@@ -505,6 +524,8 @@ class Home3dCard extends HTMLElement {
     if (!Array.isArray(c.rooms)) throw new Error('rooms 설정이 필요합니다');
     WH = this.wh = clamp(+c.height || 2.3, 2, 4); this.c = { ...c, rooms: c.rooms.map((r) => ({ rects: [], ...r })), ...(c.info ? { info: { ...c.info, air: c.info.air || {} } } : {}) }; c = this.c; this.sel = null; this.layer = 'room'; this.lv = 1; this.pend = {}; this.seen = new Set(); this.sub = {}; this.tr0 = {}; this.gr = null; this.rp = this.ck = null; this.hist = {}; this.wl = {};
     this.devs = (c.devices || []).map((d) => ({ ...d, d: dom(d.e) }));
+    { const seen = new Set(this.devs.map((v) => v.e)), add = (e, x, z, y, win) => { if (typeof e !== 'string' || !e.startsWith('binary_sensor.') || seen.has(e)) return; const at = (px, pz) => c.rooms.find((r) => r.rects.some((q) => px >= q[0] && px <= q[2] && pz >= q[1] && pz <= q[3])), T0 = [[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].map(([a, b]) => at(x + a, z + b)).filter(Boolean), r = T0.sort((a, b) => (win ? 0 : !!b.small - !!a.small))[0]; if (!r) return; seen.add(e); const k = win ? '창문' : '문', n = this.devs.filter((v) => v.r === r.id && v.op && v.n.startsWith(k)).length; this.devs.push({ e, r: r.id, n: n ? `${k} ${n + 1}` : k, p: [x, z, y], d: 'binary_sensor', op: 1, win }); };
+      for (const q of c.windows || []) if (q[7]?.e) add(q[7].e, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2, (q[4] ?? 0.06) + 0.6, true); for (const f of c.furniture || []) if (f.o && f.e) add(f.e, (f.o[0] + f.o[2]) / 2, (f.o[1] + f.o[3]) / 2, 1.3, false); }
     this.ids = new Set([...this.devs.map((d) => d.e), ...c.rooms.flatMap((r) => [r.temp, r.presence].filter(Boolean)), ...this.devs.flatMap((d) => [...Object.values(d.any || {}), ...(d.txt || []).map((q) => q[1])]), c.weather, 'sun.sun', c.info?.robot?.map, ...Object.values(c.info?.air || {}).flatMap((a) => Object.values(a)), ...Object.values(c.info?.out || {}), ...Object.values(c.info?.wx || {}), ...(c.info?.jobs || []).flatMap((j) => [j.e, j.end, j.dry, j.door, j.w, j.bat]), ...[...(c.info?.check?.parts || []), ...(c.info?.check?.flags || [])].map((q) => q.e)].filter(Boolean));
     /* 3D와 되돌려보기에는 쓰지 않고 목록에만 나오는 값 */
     this.xi = new Set([...(c.info?.people || []), ...(c.info?.mart || []), ...(c.info?.sys || []).flatMap((g) => g.r.flatMap((q) => [q, { e: q.s }, { e: q.sz }, { e: q.tp }, { e: q.to }]))].map((q) => q.e).concat((c.info?.jobs || []).flatMap((j) => j.cnt || [])).filter(Boolean));
@@ -568,7 +589,7 @@ class Home3dCard extends HTMLElement {
     /* 목록을 위로 밀면 시트가 먼저 커지고, 맨 위에서 아래로 당기면 작아짐 */
     { let q = null; const pn = this.bd.parentNode; pn.addEventListener('touchstart', (e) => { q = e.touches.length === 1 && this.S.classList.contains('nar') && !e.target.closest('.tk,input,.hd') ? { y: e.touches[0].clientY, t: this.bd.scrollTop } : null; }, { passive: true }); pn.addEventListener('touchmove', (e) => { if (!q) return; const d = e.touches[0].clientY - q.y; if (d < -28 && this.lv < 2 && this.bd.scrollHeight > this.bd.clientHeight + 4) { q = null; this.setLv(2); } else if (d > 70 && q.t <= 0 && this.lv) { q = null; this.setLv(this.lv - 1); } }, { passive: true }); }
     this.ro = new ResizeObserver(() => { const f = !this.W; this.fitUi(); this.frame(f || !this.moved); }); this.ro.observe(this.S);
-    const bc = (e) => { if (e.target.closest('[data-fx]')) { this.parentNode?.fix?.((t) => this.toast(t)); return; } const a = e.target.closest('[data-go],[data-mr],[data-ps],[data-sl],[data-nv]'); if (a) { if (a.dataset.sl) a.dataset.sl === 'now' ? this.sleep() : this.idleSet(+a.dataset.sl); else if (a.dataset.nv) { this.nvH = a.dataset.nv === '1'; try { localStorage.setItem('hd3d_night', a.dataset.nv); } catch (e) {} this.icUpd(); } else if (a.dataset.go) this.goTab(...a.dataset.go.split('|')); else if (a.dataset.mr) { this.btO = !this.btO; this.icUpd(); } else this.h.callService('button', 'press', { entity_id: a.dataset.ps }).then(() => this.toast('요청을 보냈습니다'), (er) => this.toast(er.message || '요청을 보내지 못했습니다')); return; } const x = e.target.closest('[data-e]'); if (!x) return; const g = x.dataset.g; if (!g) return this.more(x.dataset.e); this.gr = this.gr === g ? null : g; if (this.gr) this.trendLoad(g); this.iK = null; this.sync(); }; this.bd.addEventListener('click', bc); this.ic.addEventListener('click', bc);
+    const bc = (e) => { if (e.target.closest('[data-io]')) { this.idO = !this.idO; this.icUpd(); return; } if (e.target.closest('[data-fx]')) { this.parentNode?.fix?.((t) => this.toast(t)); return; } const a = e.target.closest('[data-go],[data-mr],[data-ps],[data-sl],[data-nv]'); if (a) { if (a.dataset.sl) a.dataset.sl === 'now' ? this.sleep() : this.idleSet(+a.dataset.sl); else if (a.dataset.nv) { this.nvH = a.dataset.nv === '1'; try { localStorage.setItem('hd3d_night', a.dataset.nv); } catch (e) {} this.icUpd(); } else if (a.dataset.go) this.goTab(...a.dataset.go.split('|')); else if (a.dataset.mr) { this.btO = !this.btO; this.icUpd(); } else this.h.callService('button', 'press', { entity_id: a.dataset.ps }).then(() => this.toast('요청을 보냈습니다'), (er) => this.toast(er.message || '요청을 보내지 못했습니다')); return; } const x = e.target.closest('[data-e]'); if (!x) return; const g = x.dataset.g; if (!g) return this.more(x.dataset.e); this.gr = this.gr === g ? null : g; if (this.gr) this.trendLoad(g); this.iK = null; this.sync(); }; this.bd.addEventListener('click', bc); this.ic.addEventListener('click', bc);
     this.fitUi(); this.pick(null, true); this.link(true, true); this.sync();
     this.build();
     this.idleInit(); this.minute(); if (this.c.info) { clearInterval(this.tm); this.tm = setInterval(() => this.pulse(), 20000); setTimeout(() => this.past(), 1200); }
@@ -727,6 +748,7 @@ class Home3dCard extends HTMLElement {
   }
   act(v) {
     const s = this.st(v.e), p = this.pend[v.e]?.to, on = p ? p === 'on' : isOn(v.e, s);
+    if (v.d === 'lock' || v.d === 'camera' || v.d === 'binary_sensor') return this.more(v.e, v);
     if (v.d === 'vacuum') return this.call('vacuum', s.state === 'cleaning' ? 'pause' : 'start', {}, v.e);
     if (on && v.d !== 'cover') return this.off(v);
     if (v.d === 'cover') return this.call('cover', on ? 'close_cover' : 'open_cover', {}, v.e);
@@ -753,7 +775,7 @@ class Home3dCard extends HTMLElement {
   }
   /* 밝기나 색을 조절하는 조명 */
   rich(v) { return v.d === 'light' && (this.st(v.e)?.attributes.supported_color_modes || []).some((m) => m !== 'onoff'); }
-  guard(v) { return () => { const s = this.st(v.e); if (['light', 'sensor', 'binary_sensor'].includes(v.d) || v.info || this.rp || isDead(s)) return; const f = () => this.act(v); f.on = v.d === 'vacuum' ? s.state !== 'cleaning' : !isOn(v.e, s); return f; }; }
+  guard(v) { return () => { const s = this.st(v.e); if (['light', 'sensor', 'binary_sensor', 'lock', 'camera'].includes(v.d) || v.info || this.rp || isDead(s)) return; const f = () => this.act(v); f.on = v.d === 'vacuum' ? s.state !== 'cleaning' : !isOn(v.e, s); return f; }; }
   off(v) { const s = this.st(v.e); if (v.d === 'vacuum') return this.call('vacuum', 'pause', {}, v.e); if (v.d === 'climate' && !(s?.attributes.supported_features & 128)) return this.call('climate', 'set_hvac_mode', { hvac_mode: 'off' }, v.e); return this.call(v.d, 'turn_off', {}, v.e); }
 
   /* ---------- 상태 표현 ---------- */
@@ -771,7 +793,9 @@ class Home3dCard extends HTMLElement {
       if (v.d === 'cover') { const m = this.cvMv(v.e), p = Math.round(this.cvAt(v.e)); if (m && m.to !== m.from) t = `${m.to > m.from ? '여는 중' : '닫는 중'} · ${p}%`; else if (!isDead(s) && p > 0 && p < 100) t = p + '% 열림'; if (!v.i) ic = on ? 'mdi:curtains' : 'mdi:curtains-closed'; }
       if (v.any) { c = 'var(--heat)'; t = Object.entries(v.any).filter(([, id]) => isOn(id, this.st(id))).map(([n, id]) => `${n} ${this.st(id).state}단`).join(' · ') || '꺼짐'; }
       if (v.map) t = v.map[s.state] || t;
-      if (v.d === 'binary_sensor') t = on ? '열림' : '닫힘';
+      if (v.d === 'binary_sensor') { const w = BST[a.device_class] || ['열림', '닫힘']; t = s.state === 'unknown' ? '정보 없음' : w[on ? 0 : 1]; if (on) c = 'var(--on)'; if (!v.i) ic = a.device_class === 'window' || v.win ? (on ? 'mdi:window-open-variant' : 'mdi:window-closed-variant') : BST[a.device_class] ? 'mdi:motion-sensor' : on ? 'mdi:door-open' : 'mdi:door-closed'; }
+      if (v.d === 'lock') { if (on) c = 'var(--on)'; if (!v.i) ic = on ? 'mdi:lock-open-variant' : 'mdi:lock'; }
+      if (v.d === 'camera') t = '눌러서 보기';
       if (v.d === 'media_player' && a.media_title && on) t = a.media_title;
       if (v.txt) { const q = v.txt.map(([n, id]) => { const x = this.st(id); return `${n} ${isDead(x) || x.state === 'unknown' ? '정보 없음' : v.tm?.[x.state] ?? x.state + '°'}`; }).join(' · '); t = v.d === 'sensor' ? q : t + ' · ' + q; }
     }
@@ -854,8 +878,8 @@ class Home3dCard extends HTMLElement {
   }
   /* 주제별 카드. 오른쪽에 요약 한마디 */
   gcard(s, t, ds, g) {
-    const cd = el('div', 'gc' + (s === '조명' ? ' lt' : ''), `<h3>${icon({ 조명: 'mdi:lightbulb-outline', 온도: 'mdi:thermometer', 커튼: 'mdi:curtains', 가전: 'mdi:power-plug-outline' }[s] || 'mdi:home-outline')}<span></span><small></small></h3>`), h = cd.firstChild; h.children[1].textContent = t; cd.append(g);
-    this.ctls.push({ el: cd, upd: () => { const n = ds.filter((v) => this.on(v)).length, x = n ? `${n}개 켜짐` : s === '커튼' ? '모두 닫힘' : '모두 꺼짐', y = s === '커튼' && n ? `${n}개 열림` : x; if (h.lastChild.textContent !== y) h.lastChild.textContent = y; } }); return cd;
+    const cd = el('div', 'gc' + (s === '조명' ? ' lt' : ''), `<h3>${icon({ 조명: 'mdi:lightbulb-outline', 온도: 'mdi:thermometer', 커튼: 'mdi:curtains', 가전: 'mdi:power-plug-outline', 문: 'mdi:door' }[s] || 'mdi:home-outline')}<span></span><small></small></h3>`), h = cd.firstChild; h.children[1].textContent = t; cd.append(g);
+    this.ctls.push({ el: cd, upd: () => { const n = ds.filter((v) => this.on(v)).length, x = n ? `${n}개 켜짐` : s === '커튼' ? '모두 닫힘' : '모두 꺼짐', y = s === '문' ? (ds.some((v) => v.d !== 'camera') ? (n ? `${n}개 열림` : '모두 닫힘') : '') : s === '커튼' && n ? `${n}개 열림` : x; if (h.lastChild.textContent !== y) h.lastChild.textContent = y; } }); return cd;
   }
   /* 3D 대신 카드만 보이는 정보 탭인지 */
   cards() { return this.layer === 'info' && !this.sel && !this.rp && !this.ck; }
@@ -934,14 +958,14 @@ class Home3dCard extends HTMLElement {
     const on = this.devs.filter((v) => !v.sub && !v.quiet && this.on(v));
     const w = this.c.weather && this.st(this.c.weather);
     this.hS.textContent = [...(this.c.info?.people || []).map((p) => { const s = this.st(p.e)?.state; return !s || ['unknown', 'unavailable'].includes(s) ? '' : `${p.n} ${s === 'home' ? '집' : s === 'not_home' ? '외출' : s}`; }), wtemp(w) != null && !(this.wxE && !this.wxE.hidden && !this.S.classList.contains('nar')) && `바깥 ${wtemp(w)}°`].filter(Boolean).join(' · ');
-    const add = on.filter((v) => !this.seen.has(v.e)), nk = this.ckList().length;
+    const add = on.filter((v) => !this.seen.has(v.e)), nk = this.c.check ? this.ckList().length : 0;
     if (nk) setTimeout(() => { if (this.sel || this.layer !== 'room' || this.rp || this.ck) return; this.brief(on.length); if (!this.ckB) { this.ckB = el('button', 'lr ckb'); this.ckB.onclick = () => this.ckStart(); } if (this.ckB.parentNode !== this.bd) this.smE?.parentNode === this.bd ? this.smE.after(this.ckB) : this.bd.prepend(this.ckB); const t = `${icon('mdi:clipboard-check-outline')}<div><b>하나씩 확인</b><small>켜진 기기 ${on.length}개 가운데 ${nk}개를 차례로</small></div>${icon('mdi:chevron-right')}`; if (this.ckB.k0 !== t) this.ckB.innerHTML = this.ckB.k0 = t; }); else { this.ckB?.remove(); setTimeout(() => !this.sel && this.layer === 'room' && !this.rp && !this.ck && this.brief(on.length)); }
     if (!this.seen.size && !add.length) { if (!this.bd.querySelector('.em')) this.bd.append(el('div', 'em', '켜져 있는 기기가 없습니다.<br>방을 누르면 그 방의 기기를 조작할 수 있습니다.')); return; }
     if (!add.length) return;
     if (!this.gd) { this.bd.innerHTML = ''; this.gd = {}; }
     for (const v of add) {
       this.seen.add(v.e); const s = KIND[v.d].s;
-      if (!this.gd[s]) { const g = el('div', 'gd'), w2 = el('div', 'gc' + (s === '조명' ? ' lt' : ''), `<h3>${icon({ 조명: 'mdi:lightbulb-on-outline', 온도: 'mdi:thermometer', 커튼: 'mdi:curtains', 가전: 'mdi:power-plug-outline' }[s])}<span>켜진 ${s === '온도' ? '냉난방' : SECT_NAME[s]}</span></h3>`); w2.k = SECT.indexOf(s); w2.append(g); this.gd[s] = g; const af = [...this.bd.children].find((e) => e.k > w2.k); this.bd.insertBefore(w2, af || null); }
+      if (!this.gd[s]) { const g = el('div', 'gd'), w2 = el('div', 'gc' + (s === '조명' ? ' lt' : ''), `<h3>${icon({ 조명: 'mdi:lightbulb-on-outline', 온도: 'mdi:thermometer', 커튼: 'mdi:curtains', 가전: 'mdi:power-plug-outline', 문: 'mdi:door' }[s])}<span>${s === '문' ? '열린 문·창문' : `켜진 ${s === '온도' ? '냉난방' : SECT_NAME[s]}`}</span></h3>`); w2.k = s === '문' ? -1 : SECT.indexOf(s); w2.append(g); this.gd[s] = g; const af = [...this.bd.children].find((e) => e.k > w2.k); this.bd.insertBefore(w2, af || null); }
       const c = this.ctl(v, true); this.ctls.push(c); this.gd[s].append(c.el);
     }
   }
@@ -1056,7 +1080,7 @@ class Home3dCard extends HTMLElement {
     const cn = (p, k, m, b, t) => `<div class="cn" style="--k:${k}"><i class="rg" style="--p:${p}"><i>${m}</i></i><div><b>${esc(b)}</b><small>${esc(t)}</small></div></div>`;
     for (const [i, g] of (I.sys || []).entries()) { const O = g.r.map((q) => [q, this.sysRow(q)]), bd = O.filter((x) => x[1].bad), wn = O.filter((x) => x[1].w), rings = O.length && O.every((x) => x[1].g != null); if (rings) { C.push([g.id || 's' + i, head(g.i || 'mdi:server', g.t, bd.length ? '확인 필요' : '정상') + `<div class="vr">${O.map(([q, o]) => `<button data-e="${esc(q.e)}" style="--k:${o.bad ? X : o.w ? W : 'var(--ac)'}"><i class="rg" style="--p:${Math.round(o.g)}"><i>${esc(o.v)}</i></i><b>${esc(q.n)}</b><small>${esc(o.s)}</small></button>`).join('')}</div>`]); continue; } const ha = g.id === 'ha'; C.push([g.id || 's' + i, head(g.i || 'mdi:server', g.t, '') + (ha ? cn(100, bd.length ? X : wn.length ? W : 'var(--ac)', icon(bd.length ? 'mdi:alert' : wn.length ? 'mdi:arrow-up-bold' : 'mdi:check-bold'), bd.length ? `확인할 것 ${bd.length}건` : wn.length ? '업데이트가 있습니다' : '모두 정상입니다', bd.length ? bd.map((x) => x[1].bad).join(', ') : wn.length ? wn.map((x) => x[1].s).join(' · ') : `${O.length}개 항목을 확인했습니다`) : '') + g.r.map((q) => { const o = this.sysRow(q); return row(`${q.k === 'btn' ? 'data-ps' : q.k === 'upd' ? 'data-x' : 'data-e'}="${q.e || ''}"`, q.n, o.s, o.v, o.bad ? X : o.w ? W : q.k === 'btn' ? 'var(--ac)' : '', o.g); }).join('')]); }
     const nm = I.check?.names || {}, S = this.h.states, B = Object.keys(S).filter((e) => e.startsWith('sensor.') && S[e].attributes.device_class === 'battery' && !this.h.entities?.[e]?.hidden && !I.bat?.hide?.includes(e)).map((e) => ({ e, v: isDead(S[e]) ? NaN : parseFloat(S[e].state), n: nm[e] || (S[e].attributes.friendly_name || e).replace(/\s*(배터리( 잔량)?|battery)( level)?$/i, '') })).sort((a, b) => (isNaN(a.v) ? 999 : a.v) - (isNaN(b.v) ? 999 : b.v)); if (B.length) { const lw = B.filter((b) => b.v <= 30).length; C.push(['bat', head('mdi:battery-medium', '배터리', `${B.length}개`) + (isNaN(B[0].v) ? '' : cn(B[0].v, B[0].v <= 10 ? X : lw ? W : 'var(--ac)', Math.round(B[0].v) + '%', lw ? `${lw}개가 부족합니다` : '모두 충분합니다', `가장 낮은 것: ${B[0].n}`)) + (this.btO ? B : B.slice(0, Math.max(5, lw))).map((b) => { const c = b.v <= 10 ? X : b.v <= 30 ? W : ''; return `<button class="ir bt2" data-e="${esc(b.e)}"${c ? ` style="--k:${c}"` : ''}><div><b>${esc(b.n)}</b></div><div class="g"><i style="width:${b.v || 0}%"></i></div><u>${isNaN(b.v) ? '–' : Math.round(b.v) + '%'}</u></button>`; }).join('') + (B.length > 5 ? `<button class="mr" data-mr="1">${this.btO ? '접기' : `모두 보기 (${B.length}개)`}</button>` : '')]); }
-    C.push(['idle', head('mdi:tablet-dashboard', '대기 화면', '이 기기만') + `<p class="nt0">정한 시간 동안 만지지 않으면 시계와 집만 보입니다. 화면을 누르면 돌아옵니다. OLED 번인을 줄이도록 시계와 집이 자리를 옮기고, 10분 뒤 어두워집니다. 앱의 키오스크 모드에서는 따로 고르지 않아도 3분으로 켜집니다.${((D) => { if (!D) return ''; const v = this.brNow(D); return v == null ? ' 이 iPad의 밝기 값이 아직 HA에 오지 않아 밝기는 바꾸지 않습니다.' : ` 이 iPad는 화면 밝기도 낮 ${D.day}%, 밤 ${D.night}%로 낮췄다가 누르면 원래 밝기(지금 ${Math.round(v)}%)로 돌립니다.`; })(this.brDev())}</p><div class="seg3">${[[0, '끄기'], [3, '3분'], [5, '5분'], [10, '10분']].map(([n, t]) => `<button data-sl="${n}" aria-pressed="${this.idN_() === n}">${t}</button>`).join('')}</div><p class="nt0" style="margin-top:14px">밤(${(this.c.info?.alert?.night || [23, 6]).join('~')}시)에는</p><div class="seg3" style="grid-template-columns:1fr 1fr">${[['0', '시계만 (검은 바탕)'], ['1', '집도 어둡게']].map(([v, t]) => `<button data-nv="${v}" aria-pressed="${!!this.nvH === (v === '1')}">${t}</button>`).join('')}</div><button class="mr" data-sl="now">지금 보기</button>`]);
+    C.push(['idle', `<button class="idt" data-io="1" aria-expanded="${!!this.idO}">${icon('mdi:tablet-dashboard')}<b>대기 화면</b><small>${this.idN_() ? this.idN_() + '분 뒤' : '꺼짐'}</small>${icon(this.idO ? 'mdi:chevron-up' : 'mdi:chevron-down')}</button>` + (!this.idO ? '' : `<p class="nt0">만지지 않으면 시계와 집만 보입니다. 화면을 누르면 돌아옵니다.${((D) => { if (!D) return ''; const v = this.brNow(D); return v == null ? ' 이 iPad의 밝기 값이 아직 HA에 오지 않아 밝기는 바꾸지 않습니다.' : ` 이 iPad는 화면 밝기도 낮 ${D.day}%, 밤 ${D.night}%로 낮췄다가 누르면 원래 밝기(지금 ${Math.round(v)}%)로 돌립니다.`; })(this.brDev())}</p><div class="seg3">${[[0, '끄기'], [3, '3분'], [5, '5분'], [10, '10분']].map(([n, t]) => `<button data-sl="${n}" aria-pressed="${this.idN_() === n}">${t}</button>`).join('')}</div><p class="nt0" style="margin-top:14px">밤(${(this.c.info?.alert?.night || [23, 6]).join('~')}시)에는</p><div class="seg3" style="grid-template-columns:1fr 1fr">${[['0', '시계만 (검은 바탕)'], ['1', '집도 어둡게']].map(([v, t]) => `<button data-nv="${v}" aria-pressed="${!!this.nvH === (v === '1')}">${t}</button>`).join('')}</div><button class="mr" data-sl="now">지금 보기</button>`)]);
     if (I.tab) { const M2 = new Map(C.map((c) => [c[0], c])); C.splice(0, C.length, ...I.tab.map((k) => M2.get(k)).filter(Boolean)); }
     if (this.h.user?.is_admin && this.parentNode?.fix && this.c.edit !== false) C.push(['fix', head('mdi:home-edit-outline', '집 고치기', '관리자만') + '<p class="nt0">방, 창문, 기기, 가구를 바로 고칩니다. 완료를 누르면 저장됩니다.</p><button class="mr" data-fx="1">집 고치기</button>']);
     for (const [id, h] of C) { let E = this.icC[id]; if (!E) { E = this.icC[id] = el('section'); } if (E.k0 !== h) E.innerHTML = E.k0 = h; E.dataset.id = id; E.style.setProperty('--sc', { wx: '#9cc4ff', mart: '#ffc56b', ppl: '#86d9de', nas: '#86d9de', ha: '#9fb2ff', net: '#b9bdff', bat: '#ffd58a', idle: '#aeb4c5' }[id] || '#aeb4c5'); }
@@ -1072,7 +1096,7 @@ class Home3dCard extends HTMLElement {
   turn(v) { this.ck = null; this.S.classList.remove('ck'); if (v !== this.key()) { this.seen = new Set(); this.onS = null; this.subs(); this.panel(); this.bd.scrollTop = 0; } this.marks(); this.fitUi(); this.sync(); }
   /* 지금 탭·둘째 줄에서 보여 줄 기기인지 */
   shown(v) {
-    const k = this.sb(), s = KIND[v.d].s; if (this.layer !== '조명') return this.layer === 'etc' ? s === '커튼' || s === '가전' : s === this.layer; if (s !== '조명') return false;
+    const k = this.sb(), s = KIND[v.d].s; if (this.layer !== '조명') return this.layer === 'etc' ? s === '커튼' || s === '가전' || s === '문' : s === this.layer; if (s !== '조명') return false;
     if (k === 'on') { this.onS ||= new Set(this.devs.filter((d) => d.d === 'light' && this.on(d)).map((d) => d.e)); return this.onS.has(v.e); } return !k || lampK(v) === k;
   }
   /* 패널: 고른 탭의 기기를 방별로 */
@@ -1218,7 +1242,7 @@ class Home3dCard extends HTMLElement {
     return `<div class="gr"><div><span>지난 24시간</span><span>최저 ${f(lo)} · 최고 ${f(hi)}</span></div><svg viewBox="0 0 300 70" role="img" aria-label="지난 24시간 최저 ${f(lo)}, 최고 ${f(hi)}"><path d="M0 22H300M0 46H300" style="stroke:rgb(var(--w,255 255 255)/.08)"/><path d="M${P.join('L')}L300 70L0 70Z" style="fill:${k}" fill-opacity=".15"/><path d="M${P.join('L')}" fill="none" style="stroke:${k}" stroke-width="2.2" stroke-linejoin="round"/></svg><div><span>${when(t0)}</span><span>지금</span></div><button data-e="${esc(e)}">자세히 보기</button></div>`;
   }
   /* ---------- 하나씩 확인 ---------- */
-  ckList() { const o = this.c.rooms.map((r) => r.id); return this.devs.filter((v) => !v.sub && !v.nock && (v.d === 'binary_sensor' || (!v.quiet && ['light', 'media_player', 'fan', 'climate', 'humidifier', 'switch'].includes(v.d))) && this.on(v)).sort((a, b) => (b.d === 'binary_sensor') - (a.d === 'binary_sensor') || o.indexOf(a.r) - o.indexOf(b.r)); }
+  ckList() { const o = this.c.rooms.map((r) => r.id); return this.devs.filter((v) => !v.sub && !v.nock && (v.d === 'binary_sensor' || v.d === 'lock' || (!v.quiet && ['light', 'media_player', 'fan', 'climate', 'humidifier', 'switch'].includes(v.d))) && this.on(v)).sort((a, b) => (b.d === 'binary_sensor') - (a.d === 'binary_sensor') || o.indexOf(a.r) - o.indexOf(b.r)); }
   ckStart() { const L = this.ckList(); if (!L.length) return; this.ck = { L, i: 0, off: new Set() }; this.lv = 1; this.ckGo(0); }
   ckGo(i) { const C = this.ck; if (!C) return; C.i = i; C.ask = C.w = null; this.pick(i < C.L.length ? C.L[i].r : null, false, true); }
   ckPanel() {
@@ -1226,13 +1250,13 @@ class Home3dCard extends HTMLElement {
     this.bd.append(el('div', 'pg', C.L.map((_, i) => `<i class="${i < C.i ? 'd' : i === C.i ? 'c' : ''}"></i>`).join('')));
     const b = (t, f, k = '') => { const q = el('button', k, t); q.onclick = f; return q; }, row = (k, ...q) => { const w = el('div', 'br' + k); w.append(...q); this.bd.append(w); };
     if (!v) { const on = C.L.filter((q) => this.on(q)); this.hS.textContent = '모두 확인했습니다'; this.bd.append(el('div', 'cc', `<h4>${on.length ? `${on.length}개가 켜져 있습니다` : '모두 꺼졌습니다'}</h4><p>${on.map((q) => esc(`${this.room(q.r).name} ${q.n}`)).join(', ')}</p>`)); row('', b('마치기', () => this.pick(null), 'y')); row(' sm', b('이전으로', () => this.ckGo(C.L.length - 1))); return; }
-    const c = el('div', 'cc', '<h4></h4><p></p>'); c.firstChild.textContent = v.n; C.p = c.lastChild; this.bd.append(c); const door = v.d === 'binary_sensor';
+    const c = el('div', 'cc', '<h4></h4><p></p>'); c.firstChild.textContent = v.n; C.p = c.lastChild; this.bd.append(c); const door = v.d === 'binary_sensor' || v.d === 'lock';
     C.b = door ? null : b(v.confirm ? '길게 눌러 끄기' : '끄기', () => v.confirm || this.ckOff(v), 'y'); if (C.b && v.confirm) this.hold(C.b, () => this.on(v) && (() => this.ckOff(v))); row('', b(door ? '확인했습니다' : '그대로 두기', () => this.ckGo(C.i + 1), door ? 'y' : ''), ...(C.b ? [C.b] : [])); if (C.i) row(' sm', b('이전으로', () => this.ckGo(C.i - 1)));
   }
   ckOff(v) { const C = this.ck; C.w = v; C.off.add(v.e); this.off(v); }
   ckUpd() {
     const C = this.ck, v = C.L[C.i]; if (!v) return; const on = this.on(v), s = this.st(v.e), L = this.look(v); this.hS.textContent = `${C.i + 1} / ${C.L.length} · ${this.room(v.r).name}`; if (C.b) C.b.disabled = !on || !!this.pend[v.e];
-    C.p.textContent = this.pend[v.e] ? '끄는 중…' : !on ? (v.d === 'binary_sensor' ? '닫혔습니다' : '꺼졌습니다') : v.d === 'binary_sensor' ? '열려 있습니다. 직접 닫아 주세요.' : `${L.t}${/켜짐|중/.test(L.t) ? '' : ' · 켜짐'}${s?.last_changed ? ` · ${when(Date.parse(s.last_changed))}부터` : ''}`;
+    C.p.textContent = this.pend[v.e] ? '끄는 중…' : !on ? (v.d === 'binary_sensor' || v.d === 'lock' ? '닫혔습니다' : '꺼졌습니다') : v.d === 'binary_sensor' || v.d === 'lock' ? '열려 있습니다. 직접 닫아 주세요.' : `${L.t}${/켜짐|중/.test(L.t) ? '' : ' · 켜짐'}${s?.last_changed ? ` · ${when(Date.parse(s.last_changed))}부터` : ''}`;
     if (C.w === v && !on) { C.w = null; const i = C.i; setTimeout(() => { if (this.ck === C && C.i === i) this.ckGo(i + 1); }, 700); }
   }
   /* ---------- 되돌려보기: st()가 그 시각의 기록을 돌려주므로 3D 전체가 그대로 과거를 보여 줌 ---------- */
@@ -1374,8 +1398,8 @@ class Home3dCard extends HTMLElement {
     for (const [wx0, wz0, wx1, wz1, s = 0.06, cut = [0.5], out, wo] of this.c.windows || []) {
       yield 0.08;
       /* 세로 벽(z 방향) 창은 90도 돌린 그룹 안에 가로 창과 똑같이 만듦: 안쪽 (x,z) → 집 (-z,x) */
-      const vt = wz1 - wz0 > wx1 - wx0, [x0, z0, x1, z1] = vt ? [wz0, -wx1, wz1, -wx0] : [wx0, wz0, wx1, wz1], at = vt ? (a, b) => this.at(-b, a) : (a, b) => this.at(a, b), WG = vt ? new T.Group() : sc; if (vt) { WG.rotation.y = -Math.PI / 2; sc.add(WG); }
-      const top = Math.min(wo?.t || WH - 0.12, WH), X = (x0 + x1) / 2, Z = (z0 + z1) / 2, L = x1 - x0, h = top - s, inn = at(X, z1 + 0.25) && !(at(X, z0 - 0.25)) ? 1 : -1, rm = at(X, inn > 0 ? z1 + 0.25 : z0 - 0.25) || {}, m = this.mat(rm.group || rm.id || '_', wo?.c || '#f6f6f3', wo?.c ? { r: 0.4 } : { r: 0.34, n: 0.6, k: 'sash' }), bar = (a, y, w, hh, d, z = 0, mm = m) => mesh(new T.BoxGeometry(w, hh, d), mm, a, y, Z + z, WG);
+      const vt = wz1 - wz0 > wx1 - wx0, [x0, z0, x1, z1] = vt ? [wz0, -wx1, wz1, -wx0] : [wx0, wz0, wx1, wz1], at = vt ? (a, b) => this.at(-b, a) : (a, b) => this.at(a, b), WG = vt ? new T.Group() : sc; let PG = WG; if (vt) { WG.rotation.y = -Math.PI / 2; sc.add(WG); }
+      const top = Math.min(wo?.t || WH - 0.12, WH), X = (x0 + x1) / 2, Z = (z0 + z1) / 2, L = x1 - x0, h = top - s, inn = at(X, z1 + 0.25) && !(at(X, z0 - 0.25)) ? 1 : -1, rm = at(X, inn > 0 ? z1 + 0.25 : z0 - 0.25) || {}, m = this.mat(rm.group || rm.id || '_', wo?.c || '#f6f6f3', wo?.c ? { r: 0.4 } : { r: 0.34, n: 0.6, k: 'sash' }), bar = (a, y, w, hh, d, z = 0, mm = m) => mesh(new T.BoxGeometry(w, hh, d), mm, a, y, Z + z, PG);
       wall(wx0, wz0, wx1, wz1, 0, s); if (WH - top > 0.005) wall(wx0, wz0, wx1, wz1, top, WH); const D = 0.12; if (cut === 'louver') { bar(X, s + 0.02, L, 0.04, D); bar(X, top - 0.02, L, 0.04, D); for (const a of [x0 + 0.02, x1 - 0.02]) bar(a, s + h / 2, 0.04, h - 0.08, D); }
       if (s > 0.5) bar(X, s + 0.008, L + 0.04, 0.024, 0.07, inn * ((z1 - z0) / 2 + 0.03));
       if (cut === 'louver') {
@@ -1384,7 +1408,7 @@ class Home3dCard extends HTMLElement {
         for (let i = 0; i < n; i++) bar(X, y0 + p * (i + 0.5), L - 0.14, 0.008, 0.125).rotation.x = -inn * 0.7;
         bar(x1 - 0.055, 1.15, 0.022, 0.16, 0.03, inn * 0.06, this.mat(rm.group || rm.id || '_', '#8b9294', { r: 0.35 })); continue;
       }
-      if (!wo?.c) { m.emissive.set('#fbfaf6'); this.sash.add(m); } const both = at(X, z1 + 0.25) && at(X, z0 - 0.25), g = rm.group || rm.id || '_', gk = this.mat(g, '#8d9494', { r: 0.8 }), sv = this.mat(g, '#d3d5d6', { r: 0.34, m: 0.2 }), dk = this.mat(g, '#b2b4b5', { r: 0.45, m: 0.15 }), zi = inn * (z1 - z0) / 2, dep = both ? 0.12 : Math.max(0.17, z1 - z0), rb = (a, y, w, hh, d, z, mm = m, q = 0.004) => mesh(this.rbox(w, hh, d, q), mm, a, y - hh / 2, Z + z, WG);
+      if (!wo?.c) { m.emissive.set('#fbfaf6'); this.sash.add(m); } const both = at(X, z1 + 0.25) && at(X, z0 - 0.25), g = rm.group || rm.id || '_', gk = this.mat(g, '#8d9494', { r: 0.8 }), sv = this.mat(g, '#d3d5d6', { r: 0.34, m: 0.2 }), dk = this.mat(g, '#b2b4b5', { r: 0.45, m: 0.15 }), zi = inn * (z1 - z0) / 2, dep = both ? 0.12 : Math.max(0.17, z1 - z0), rb = (a, y, w, hh, d, z, mm = m, q = 0.004) => mesh(this.rbox(w, hh, d, q), mm, a, y - hh / 2, Z + z, PG);
       /* 깊은 창틀 네 면과 벽면 테두리 */
       const zc = zi - inn * dep / 2; for (const a of [x0 + 0.018, x1 - 0.018]) bar(a, s + h / 2, 0.036, h - 0.002, dep - 0.002, zc); for (const y of [s + 0.018, top - 0.018]) bar(X, y, L - 0.072, 0.036, dep - 0.002, zc);
       for (const sd of both ? [1, -1] : [1]) { const zf = sd > 0 ? zi + inn * 0.003 : -zi - inn * 0.003; for (const a of [x0 + 0.006, x1 - 0.006]) bar(a, s + h / 2, 0.06, h + 0.048, 0.007, zf); for (const y of [s, top]) bar(X, y, L - 0.048, 0.05, 0.007, zf); }
@@ -1392,13 +1416,17 @@ class Home3dCard extends HTMLElement {
       const e = [0, ...cut, 1].map((t) => x0 + 0.036 + (L - 0.072) * t), y0 = s + 0.042, y1 = top - 0.04, pit = both ? 0.046 : (dep - 0.03) / 4, rows = both ? 1 : 2;
       for (let k = 0; k < rows * 2; k++) { const zr = zi - inn * (0.022 + pit * (k + 0.5)); bar(X, s + 0.04, L - 0.074, 0.009, 0.005, zr); bar(X, top - 0.039, L - 0.074, 0.007, 0.005, zr); for (const a of [x0 + 0.039, x1 - 0.039]) bar(a, s + h / 2, 0.007, h - 0.08, 0.005, zr); }
       for (let q = 0; q < rows; q++) for (let i = 0; i < e.length - 1; i++) {
-        const a = e[i] + (i ? -0.03 : 0.004), b = e[i + 1] + (i < e.length - 2 ? 0.03 : -0.004), tz = zi - inn * (0.022 + pit * (q * 2 + (i % 2) + 0.5)), W = b - a, H = y1 - y0, st = 0.058, rl = 0.064, th = pit * 0.72, mid = (a + b) / 2, my = (y0 + y1) / 2;
+        const a = e[i] + (i ? -0.03 : 0.004), b = e[i + 1] + (i < e.length - 2 ? 0.03 : -0.004), tz = zi - inn * (0.022 + pit * (q * 2 + (i % 2) + 0.5)), W = b - a, H = y1 - y0, we = i === 0 && typeof wo?.e === 'string' && wo.e, sl = we && e.length > 2 ? (PG = new T.Group()) : null, st = 0.058, rl = 0.064, th = pit * 0.72, mid = (a + b) / 2, my = (y0 + y1) / 2;
+        if (sl) { sl.userData.dyn = true; WG.add(sl); const dist = Math.max(0.1, W - 0.12), D = { set: (v) => (sl.position.x = dist * v) }, to = () => (isOn(we, this.st(we)) ? 1 : 0); D.v = D.t = to(); D.set(D.v); this.doors.push(D); this.ids.add(we); this.moving.push(() => (D.t = to())); }
         for (const c of [a + st / 2, b - st / 2]) q ? bar(c, my, st, H, th, tz) : rb(c, my + 0, st, H, th, tz); for (const y of [y0 + rl / 2, y1 - rl / 2]) q ? bar(mid, y, W - st * 2, rl, th, tz) : rb(mid, y, W - st * 2 + 0.006, rl, th - 0.0012, tz);
         /* 유리 고정대와 고무 패킹 */
         const gw = W - st * 2, gh = H - rl * 2; for (const [w, d, mm] of q ? [[0.011, th * 0.5, m]] : [[0.012, th * 0.62, m], [0.0155, th * 0.34, gk]]) { for (const c of [a + st + w / 2, b - st - w / 2]) bar(c, my, w, gh, d, tz, mm); for (const y of [y0 + rl + w / 2, y1 - rl - w / 2]) bar(mid, y, gw - w * 2, w, d, tz, mm); }
-        const g2 = new T.Mesh(new T.PlaneGeometry(gw - 0.02, gh - 0.02), glass); g2.position.set(mid, my, Z + tz); g2.renderOrder = q ? 0 : 1; WG.add(g2);
+        const g2 = new T.Mesh(new T.PlaneGeometry(gw - 0.02, gh - 0.02), glass); g2.position.set(mid, my, Z + tz); g2.renderOrder = q ? 0 : 1; PG.add(g2); PG = WG;
         if (e.length < 4 || i !== 1) { const hx = !i === !!out ? a + st / 2 : b - st / 2, hy = s < 0.5 ? 1.2 : s + h * 0.55, hz = tz + inn * th / 2, o = q ? 0.03 : 0.046; rb(hx, hy, 0.03, 0.105, 0.014, hz + inn * 0.007, dk, 0.003); rb(hx, hy + 0.012, 0.02, 0.026, o, hz + inn * (o / 2 + 0.002), sv, 0.003); rb(hx, hy - 0.093, 0.02, 0.236, 0.012, hz + inn * (o - 0.004), sv, 0.004); }
       }
+    }
+    for (const [e, q] of [...(this.c.windows || []).map((q) => [q[7]?.e, q]), ...(this.c.furniture || []).filter((f) => f.o).map((f) => [f.e, f.o])]) {
+      if (typeof e !== 'string' || !e.startsWith('binary_sensor.')) continue; const m = new T.Mesh(new T.BoxGeometry(q[2] - q[0] + 0.02, 0.035, q[3] - q[1] + 0.06), new T.MeshBasicMaterial({ color: '#ffb347' })); m.position.set((q[0] + q[2]) / 2, WH + 0.03, (q[1] + q[3]) / 2); m.userData.dyn = true; m.userData.open = e; m.castShadow = false; sc.add(m); this.ids.add(e); const go = () => (m.visible = isOn(e, this.st(e))); go(); this.moving.push(go);
     }
     { const L = this.c.furniture || []; for (let i = 0; i < L.length; i++) { yield 0.1 + (0.5 * i) / L.length; const n0 = sc.children.length; try { this.tn = L[i].tn; this.furn(L[i], mesh); this.tn = null; this.note(L[i], sc.children[n0]); } catch (e) { this.tn = null; console.warn('home3d furniture', L[i], e); } } }
     /* 조명 기구와 빛 번짐 */
