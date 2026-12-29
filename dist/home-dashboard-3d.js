@@ -39,6 +39,7 @@ const themeOf = (t, el0) => {
   if (base || own.on) Object.assign(V, { '--on': R(C.on), '--onr': J(C.on), '--ont': R(tP(C.on)) }); if (op != null) V['--pa'] = String(op);
   return { V, full, ok, bg: C.bg || null, light: !!C.bg && tL(C.bg) > 0.3 };
 };
+const LOGD = new Set();
 const MEDU = (u) => (typeof u === 'string' && /^\/api\/(media_player_proxy|image_proxy)\/[a-z_]+\.[a-z0-9_]+\?/.test(u) ? u : '');
 const CAMU = (u) => (typeof u === 'string' && /^\/api\/camera_proxy\/camera\.[a-z0-9_]+\?/.test(u) ? u : '');
 const camG = async (u) => { const r = await fetch(u, { cache: 'no-store', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' }); if (!r.ok) throw 0; const b = await r.blob(); if (!/^image\/(jpeg|png|webp|gif)/.test(b.type) || b.size > 2e7) throw 0; const i = new Image(); i.alt = ''; i.src = URL.createObjectURL(b); try { await i.decode(); } finally { URL.revokeObjectURL(i.src); } return i; };
@@ -115,6 +116,7 @@ const kelvin = (k) => {
 };
 
 const CSS = `
+.st.mini>:is(.seg,.nav,.ic,.pn,.lk,.bn){display:none!important}
 :host{display:block;--on:#ffc56b;--heat:#ff8f5c;--cool:#7ea6ff;--ac:#86d9de;--tx:#e6eaf7;--sub:#aeb4c5;--gl:rgba(16,19,30,.74);--ln:rgba(203,211,238,.11)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
@@ -612,13 +614,13 @@ class Home3dCard extends HTMLElement {
     const q = new URLSearchParams(location.search), n = (x) => (x || '').replace(/\s/g, '').toLowerCase(), r = n(q.get('room')), t = n(q.get('tab')), k = r + '|' + t; if (!this.isConnected || (k === this.lk && !force)) return false; this.lk = k; if (!r && !t) return false;
     const m = r && this.c.rooms.find((o) => n(o.id) === r || n(o.name) === r), [l, sb0] = { 홈: ['room'], home: ['room'], 방: ['room'], room: ['room'], 조명: ['조명'], light: ['조명'], 온도: ['온도'], temp: ['온도'], 기기: ['etc'], device: ['etc'], 진행: ['etc', 'job'], 점검: ['etc', 'chk'], 정보: ['info'], info: ['info'], 관리: ['info'], 시스템: ['info'], system: ['info'], 마트: ['info'] }[t] || []; if (!m && !l) return false; if (this.rp) this.rpClose(); if (l) { this.layer = l; if (sb0) this.sub[l] = sb0; } this.pick(m ? m.id : null, jump); return true;
   }
-  drop() { const R = this.R || this.R0; if (!R) return; for (const k of ['kc', 'kd', 'om', 'wh', 'wb', 'wn', 'cldT', 'blanc', 'satT', 'wlT', 'mesh1', 'mesh2']) { this[k]?.dispose?.(); this[k] = null; } for (const k of ['wg', 'rbc']) { for (const x of this[k] instanceof Map ? this[k].values() : Object.values(this[k] || {})) for (const y of [].concat(x?.dispose ? x : Object.values(x || {}))) y?.dispose?.(); this[k] = null; } this.sc?.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => { m.map?.dispose(); m.dispose(); }); }); R.dispose(); R.forceContextLoss(); this.R = this.R0 = null; this.acS = this.acP = null; }
+  drop() { const R = this.R || this.R0; if (!R) return; for (const k of ['kc', 'kd', 'om', 'whT', 'wb', 'wn', 'cldT', 'blanc', 'satT', 'wlT', 'mesh1', 'mesh2']) { this[k]?.dispose?.(); this[k] = null; } for (const k of ['wg', 'rbc']) { for (const x of this[k] instanceof Map ? this[k].values() : Object.values(this[k] || {})) for (const y of [].concat(x?.dispose ? x : Object.values(x || {}))) y?.dispose?.(); this[k] = null; } this.sc?.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => { m.map?.dispose(); m.dispose(); }); }); R.dispose(); R.forceContextLoss(); this.R = this.R0 = null; this.acS = this.acP = null; }
   /* 3D를 8ms씩 나눠 만들고, 셰이더까지 준비된 뒤에 부드럽게 겹쳐 바꿈 */
   async build() {
     const tok = (this.tok = {}), t0 = performance.now(), ok = () => this.tok === tok; this.pg = this.pe = this.sw = 0; this.ldg = true; this.still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     this.ldT = setTimeout(() => { if (ok() && !this.up) { this.ld.classList.add('show'); this.pgs(); } }, 1500);
     try {
-      const mk = {}, at = () => Math.round(performance.now() - t0); await loadThree(); mk.three = at(); if (!ok()) return; const gu = [...new Set((this.c.furniture || []).filter((f) => f.k === 'glb' && f.url).map((f) => f.url))]; if (gu.length) { try { this.GL = await import(new URL('./home-dashboard-3d-glb.js' + QV, import.meta.url).href); await Promise.race([Promise.all(gu.map((u) => this.GL.load(u).catch((e) => console.warn('home3d glb', u, e.message)))), new Promise((r) => setTimeout(r, 12000))]); } catch (e) { console.warn('home3d glb', e); } if (!ok()) return; } const pu = [...new Set((this.c.furniture || []).filter((f) => f.k === 'photo').map((f) => PHU(f.img)))].filter((u) => u && !this.PX?.[u]); if (pu.length) { await Promise.race([Promise.all(pu.map((u) => new Promise((r) => new T.TextureLoader().load(u, (x) => { x.colorSpace = T.SRGBColorSpace; (this.PX ||= {})[u] = x; r(); }, undefined, () => { console.warn('home3d photo', u); r(); })))), new Promise((r) => setTimeout(r, 8000))]); if (!ok()) return; } const it = this.scene3d(); let t = performance.now();
+      const mk = {}, at = () => Math.round(performance.now() - t0); await loadThree(); mk.three = at(); if (!ok()) return; const gu = [...new Set((this.c.furniture || []).filter((f) => f.k === 'glb' && f.url).map((f) => f.url))]; if (gu.length) { try { this.GL = await import(new URL('./home-dashboard-3d-glb.js' + QV, import.meta.url).href); await Promise.race([Promise.all(gu.map((u) => this.GL.load(u).catch((e) => this.bad('3D 파일 ' + u, e.message)))), new Promise((r) => setTimeout(r, 12000))]); } catch (e) { this.bad('3D 파일', e); } if (!ok()) return; } const pu = [...new Set((this.c.furniture || []).filter((f) => f.k === 'photo').map((f) => PHU(f.img)))].filter((u) => u && !this.PX?.[u]); if (pu.length) { await Promise.race([Promise.all(pu.map((u) => new Promise((r) => new T.TextureLoader().load(u, (x) => { x.colorSpace = T.SRGBColorSpace; (this.PX ||= {})[u] = x; r(); }, undefined, () => { this.bad('벽 사진', u + ' 을 불러오지 못함'); r(); })))), new Promise((r) => setTimeout(r, 8000))]); if (!ok()) return; } const it = this.scene3d(); let t = performance.now();
       for (let q = it.next(); !q.done; q = it.next()) { if (q.value) this.pg = q.value; if (performance.now() - t < 8) continue; this.pgs(); await brk(); if (!ok()) return; t = performance.now(); }
       const R = (this.R = this.R0); this.cv.width = 0; this.sc1 = 1; R.setPixelRatio(this.pr || 1); if (this.W) R.setSize(this.W, this.H, false); this.sync(); if (!this.W) { this.W = 0; }
       this.aim(this.W ? this.view : { ...this.view }); this.pg = 0.95; this.pgs(); mk.scene = at(); const w = [R.compileAsync(this.sc, this.cam)]; if (this.mirs[0]) { R.setRenderTarget(this.mirs[0].cc.renderTarget, 0); w.push(R.compileAsync(this.sc, this.cam)); R.setRenderTarget(null); }
@@ -626,7 +628,7 @@ class Home3dCard extends HTMLElement {
       await Promise.race([Promise.all(w), new Promise((r) => setTimeout(() => { cap = 1; r(); }, 3000))]); mk.comp = at(); mk.cap = cap; if (!ok()) return; await brk(); if (!ok()) return;
       this.contact(); await brk(); if (!ok()) return;
       this.up = true; this.sv = true; this.mirN = 0; clearTimeout(this.pbT); this.pbT = setTimeout(() => this.probe(), 3000); mk.pre = at(); this.draw(1); this.upT = at(); this.fd = true; this.ldg = false; this.pe = 1; if (!this.po) this.plan(); this.S.classList.add('up'); clearTimeout(this.ldT); this.ld.classList.remove('show'); this.dirty(); setTimeout(() => { if (ok()) { this.pv.width = this.pv.height = this.px.width = 0; this.po = this.old = null; this.fd = false; this.S.classList.add('dn'); } }, 720);
-    } catch (e) { if (!ok()) return; console.error('home3d', e); clearTimeout(this.ldT); this.ldg = false; this.drop(); this.up = false; this.shed(); this.ld.textContent = '3D를 만들지 못해 간단한 도면으로 보여 드립니다. 조작은 그대로 됩니다.'; this.ld.classList.add('show'); this.dirty(); }
+    } catch (e) { if (!ok()) return; this.bad('3D를 만들지 못함', e, 'error'); clearTimeout(this.ldT); this.ldg = false; this.drop(); this.up = false; this.shed(); this.ld.textContent = '3D를 만들지 못해 간단한 도면으로 보여 드립니다. 조작은 그대로 됩니다.'; this.ld.classList.add('show'); this.dirty(); }
   }
   pgs() { if (this.ld.classList.contains('show')) this.ld.innerHTML = `<i style="width:${Math.round(this.pg * 100)}%"></i>3D 집을 그리는 중 ${Math.round(this.pg * 100)}%`; }
   /* ---------- 3D가 준비되기 전 화면 ---------- */
@@ -641,6 +643,7 @@ class Home3dCard extends HTMLElement {
   }
   /* 움직임이 멎은 기본 화면을 조명 상태마다 한 번씩 보관 */
   snap() {
+    if (this.c.preview) return;
     if (this.snT) return; /* 팬이 도는 동안에는 매 프레임 불리므로 이미 잡힌 예약을 미루지 않음 */
     this.snT = setTimeout(async () => {
       this.snT = 0; try {
@@ -718,7 +721,8 @@ class Home3dCard extends HTMLElement {
   }
   /* 화면 색. 3D는 다시 만들지 않음 */
   setTheme(t) {
-    this.c.theme = t; let r = null; try { r = themeOf(t, this.parentNode || this); } catch (e) { console.warn('home3d theme', e); } for (const k of this.thK || []) this.style.removeProperty(k); this.thK = Object.keys(r?.V || {}); for (const k of this.thK) this.style.setProperty(k, r.V[k]); this.toggleAttribute('th', !!r?.full); this.thB = r?.bg || null; this.bgk = null; if (this.S && this.h) this.bgd();
+    this.skK = this.bgk = null;
+    this.c.theme = t; let r = null; try { r = themeOf(t, this.parentNode || this); } catch (e) { this.bad('화면 색', e); } for (const k of this.thK || []) this.style.removeProperty(k); this.thK = Object.keys(r?.V || {}); for (const k of this.thK) this.style.setProperty(k, r.V[k]); this.toggleAttribute('th', !!r?.full); this.thB = r?.bg || null; this.bgk = null; if (this.S && this.h) this.bgd();
   }
   /* 하늘빛에 맞춘 배경. 3D 없이도 같은 색이 나오게 계산 */
   bgd() {
@@ -744,9 +748,14 @@ class Home3dCard extends HTMLElement {
   }
   toast(message) { this.dispatchEvent(new CustomEvent('hass-notification', { detail: { message }, bubbles: true, composed: true })); }
   /* 집에 있는 기기는 우리 팝업으로, 그 밖의 값은 HA 기본 창으로 */
-  more(id, src) { if (this.rp) return this.toast('되돌려보기 중에는 열 수 없습니다'); const v = src || this.devs.find((d) => d.e === id); if (!v || !this.S || this.slp) return this.moreHa(id); this.popEnd(true); try { this.pop = new Pop(this, v); } catch (e) { console.warn('home3d popup', e); this.pop = null; return this.moreHa(id); } this.unTag(); this.popF = this.shadowRoot.activeElement; this.S.classList.add('pop'); this.S.append(this.pop.bk, this.pop.el); this.pop.upd(); this.pop.x.focus({ preventScroll: true, focusVisible: false }); this.popM(); }
+  more(id, src) { if (this.rp) return this.toast('되돌려보기 중에는 열 수 없습니다'); const v = src || this.devs.find((d) => d.e === id); if (!v || !this.S || this.slp) return this.moreHa(id); this.popEnd(true); try { this.pop = new Pop(this, v); } catch (e) { this.bad('팝업 ' + id, e); this.pop = null; return this.moreHa(id); } this.unTag(); this.popF = this.shadowRoot.activeElement; this.S.classList.add('pop'); this.S.append(this.pop.bk, this.pop.el); this.pop.upd(); this.pop.x.focus({ preventScroll: true, focusVisible: false }); this.popM(); }
   popM() { for (const m of this.mk || []) if (m.v && m.el.classList.contains('pf') !== (this.pop?.v === m.v)) m.el.classList.toggle('pf', this.pop?.v === m.v); }
   popEnd(sw) { const p = this.pop; if (!p) return; this.pop = null; p.end(); this.S.classList.remove('pop'); this.popM(); this.dT = performance.now(); if (!sw && this.popF?.isConnected) this.popF.focus({ preventScroll: true, focusVisible: false }); }
+  log(lv, m) {
+    if (this.c?.preview || !this.h?.callService) return; m = String(m).replace(/[\r\n\t]+/g, ' ').slice(0, 400); if (LOGD.has(m) || LOGD.size >= 20) return; LOGD.add(m);
+    try { this.h.callService('system_log', 'write', { logger: 'home_dashboard_3d', level: lv, message: `[${VER}] ${m}` }, undefined, false)?.catch?.(() => {}); } catch { /* 로그를 못 쓰면 콘솔에만 남음 */ }
+  }
+  bad(w, e, lv = 'warning') { console.warn('home3d ' + w, e); if (this.isConnected || lv === 'error') this.log(lv, `${w}: ${e?.message || e}${e?.stack ? ' @ ' + (/[\w-]+\.js[^\s)]*:\d+:\d+/.exec(e.stack)?.[0] || '') : ''}`); }
   moreHa(id) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true })); }
   /* 조명은 누르면 바로 켜고 끔. 밝기를 조절하는 조명은 목록에서 아이콘을 누를 때만 켜고 끄고 나머지 자리는 팝업. 다른 기기는 누르면 팝업, 길게 눌러야 켜지고 꺼짐 */
   tap(v, ui, e) {
@@ -1011,7 +1020,7 @@ class Home3dCard extends HTMLElement {
   idleSet(n) { try { localStorage.setItem('hd3d_idle', n); } catch (e) {} this.idN = n; this.idA = Date.now(); this.icUpd(); }
   idleInit() {
     try { const v = localStorage.getItem('hd3d_idle'); this.idN = v == null ? null : +v || 0; } catch (e) { this.idN = null; } try { this.nvH = localStorage.getItem('hd3d_night') === '1'; } catch (e) {} this.idA = Date.now(); this.idEv ||= () => { this.idA = Date.now(); }; for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) window.addEventListener(n, this.idEv, { passive: true, capture: true });
-    setTimeout(() => this.isConnected && this.brBack(), 3000); clearInterval(this.idT); this.idT = setInterval(() => { if (this.slp) return this.isConnected && !document.hidden ? this.slpUpd() : 0; if (!this.isConnected || document.hidden || this.rp?.on || /[?&]edit=1/.test(location.search)) { this.idA = Date.now(); return; } const n = this.idN_(); if (n && this.up && Date.now() - this.idA > n * 6e4) this.sleep(); }, 1000);
+    setTimeout(() => this.isConnected && this.brBack(), 3000); clearInterval(this.idT); this.idT = setInterval(() => { if (this.slp) return this.isConnected && !document.hidden ? this.slpUpd() : 0; if (!this.isConnected || document.hidden || this.rp?.on || this.c.preview || /[?&]edit=1/.test(location.search)) { this.idA = Date.now(); return; } const n = this.idN_(); if (n && this.up && Date.now() - this.idA > n * 6e4) this.sleep(); }, 1000);
   }
   sleep() {
     if (this.slp || !this.up) return; this.popEnd(true); try { document.querySelector('home-assistant')?.shadowRoot?.querySelector('ha-more-info-dialog')?.closeDialog?.(); } catch (e) {} if (this.rp) this.rpClose(); this.slp = { at: Date.now() }; this.layer = 'room'; this.lv = 1; this.S.classList.remove('look'); this.S.classList.add('slp'); const o = (this.slp.el = el('button', 'sv')); o.setAttribute('aria-label', '대기 화면 끝내기'); o.onclick = () => this.wake(); this.S.append(o); this.pick(null); this.slpUpd();
@@ -1208,7 +1217,7 @@ class Home3dCard extends HTMLElement {
       }
       for (const d of this.c.info?.alert?.doors || []) { let t; for (const x of r[d.e] || []) { if (x.s === 'off') t = undefined; else if (x.s === 'on' && t === undefined) t = (x.lc || x.lu) * 1000; } if (t) (this.dO ||= {})[d.e] = Math.min(this.dO[d.e] ?? Infinity, t); }
       this.hist.ok = 1;
-    } catch (e) { console.warn('home3d history', e); }
+    } catch (e) { this.bad('기록', e); }
     this.sync();
   }
   job(j) {
@@ -1317,7 +1326,7 @@ class Home3dCard extends HTMLElement {
       const [H, S] = await Promise.all([this.h.callWS({ type: 'history/history_during_period', start_time: iso(t0), end_time: iso(t1), entity_ids: ids, minimal_response: false, no_attributes: false, significant_changes_only: false }), air.size ? this.h.callWS({ type: 'recorder/statistics_during_period', start_time: iso(t0), end_time: iso(t1), statistic_ids: [...air], period: '5minute', types: ['mean'] }).catch(() => ({})) : {}]); if (this.rp !== R) return;
       const D = {}; for (const e of ids) { const live = this.h.states[e].attributes; D[e] = (H[e] || []).map((x) => ({ t: (x.lu || x.lc) * 1000, s: { entity_id: e, state: x.s, attributes: { ...(live.supported_features != null && { supported_features: live.supported_features }), ...x.a, entity_picture: undefined }, last_changed: iso((x.lc || x.lu) * 1000) } })); } for (const e of air) D[e] = (S[e] || []).map((x) => ({ t: x.start, s: { entity_id: e, state: String(x.mean), attributes: {} } }));
       const E = []; for (const v of this.devs) { if (v.d === 'sensor' || v.any || v.onv || v.nock) continue; let p; for (const x of D[v.e] || []) { if (isDead(x.s) || x.s.state === 'unknown') continue; const o = isOn(v.e, x.s); if (p !== undefined && o !== p) E.push({ t: x.t, x: `${this.room(v.r).name} ${v.n} ${v.d === 'binary_sensor' || v.d === 'cover' ? (o ? '열림' : '닫힘') : v.d === 'vacuum' ? (o ? '청소 시작' : '청소 끝') : o ? '켜짐' : '꺼짐'}` }); p = o; } } R.E = E.sort((a, b) => a.t - b.t); R.D = D; this.panel(); this.marks(); this.fitUi(); this.sync();
-    } catch (e) { console.warn('home3d replay', e); this.rpClose(); this.toast('지난 기록을 불러오지 못했습니다'); }
+    } catch (e) { this.bad('되돌려보기', e); this.rpClose(); this.toast('지난 기록을 불러오지 못했습니다'); }
   }
   rpClose() { this.S.classList.remove('rpl'); clearInterval(this.rpT); this.rp = null; this.rpO = 0; this.S.querySelectorAll('.fr,.tt').forEach((e) => e.remove()); this.seen = new Set(); this.panel(); this.marks(); this.fitUi(); this.sync(); }
   rpPlay(on) { const R = this.rp; if (!R) return; clearInterval(this.rpT); R.on = on; if (on) { if (R.t >= R.t1 - 1e3) R.t = R.t0; let l = performance.now(), q = 0; this.rpT = setInterval(() => { if (this.rp !== R) return clearInterval(this.rpT); if (!this.isConnected) return this.rpPlay(false); const n = performance.now(), a = R.t; R.t = Math.min(R.t1, R.t + (Math.min(n - l, 600) / 1000) * R.sp * 6e4); l = n; if (R.t >= R.t1) this.rpPlay(false); if (R.E.some((e) => e.t > a && e.t <= R.t) || Math.abs(R.t - q) > 24e4 || R.t >= R.t1) { q = R.t; this.sync(); } else this.rpUpd(); }, 120); } if (R.pb) { R.pb.innerHTML = icon(on ? 'mdi:pause' : 'mdi:play'); R.pb.setAttribute('aria-label', on ? '멈춤' : '재생'); } }
@@ -1400,6 +1409,7 @@ class Home3dCard extends HTMLElement {
     const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.001, h - 2 * r), bevelThickness: r, bevelSize: r, bevelSegments: 3, curveSegments: 4 }); g.rotateX(-Math.PI / 2); g.translate(0, r, 0); const cp = new T.BufferGeometry(); for (const n of ['position', 'normal', 'uv']) cp.setAttribute(n, g.attributes[n].clone()); C.set(ky, cp); return g;
   }
   *scene3d() {
+    WH = this.wh;
     this.mc = {}; this.lg = {}; this.mirs = []; this.clk = null; this.bn = []; this.bx = (this.c.walls || []).map(([a, b, c, d]) => [a, 0, b, c, WH, d, -1]); this.sash = new Set(); this.moving = []; this.anim = []; this.ao = this.kc = null; this.kept = false; this.aoD = true; this.rb = this.tvU = null; this.sa = this.se = undefined; this.fans = []; this.doors = []; this.cvs = {};
     const R = (this.R0 = new T.WebGLRenderer({ canvas: this.cv, antialias: true, alpha: true, powerPreference: 'low-power' })); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
     WH = this.wh; const sc = (this.sc = new T.Scene()); this.cam = new T.PerspectiveCamera(30, 1, 0.5, 120);
@@ -1470,7 +1480,7 @@ class Home3dCard extends HTMLElement {
     for (const [e, q] of [...(this.c.windows || []).map((q) => [q[7]?.e, q]), ...(this.c.furniture || []).filter((f) => f.o).map((f) => [f.e, f.o])]) {
       if (typeof e !== 'string' || !e.startsWith('binary_sensor.')) continue; const m = new T.Mesh(new T.BoxGeometry(q[2] - q[0] + 0.02, 0.035, q[3] - q[1] + 0.06), new T.MeshBasicMaterial({ color: '#ffb347' })); m.position.set((q[0] + q[2]) / 2, WH + 0.03, (q[1] + q[3]) / 2); m.userData.dyn = true; m.userData.open = e; m.castShadow = false; sc.add(m); this.ids.add(e); const go = () => (m.visible = isOn(e, this.st(e))); go(); this.moving.push(go);
     }
-    { const L = this.c.furniture || []; for (let i = 0; i < L.length; i++) { yield 0.1 + (0.5 * i) / L.length; const n0 = sc.children.length; try { this.tn = L[i].tn; this.furn(L[i], mesh); this.tn = null; this.note(L[i], sc.children[n0]); } catch (e) { this.tn = null; console.warn('home3d furniture', L[i], e); } } }
+    { const L = this.c.furniture || []; for (let i = 0; i < L.length; i++) { yield 0.1 + (0.5 * i) / L.length; const n0 = sc.children.length; try { this.tn = L[i].tn; this.furn(L[i], mesh); this.tn = null; this.note(L[i], sc.children[n0]); } catch (e) { this.tn = null; this.bad(`가구 ${L[i]?.k} (x ${L[i]?.x}, z ${L[i]?.z})`, e); } } }
     /* 조명 기구와 빛 번짐 */
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d'), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.16, 'rgba(255,255,255,.5)'); gr.addColorStop(0.45, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new T.CanvasTexture(hc);
     this.lamps = [];
@@ -1640,7 +1650,7 @@ class Home3dCard extends HTMLElement {
       v.forEach((p, j) => (j ? s.lineTo(...p) : s.moveTo(...p))); const th = t === 1 ? 0.024 : 0.014; g = this.wg[k] = new T.ExtrudeGeometry(s, { depth: th, bevelThickness: 0.009, bevelSize: 0.009, bevelSegments: 2 }); g.translate(0, 0, -th / 2); g.rotateY(Math.PI / 2);
     }
     const Q = new T.Group(); Q.position.set(x, y, z); Q.rotation.y = ry + (((i * 13) % 7) - 3) * 0.018; G.add(Q); mesh(g, M(C0[(i * 3 + (i >> 2)) % 10], { r: 0.95 }), 0, 0, 0, Q);
-    mesh((this.wh ||= new T.TorusGeometry(0.017, 0.0022, 4, 10, Math.PI * 1.3).rotateZ(-0.6).rotateY(Math.PI / 2)), M('#9aa1a2', { r: 0.3 }), 0, 0.002, 0, Q); mesh((this.wb ||= new T.BoxGeometry(0.012, 0.012, 0.11)), M('#b99a73'), 0, -0.044, 0, Q); mesh((this.wn ||= new T.BoxGeometry(0.0035, 0.03, 0.0035)), M('#9aa1a2', { r: 0.3 }), 0, -0.028, 0, Q);
+    mesh((this.whT ||= new T.TorusGeometry(0.017, 0.0022, 4, 10, Math.PI * 1.3).rotateZ(-0.6).rotateY(Math.PI / 2)), M('#9aa1a2', { r: 0.3 }), 0, 0.002, 0, Q); mesh((this.wb ||= new T.BoxGeometry(0.012, 0.012, 0.11)), M('#b99a73'), 0, -0.044, 0, Q); mesh((this.wn ||= new T.BoxGeometry(0.0035, 0.03, 0.0035)), M('#9aa1a2', { r: 0.3 }), 0, -0.028, 0, Q);
   }
   /* ---------- 날씨: 집 바깥에만 비·눈·안개 ---------- */
   fxInit(sc, cx, cz) {
@@ -1689,7 +1699,7 @@ class Home3dCard extends HTMLElement {
     pl(new T.PlaneGeometry(w, h), 'void main(){vec2 p=u*vec2(1.78,1.);float s=0.;for(int i=0;i<3;i++){float j=float(i);vec2 c=vec2(.9+.7*sin(t*.23+j*2.1),.5+.38*cos(t*.31+j*1.7));s+=.55*exp(-3.2*dot(p-c,p-c));}vec3 q=mood();float l=dot(q,vec3(.33));q=max(vec3(0.),mix(vec3(l),q,1.7));vec3 c=q*q*(.06+s*.62)+vec3(.02,.035,.07)*(.4+u.y);if(k>.5)c=texture2D(m,u).rgb;gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}').position.set(x, y, z);
     pl(new T.PlaneGeometry(w * 1.75, h * 2.1), 'void main(){vec2 p=(u-.5)*2.;float a=pow(max(0.,1.-length(p*vec2(.92,1.))),1.6);gl_FragColor=vec4(mood()*a*.75,1.);}', add).position.set(x, y, z - 0.041);
     const g = pl(new T.PlaneGeometry(w * 1.5, 1.9), 'void main(){float a=pow(max(0.,1.-abs(u.x-.5)*2.),1.2)*pow(u.y,1.6)*smoothstep(1.,.93,u.y);gl_FragColor=vec4(mood()*a*.42,1.);}', add); g.rotation.x = -Math.PI / 2; g.position.set(x, 0.0162, fl + 0.95);
-    let url; this.ids.add(e); this.moving.push(() => { const s = this.st(e), on = isOn(e, s), p = on && MEDU(s.attributes.entity_picture); A.visible = U.on = on; if (p !== url) { url = p; U.k.value = 0; if (p) new T.TextureLoader().load(p, (tx) => { if (url !== p) return tx.dispose(); tx.colorSpace = T.SRGBColorSpace; U.m.value?.dispose(); U.m.value = tx; U.k.value = 1; this.dirty(); }, undefined, () => {}); } });
+    let url; this.ids.add(e); this.moving.push(() => { const s = this.st(e), on = isOn(e, s), p = on && (MEDU(s.attributes.entity_picture) || MEDU(s.attributes.entity_picture_local)); A.visible = U.on = on; if (p !== url) { url = p; U.k.value = 0; if (p) new T.TextureLoader().load(p, (tx) => { if (url !== p) return tx.dispose(); tx.colorSpace = T.SRGBColorSpace; U.m.value?.dispose(); U.m.value = tx; U.k.value = 1; this.dirty(); }, undefined, () => {}); } });
   }
   /* 상태 표시등(작은 발광면). e가 켜지면 on 색 */
   led(G, e, x, y, z, w = 0.012, h = 0.006, on = '#7fe3b4', d = 0.002) { const o = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: '#59625f' })); o.position.set(x, y, z); G.add(o); if (e) { this.ids.add(e); this.moving.push(() => o.material.color.set(isOn(e, this.st(e)) ? on : '#59625f')); } return o; }
@@ -2731,12 +2741,12 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
   }
   fitUi() {
     const w = this.S.clientWidth, h = this.S.clientHeight; if (!w || !h) return; /* 가로로 넓으면 3D 왼쪽·패널 오른쪽, 그 밖에는 3D 위·패널 아래 */
-    const wide = w >= 640 && w > h * 1.1; this.S.classList.toggle('wide', wide); this.S.classList.toggle('nar', !wide); this.S.classList.toggle('slow', this.slow() && this.kind() !== 'pc');
-    const pi = wide ? clamp(w * 0.34, 288, 360) : 0, big = wide && !!this.big, pw = big ? 0 : pi, bar = wide ? 0 : this.segE.offsetHeight || 62;
+    const mn = !!this.c.mini, wide = mn || (w >= 640 && w > h * 1.1); this.S.classList.toggle('mini', mn); this.S.classList.toggle('wide', wide); this.S.classList.toggle('nar', !wide); this.S.classList.toggle('slow', this.slow() && this.kind() !== 'pc');
+    const pi = wide ? clamp(w * 0.34, 288, 360) : 0, big = wide && (mn || !!this.big), pw = big ? 0 : pi, bar = wide ? 0 : this.segE.offsetHeight || 62;
     /* 세로: 집이 폭에 꽉 차는 높이를 3D에 주되 화면의 50~62% */
     const half = Math.max(170, Math.round(h - bar - clamp(w * 0.68 + 62, h * 0.42, h * 0.62))), sh = wide ? 0 : [70, half, Math.max(half + 60, h - bar - 62)][this.lv];
     for (const [k, v] of [['--pwi', pi], ['--pw', pw ? pw + 14 : 0], ['--sh', sh], ['--bar', bar]]) this.S.style.setProperty(k, v + 'px');
-    this.S.classList.toggle('big', big); this.navE.classList.toggle('tx', this.sgB.length > 4 && w < 480); this.foldUpd(); this.navUpd?.(); this.pad = wide ? { l: 10, t: big ? 64 : 108, s: 112, r: big ? 10 : pw + 22, b: this.rp ? 76 : 12 } : { l: 10, t: 12, s: 12, r: 10, b: bar + Math.min(sh, half) + 58 + (this.bnE?.isConnected ? this.bnE.offsetHeight + 8 : 0) };
+    this.S.classList.toggle('big', big); this.navE.classList.toggle('tx', this.sgB.length > 4 && w < 480); this.foldUpd(); this.navUpd?.(); this.pad = wide ? { l: 10, t: mn ? 14 : big ? 64 : 108, s: 112, r: big ? 10 : pw + 22, b: this.rp ? 76 : 12 } : { l: 10, t: 12, s: 12, r: 10, b: bar + Math.min(sh, half) + 58 + (this.bnE?.isConnected ? this.bnE.offsetHeight + 8 : 0) };
     if (this.slp) this.pad = wide ? { l: Math.round(Math.max(w * 0.27, w * 0.05 + clamp(w * 0.12, 72, 150) * 2.5 + 24)), t: 24, s: 24, r: 24, b: 24 } : { l: 12, t: Math.round(h * 0.34), s: 24, r: 12, b: 40 };
     if (this.slp?.fl) { const p = this.pad; if (wide) [p.l, p.r] = [p.r, p.l]; else [p.t, p.b] = [p.b, p.t]; }
     if (w !== this.W || h !== this.H || this.dpr !== devicePixelRatio) { this.W = w; this.H = h; this.dpr = devicePixelRatio; this.shed(); this.pr = Math.min(devicePixelRatio || 1, Math.sqrt(3.2e6 / (w * h)), 2); this.pr = Math.max(Math.min(1, this.pr), this.pr * this.qty()); this.sc1 = 1; this.R?.setPixelRatio(this.pr); this.R?.setSize(w, h, false); (this.mk || []).forEach((m) => { m.k = null; m.w = 0; }); this.sync(); }
@@ -2805,11 +2815,11 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     const gl = this.R.getContext(), px = new Uint8Array(4), run = async (lite) => { const a = []; for (let i = 0; i < 9; i++) { await new Promise((r) => requestAnimationFrame(r)); if (!ok()) return null; if (lite && !this.kept) this.draw(1, true); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t = performance.now(); this.draw(1, lite); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 2) a.push(performance.now() - t); } a.sort((x, y) => x - y); return Math.round(a[3] * 10) / 10; };
     try {
       const pr0 = this.pr, rt = () => { this.pbT = setTimeout(() => this.probe(), 5000); }; let a = await run(false); if (a == null) return rt(); let a0 = a;
-      if (a > 30 && !this.slow() && this.kind() !== 'pc') { this.slw = true; try { localStorage.setItem('hd3d_slow', '1'); } catch (e) {} this.S.classList.add('slow'); await this.thin(); if (!this.up) return; this.reSize(); a = await run(false); }
+      if (a > 30 && !this.slow() && this.kind() !== 'pc') { this.slw = true; this.log('warning', `화면이 느려 가볍게 그리도록 바꿈 (${this.kind()}, 한 장 ${a}ms)`); try { localStorage.setItem('hd3d_slow', '1'); } catch (e) {} this.S.classList.add('slow'); await this.thin(); if (!this.up) return; this.reSize(); a = await run(false); }
       const b = a != null && (await run(true)); if (a == null || b == null) return rt(); let q = 1, c = null;
       let m = 1; if (a > 17) { this.scl(0.5); this.draw(1, false); c = await run(false); this.scl(1); this.draw(1, false); this.dirty(); if (c == null) return rt(); /* 재는 중에 만지면 다음에 다시. 픽셀에 드는 시간(k)과 고정 시간을 나눠 60fps에 맞는 배율을 구함 */ const k = Math.max(0.1, (a - c) / 0.75); m = this.slw ? clamp(Math.sqrt(Math.max(0, 13 - (a - k)) / k), 0.64, 0.9) : c > a * 0.92 ? 1 : clamp(Math.sqrt(Math.max(0, 13 - (a - k)) / k), 0.45, 0.95); }
-      this.qm1 = m; this.ql = b; this.qty({ q, m, l: b }); this.qd = true; this.dirty();
-    } catch (e) { console.warn('home3d probe', e); }
+      this.qm1 = m; this.ql = b; this.qty({ q, m, l: b }); this.qd = true; this.dirty(); this.log('info', `그리는 시간 (${this.kind()}, ${this.W}x${this.H}): 전체 ${a}ms, 조명만 ${b}ms, 여는 데 ${(this.upT / 1000).toFixed(1)}초`);
+    } catch (e) { if (this.up && this.isConnected) this.bad('속도 재기', e); }
   }
   /* 움직이는 동안만 그리는 해상도를 낮춤(느린 기기). 멈추면 바로 선명하게 */
   scl(x) { if ((this.sc1 || 1) === x || !this.R) return; this.sc1 = x; this.R.setPixelRatio(this.pr * x); this.R.setSize(this.W, this.H, false); this.kept = false; }
@@ -2908,7 +2918,7 @@ class Home3dShell extends HTMLElement {
     const p = location.pathname.split('/')[1], u = p === 'lovelace' ? null : p, sj = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((q) => [q, v[q]])) : v)), T = /^custom:home-dashboard-3d$/, hit = (o, L = []) => { if (o && typeof o === 'object') { if (T.test(o.type) && sj(o) === key) L.push(o); else for (const v of Object.values(o)) hit(v, L); } return L; }, key = sj(this.cf);
     try { const now = await this.hs.callWS({ type: 'lovelace/config', url_path: u, force: true }); if (hit(now).length !== 1) throw 0; } catch { this.fx = null; return say('이 대시보드는 여기서 바로 고칠 수 없습니다. 오른쪽 위 연필을 눌러 카드를 편집해 주세요'); }
     const W = el('div'); W.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; E.setConfig({ ...this.cf }); if (this.hs) E.hass = this.hs; W.append(E); document.body.append(W); this.fE = E; E.addEventListener('h3d-close', () => setTimeout(() => { if (!E.dg && !E.busy) end(); }));
-    E.addEventListener('config-changed', async (ev) => { ev.stopPropagation(); E.busy = true; const n = ev.detail.config; try { if (!n.rooms?.length) throw new Error('방이 하나도 없습니다'); const now = await this.hs.callWS({ type: 'lovelace/config', url_path: u, force: true }), L = hit(now); if (L.length !== 1) throw new Error('그사이 다른 곳에서 대시보드가 바뀌었습니다'); const o = L[0]; for (const k of Object.keys(o)) delete o[k]; Object.assign(o, n, { type: 'custom:home-dashboard-3d' }); await this.hs.callWS({ type: 'lovelace/config/save', url_path: u, config: now }); say('저장했습니다'); setTimeout(() => location.reload(), 400); } catch (x) { E.busy = false; alert('저장하지 못했습니다: ' + (x.message || x.code) + '\n고친 내용은 그대로 다시 엽니다.'); const t0 = E.t0; E.open(); E.t0 = t0; } });
+    E.addEventListener('config-changed', async (ev) => { ev.stopPropagation(); E.busy = true; const n = ev.detail.config; try { if (!n.rooms?.length) throw new Error('방이 하나도 없습니다'); const now = await this.hs.callWS({ type: 'lovelace/config', url_path: u, force: true }), L = hit(now); if (L.length !== 1) throw new Error('그사이 다른 곳에서 대시보드가 바뀌었습니다'); const o = L[0]; for (const k of Object.keys(o)) delete o[k]; Object.assign(o, n, { type: 'custom:home-dashboard-3d' }); await this.hs.callWS({ type: 'lovelace/config/save', url_path: u, config: now }); say('저장했습니다'); this.v?.log?.('info', `집 저장: 방 ${E.c.rooms.length}, 기기 ${(E.c.devices || []).length}, 가구 ${(E.c.furniture || []).length}`); setTimeout(() => location.reload(), 400); } catch (x) { E.busy = false; alert('저장하지 못했습니다: ' + (x.message || x.code) + '\n고친 내용은 그대로 다시 엽니다.'); const t0 = E.t0; E.open(); E.t0 = t0; } });
     E.open();
   }
   static async getConfigElement() { await import(new URL('./home-dashboard-3d-editor.js' + QV, import.meta.url).href); return document.createElement('home-dashboard-3d-editor'); }
