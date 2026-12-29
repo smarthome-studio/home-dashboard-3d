@@ -1914,7 +1914,7 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
   /* 네모난 샤워 수전. 원점 = 벽면 가운데, 앞(+z)으로 토수구 */
   mixer(Q, mesh, M, c, o) {
     const C = (r0, r1, h, q, x, yy, z, oo) => mesh(this.cyl(r0, r1, h), M(q, oo), x, yy, z, Q), B = (w, h, d, q, x, yy, z, r, oo) => mesh(this.rbox(w, h, d, r), M(q, oo), x, yy, z, Q), ry = (m, x, y, z) => { m.rotation.x = Math.PI / 2; m.position.set(x, y, z); };
-    for (const x of [-0.075, 0.075]) { ry(C(0.034, 0.031, 0.013, c, 0, 0, 0, o), x, 0, 0.002); ry(C(0.0165, 0.0165, 0.034, c, 0, 0, 0, o), x, 0, 0.013); }
+    for (const x of [-0.075, 0.075]) { ry(C(0.034, 0.031, 0.013, c, 0, 0, 0, o), x, 0, 0.0075); ry(C(0.0165, 0.0165, 0.034, c, 0, 0, 0, o), x, 0, 0.027); }
     /* 몸통: 앞 아래가 비스듬히 깎인 네모 막대 */
     { const s = new T.Shape(); [[-0.026, -0.019], [-0.022, -0.023], [0.012, -0.023], [0.026, -0.011], [0.026, 0.018], [0.022, 0.022], [-0.022, 0.022], [-0.026, 0.018]].forEach(([a, b], i) => (i ? s.lineTo(-a, b) : s.moveTo(-a, b))); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: 0.25, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 3 }); g.rotateY(-Math.PI / 2); g.translate(0.135, 0, 0.062); mesh(g, M(c, o), 0, 0, 0, Q); }
     /* 오른쪽 끝의 얇은 판 손잡이 */
@@ -1923,10 +1923,10 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
     { const m = B(0.05, 0.0085, 0.158, c, -0.01, 0.0265, 0.108, 0.0025, o); m.rotation.x = 0.07; } B(0.046, 0.02, 0.05, c, -0.01, 0.008, 0.066, 0.004, o); { const s = new T.Shape(); s.moveTo(-0.085, 0.028); s.lineTo(-0.175, 0.019); s.lineTo(-0.175, 0.013); s.quadraticCurveTo(-0.12, 0.012, -0.085, -0.004); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, curveSegments: 10 }); g.rotateY(Math.PI / 2); mesh(g, M(c, o), -0.03, 0, 0, Q); } C(0.0115, 0.0115, 0.004, '#3d3935', -0.01, 0.0095, 0.157, { t: 0 }); C(0.0105, 0.012, 0.016, c, 0.02, -0.038, 0.058, o);
   }
   /* 봉에 끼우는 굵은 가로 원통. 오른쪽 위에 샤워기를 얹고 줄이 바로 아래로 나옴 */
-  clampR(Q, mesh, M, y, c, o) { for (const [x0, x1, r] of [[-0.046, 0.0335, 0.0185], [0.0345, 0.074, 0.0185], [0.033, 0.035, 0.0175]]) { const m = mesh(this.cyl(r, r, x1 - x0), M(c, o), 0, 0, 0, Q); m.rotation.z = -Math.PI / 2; m.position.set(x0, y, 0.063); } }
+  clampR(Q, mesh, M, y, c, o) { for (const [x0, x1, r] of [[-0.046, 0.0335, 0.0185], [0.0345, 0.074, 0.0185], [0.033, 0.035, 0.0175]]) { const m = mesh(this.cyl(r, r, x1 - x0), M(c, o), 0, 0, 0, Q); m.rotation.z = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, 0.063); } }
   /* 샤워기와 줄 한 벌: y = 원통 높이, L = 줄이 지나는 자리 */
   hangS(Q, mesh, M, y, L, c, o) {
-    const S = new T.Group(); S.position.set(0.054, y + 0.0165, 0.063); S.rotation.set(0.1, 0, -0.06); Q.add(S); this.hshower(S, mesh, M, c, o); { const m = mesh(this.cyl(0.0085, 0.0095, 0.02), M(c, o), 0.054, y - 0.034, 0.062, Q); void m; }
+    const S = new T.Group(); S.position.set(0.054, y + 0.0165, 0.063); S.rotation.set(0.1, 0, -0.06); Q.add(S); this.hshower(S, mesh, M, c, o); { const m = mesh(this.cyl(0.0085, 0.0095, 0.02), M(c, o), 0.054, y - 0.027, 0.062, Q); void m; }
     const cv = new T.CatmullRomCurve3([[0.054, y - 0.02, 0.062], [0.0545, y - 0.09, 0.056], ...L].map((p) => new T.Vector3(...p)), false, 'centripetal'), n = Math.round(cv.getLength() / 0.0042), h = this.pict(M, 'hose' + n, 8, 32, (q) => { const g = q.createLinearGradient(0, 0, 8, 0); g.addColorStop(0, '#4f4a44'); g.addColorStop(0.35, '#b3aca2'); g.addColorStop(0.65, '#b3aca2'); g.addColorStop(1, '#4f4a44'); q.fillStyle = g; q.fillRect(0, 0, 8, 32); }, { r: 0.35, m: 0.15 }); h.map.wrapS = T.RepeatWrapping; h.map.repeat.set(n, 1); mesh(new T.TubeGeometry(cv, 160, 0.0066, 12), h, 0, 0, 0, Q);
   }
   /* 산세베리아 잎 한 포기 */
