@@ -1,5 +1,5 @@
 /* home-dashboard-3d: 도면 기반 3D 홈 컨트롤 카드. 집 구조·가구·기기는 카드 설정(YAML)에 있습니다. */
-const VER = '1.3.1';
+const VER = '1.3.2';
 let T, loading;
 const loadThree = () => (loading ||= import(new URL('./home3d-three.min.js?r170', import.meta.url).href).then((m) => (T = m)));
 const CLD = { cloudy: 0.72, partlycloudy: 0.3, fog: 0.85, rainy: 0.9, pouring: 0.96, snowy: 0.82, 'snowy-rainy': 0.9, lightning: 0.9, 'lightning-rainy': 0.95, hail: 0.9 };
@@ -3048,7 +3048,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
       case 'bar3': {
         /* 욕조 위 봉과 샤워기. 줄은 아래 욕조 수전(높이 my, 가운데가 봉에서 mx) 뒤로 내려와 욕조 안에서 한 바퀴 돌아 연결됨 */
         const c = '#a39b91', o = { r: 0.34, m: 0.2, t: 0 }, m = f.my || 0.66, q = (f.mx ?? -0.05) + 0.05; this.railR(G, mesh, M, 1.2, 2, c, o); this.clampR(G, mesh, M, 1.382, c, o); { const Q = new T.Group(); Q.position.set(0, 1.305, 0.055); G.add(Q); this.soap(Q, mesh, M, c, o); }
-        this.hangS(G, mesh, M, 1.382, [[0.06, 1.305, 0.05], [0.061, 1.15, 0.046], [0.0605, 0.98, 0.038], [0.058, m + 0.13, 0.028], [0.06, m + 0.02, 0.024], [0.068, m - 0.06, 0.045], [0.08, m - 0.125, 0.1], [0.087, m - 0.2, 0.16], [0.076, m - 0.275, 0.195], [0.04, m - 0.315, 0.21], [0, m - 0.285, 0.198], [-0.018, m - 0.215, 0.165], [-0.012, m - 0.14, 0.115], [0.004, m - 0.085, 0.074], [0.012, m - 0.048, 0.06]].map(([x, y, z], k) => [x + (k > 2 ? q : 0), y, z]), c, o); break;
+        this.hangS(G, mesh, M, 1.382, [[0.057, 1.17, 0.05], [0.0585, 1.06, 0.045], [0.0595, 0.94, 0.037], [0.058, m + 0.13, 0.028], [0.06, m + 0.02, 0.024], [0.068, m - 0.06, 0.045], [0.08, m - 0.125, 0.1], [0.087, m - 0.2, 0.16], [0.076, m - 0.275, 0.195], [0.04, m - 0.315, 0.21], [0, m - 0.285, 0.198], [-0.018, m - 0.215, 0.165], [-0.012, m - 0.14, 0.115], [0.004, m - 0.085, 0.074], [0.012, m - 0.048, 0.06]].map(([x, y, z], k) => [x + (k > 2 ? q : 0), y, z]), c, o); break;
       }
       /* 욕조 옆 안전 손잡이. w=길이 */
       case 'grab': { const o = { r: 0.12, m: 0.45 }, c = '#c9cdce', y = f.y || 0.87, a = w / 2; mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[-a, y, 0.005], [-a, y, 0.04], [-a + 0.03, y, 0.065], [0, y, 0.068], [a - 0.03, y, 0.065], [a, y, 0.04], [a, y, 0.005]].map((p) => new T.Vector3(...p))), 60, 0.0135, 14), M(c, o), 0, 0, 0, G); for (const e of [-1, 1]) { const q = C(0.036, 0.04, 0.012, c, 0, 0, 0, o); q.rotation.x = Math.PI / 2; q.position.set(e * a, y, 0.006); } break; }
