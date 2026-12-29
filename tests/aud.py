@@ -1,4 +1,6 @@
 import re,sys
+import os
+K=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+"/dist/"
 s=open(K+'home-dashboard-3d.js').read()
 # el(...) 세 번째 인자
 def args(i):
