@@ -10,4 +10,11 @@ for (const f of ['AI-GUIDE.md', 'README.md', ...['install', 'edit', 'devices', '
   chk(`${f} "${t.slice(0, 40).replace(/\n/g, ' ')}"`, { ...base, ...c });
 }
 for (const f of ['auto', 'cfg', 'made']) chk(f, JSON.parse(fs.readFileSync(R + `tests/fixtures/${f}.json`)));
+/* 형식표의 속성이 문서에 있는지. 일부러 안 알리는 것은 여기에 적음. 새 속성을 넣고 둘 다 빠뜨리면 실패 */
+const GD = fs.readFileSync(R + 'AI-GUIDE.md', 'utf8'), HID = { TOP: 'check preview edit start', ROOM: 'short label th wz mb', DEV: 's ev pend info cob px pn gh edge es in al lo ex any map tm onv txt', FUR: 'img nm s y H n dr', INFO: 'heat with idle mart', JOB: 'c bat dry cnt', CHECK: 'pos flags', ROW: 's sz tp to', THEME: '' };
+for (const [t, L] of Object.entries(SC.keys)) for (const k of L) { n++; if (!new RegExp('(^|[^\\w])' + k + '(`|:)', 'm').test(GD) && !HID[t].split(' ').includes(k)) fail(`${t}의 ${k}가 AI-GUIDE.md에 없음`); }
+/* 목록의 가구가 모두 문서의 표에 있는지 (빠지면 python3 tools/gtab.py) */
+const { ITEMS } = await import('../src/assets.js'); for (const it of ITEMS) if (!it[7]) { n++; if (!GD.includes(`| ${it[2]} | \`{k: ${it[1].split('#')[0]}`)) fail(`가구 ${it[2]}가 AI-GUIDE.md의 표에 없음`); }
+/* 표의 설정이 형식표를 그대로 통과하는지 */
+for (const [, y] of GD.matchAll(/^\| [^|]+ \| `(\{k: [^`]+\})` \|/gm)) { let f; try { f = yaml.load(y); } catch { fail('표를 읽을 수 없음 ' + y); continue; } chk('표 ' + y, { ...base, furniture: [{ x: 1, z: 1, ...f }] }); }
 console.log(`형식 검사 ${n}개, 실패 ${bad}`); process.exit(bad ? 1 : 0);

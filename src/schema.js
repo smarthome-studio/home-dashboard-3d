@@ -54,5 +54,7 @@ const SC = (() => {
   };
   /* 잘못 움직이면 위험한 기기. 이름이 아니라 HA가 알려 주는 종류로 정함 */
   const risky = (e, s) => /^lock\./.test(e) || (/^cover\./.test(e) && /^(garage|gate|door)$/.test(s?.attributes?.device_class));
-  return { norm, risky };
+  /* 시험용: 이 표의 속성이 AI-GUIDE.md에도 있는지 대조함 (tests/guide.mjs) */
+  const keys = Object.fromEntries(Object.entries({ TOP, ROOM, DEV, FUR, THEME, INFO, JOB, CHECK, ROW }).map(([k, v]) => [k, Object.keys(v)]));
+  return { norm, risky, keys };
 })();
