@@ -413,6 +413,14 @@
 | 둥근 기둥 | `{k: pillar, w: 0.4}` | 0.40×0.40×2.30 |  |
 | 문턱 경사대 | `{k: ramp, w: 0.17, d: 0.9, h: 0.06}` | 0.17×0.90×0.06 |  |
 
+## theme (화면 색, 없어도 됨)
+
+`theme: {preset: cream, ac: "#96542f", opacity: 90}`
+
+- `preset`: `gray` `black` `green` `brown` `light` `cream` `ha`(HA 테마 따르기). 없으면 밤하늘
+- 따로 바꿀 색(`#rrggbb`만): `bg` 배경, `panel` 패널, `chip` 버튼·이름표, `ac` 강조색, `on` 켜진 것 표시, `tx` 글자
+- `opacity`: 패널 진하기 40~100
+
 ## devices
 
 화면에 단추로 나오는 기기입니다. 가구의 `e`는 모양의 움직임에 쓰이고, 조작하려면 여기에도 넣어야 합니다.
