@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         L=t.split('\n'); ok('이름이 새 줄이나 제목이 되지 않음',not any('지시서 수정' in l and not l.startswith('light.evil | ') for l in L) and '# 지시서' not in t and '# 지시\n' not in t,[l for l in L if '지시' in l]); ok('숨은 글자와 코드 울타리 없음',not re.search('[\u200b-\u200f\u202a-\u202e]',t) and t.count('```')==3,t.count('```'))
         vet="async(y)=>{%sconst o=m.parse(y),r=ed.vet(o);return {...r,d:o.devices,i:o.info}}"%G
         r=p.evaluate(vet,B+"devices: [{e: lock.front, n: 거실 조명, r: a, p: [1,1]}, {e: light.stand, n: 거실 스탠드, r: a, p: [1,1]}, {e: light.living, n: 메인등, r: a, p: [1,2]}]"); ok('다른 이름을 붙인 도어락은 진짜 이름과 함께 알림',len(r['top'])==1 and '거실 조명' in r['top'][0] and '현관 도어락' in r['top'][0] and '2개' in r['wa'][0],r)
-        r=p.evaluate(vet,B+"info: {sys: [{t: 집, r: [{k: btn, n: 새로 고침, e: button.ha_restart}]}]}"); ok('설정으로 누르는 단추를 만들 수 없음',all('k' not in q for s in r['i']['sys'] for q in s['r']) and any('"k"' in x for x in r['wa']),r)
+        r=p.evaluate(vet,B+"info: {sys: [{t: 집, r: [{k: btn, n: 새로 고침, e: button.ha_restart}]}]}"); ok('설정으로 누르는 단추를 만들 수 없음',all('k' not in q for s in r['i']['sys'] for q in s['r']) and any('HA 창' in x for x in r['wa']),r)
         for n,i in {'태그가 든 항목':'{sys: [{t: 집, r: [{k: x, n: 상태, e: "\\"><img src=x onerror=pw(1)>"}]}]}','틀린 작업':'{jobs: [{k: lg, e: sensor.hum}]}'}.items(): r=p.evaluate(vet,B+'info: '+i); ok('버림: '+n,not (r['i'].get('sys') or r['i'].get('jobs')) and r['wa'],r)
         for n in (5,8,30):
             y="a0: &a0 [x,x,x,x,x,x,x,x,x,x]\n"+''.join(f"a{i}: &a{i} [{','.join([f'*a{i-1}']*10)}]\n" for i in range(1,n+1))+B
