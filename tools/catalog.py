@@ -17,7 +17,7 @@ CAT=[
 HIDE='poang bedhb splitcab syshanger bagst step3 sidewood rack opencab hood2 breadbox himpel mat3 towel2 corner3 bar3 erv tower tvwall dongleM aqm3 pirs tierlamp stlamp art picf clock pstand bin3 mat2 dryer wsw wsw#4 bed503 fridgecab lowcab'.split()
 LK={'fan':['fan'],'stfan':['fan'],'ceilac':['climate'],'robot':['vacuum'],'curtain':['cover'],'tv':['media_player'],'tvwall':['media_player'],'washer':['switch','sensor','binary_sensor'],'dryer':['sensor','switch'],'styler':['sensor'],'tower':['switch','climate'],'dehum':['humidifier','switch'],'nesthub':['media_player'],'erv':['fan'],'towerf':['fan'],'acwin':['climate'],'acport':['climate'],'garage':['cover'],'dryerw':['sensor','switch'],'wtower':['sensor','switch'],'washt':['sensor','switch'],**{k:['light'] for k in('downl','track','linel','ledst','bulb')},'tvw':['media_player'],'tvst':['media_player'],'pscreen':['media_player'],'fire':['switch','light','climate'],**{k:['light'] for k in('lamp','tierlamp','pend1','sconce','deskl')},'ceill':['light']}
 if __name__=='__main__':
-    import cat,json,io,base64,sys
+    import render as cat,json,io,base64,sys
     from PIL import Image
     items=[]
     for g,L in CAT:
@@ -26,7 +26,7 @@ if __name__=='__main__':
     for g,k,n,f in items:
         kk=k.split('#')[0]; probe.append((k,'',{**f,'k':kk}))
     cat.L=[]
-    from cat import *
+    from render import *
     PW=sync_playwright().start(); 
     import types
     src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'render.py')).read().replace('__file__',repr(os.path.join(os.path.dirname(os.path.abspath(__file__)),'render.py'))).replace("0x2a3040","0x75808f"); ns={'__name__':'x'}; exec(src,ns)

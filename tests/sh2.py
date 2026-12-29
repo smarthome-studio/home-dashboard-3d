@@ -2,7 +2,7 @@ import re
 from e18 import *
 from PIL import Image
 import io
-G='../home-dashboard-3d/images/'
+G=ROOT+'images/'
 def sv(p,f,clip=None): Image.open(io.BytesIO(p.screenshot(**({'clip':clip} if clip else {})))).convert('RGB').save(G+f,quality=88)
 et.HASS['states'].pop('light.living',None)
 with sync_playwright() as pw:
