@@ -346,7 +346,7 @@ class Home3dEditor extends HTMLElement {
     if (s.t === 'room') { const r = this.d.rooms[s.i], A = clone(r.rects); this.resize0(s, h, p, dx, dz); this.follow(A, r.rects); return; } return this.resize0(s, h, p, dx, dz);
   }
   resize0(s, h, p, dx, dz) {
-    if (h[0] === 'c' && s.t === 'room') { const q = this.d.rooms[s.i].rects[s.n], k = h.slice(2), i = +h[1], c = cutL(q).find((u) => u.k === k); if (!c) return; const v = i ? (p[1] - c.z) * c.dz : (p[0] - c.x) * c.dx; q[6][k][i] = clamp(r3(Math.round(v * 20) / 20), 0.1, r3(q[i + 2] - q[i])); this.cutF(q); return; }
+    if (h[0] === 'c' && s.t === 'room') { const q = this.d.rooms[s.i].rects[s.n], k = h.slice(2), i = +h[1], c = cutL(q).find((u) => u.k === k); if (!c) return; const v = i ? (p[1] - c.z) * c.dz : (p[0] - c.x) * c.dx; q[6][k][i] = clamp(r3(Math.round(v * 20) / 20), 0.1, r3(q[i + 2] - q[i])); this.cutF(q); this.opC(q); return; }
     const d = this.d; if (h[0] === 'y') return this.yDrag(s, h, (dx * OA + dz * OB1) * OE * this.v.s); if (h === 'rot') { const f = d.furniture[s.i]; let a = Math.round((Math.atan2(p[0] - f.x, p[1] - f.z) * 180) / Math.PI); const q = Math.round(a / 90) * 90; a = Math.abs(a - q) < 8 ? q : Math.round(a / 5) * 5; f.r = a; return; }
     if (s.t === 'fur') { const f = d.furniture[s.i], a = ((f.r || 0) * Math.PI) / 180, lx = (p[0] - f.x) * Math.cos(a) - (p[1] - f.z) * Math.sin(a), lz = (p[0] - f.x) * Math.sin(a) + (p[1] - f.z) * Math.cos(a); if (h === 'w') setDim(f, 0, clamp(Math.round(Math.abs(lx) * 2 * 20) / 20, 0.05, 6)); else setDim(f, 2, clamp(Math.round(Math.abs(lz) * 2 * 20) / 20, 0.02, 6)); return; }
     const o = s.t === 'room' ? d.rooms[s.i].rects[s.n] : s.t === 'wall' ? d.plan.base[s.i] : null; if (o) { const m = s.t === 'room' ? 0.4 : 0.05, sn = (v, ax) => (s.t === 'room' ? this.snap(v, ax, o) : r3(Math.round(v * 20) / 20)); if (h.includes('l')) o[0] = Math.min(sn(o[0] + dx, 0), r3(o[2] - m)); if (h.includes('r')) o[2] = Math.max(sn(o[2] + dx, 0), r3(o[0] + m)); if (h.includes('t')) o[1] = Math.min(sn(o[1] + dz, 1), r3(o[3] - m)); if (h.includes('b')) o[3] = Math.max(sn(o[3] + dz, 1), r3(o[1] + m)); if (s.t === 'room' && d.rooms[s.i].focus) d.rooms[s.i].focus = clone(d.rooms[s.i].rects); return; }
@@ -418,9 +418,16 @@ class Home3dEditor extends HTMLElement {
     const o = q[6]; if (!o) return; const w = q[2] - q[0], h = q[3] - q[1]; for (const k in o) { o[k][0] = r3(Math.min(o[k][0], w)); o[k][1] = r3(Math.min(o[k][1], h)); }
     for (const [a, b, i, L] of [['nw', 'ne', 0, w], ['sw', 'se', 0, w], ['nw', 'sw', 1, h], ['ne', 'se', 1, h]]) if (o[a] && o[b] && o[a][i] + o[b][i] > L) { const t = L / (o[a][i] + o[b][i]); o[a][i] = r3(Math.floor(o[a][i] * t * 1000) / 1000); o[b][i] = r3(L - o[a][i]); }
   }
+  opC(q) {
+    const C = cutL(q); if (!C.length || !this.d.plan?.auto) return; for (const o of this.opens()) {
+      const b = o.b, ver = b[3] - b[1] > b[2] - b[0], ax = ver ? 1 : 0, px = 1 - ax, c = (b[px] + b[px + 2]) / 2, m = (b[ax] + b[ax + 2]) / 2; if (m < q[ax] || m > q[ax + 2]) continue;
+      for (const e of [px, px + 2]) { if (Math.abs(q[e] - c) > 0.3) continue; let lo = q[ax], hi = q[ax + 2], hit = false; for (const u of C) { if (Math.abs((ver ? u.x : u.z) - q[e]) > 0.001) continue; hit = true; const d = ver ? u.dz : u.dx, L = ver ? u.b : u.a; if (d > 0) lo = Math.max(lo, q[ax] + L); else hi = Math.min(hi, q[ax + 2] - L); }
+        if (!hit || hi - lo < 0.5 || (b[ax] >= lo && b[ax + 2] <= hi)) continue; const w = Math.min(b[ax + 2] - b[ax], hi - lo - 0.1), s = clamp(b[ax], lo + 0.05, hi - 0.05 - w), n = [...b]; n[ax] = r3(s); n[ax + 2] = r3(s + w); this.setO(o, n); }
+    }
+  }
   /* 모서리 자르기 칸 */
   s_cut(a, d, s) {
-    const r = d.rooms[s.i], q = r.rects[s.n] || r.rects[0], NK = { nw: '왼쪽 위', ne: '오른쪽 위', sw: '왼쪽 아래', se: '오른쪽 아래' }, OP = { nw: 'se', ne: 'sw', se: 'nw', sw: 'ne' }, W = h$('div', 'cg'), D = h$('details'), C = cutL(q), up = (fn) => this.edit(() => { fn(); this.cutF(q); if (q[6] && !Object.keys(q[6]).length) q.length = q[5] ? 6 : q[4] ? 5 : 4; }, d.plan.auto);
+    const r = d.rooms[s.i], q = r.rects[s.n] || r.rects[0], NK = { nw: '왼쪽 위', ne: '오른쪽 위', sw: '왼쪽 아래', se: '오른쪽 아래' }, OP = { nw: 'se', ne: 'sw', se: 'nw', sw: 'ne' }, W = h$('div', 'cg'), D = h$('details'), C = cutL(q), up = (fn) => this.edit(() => { fn(); this.cutF(q); this.opC(q); if (q[6] && !Object.keys(q[6]).length) q.length = q[5] ? 6 : q[4] ? 5 : 4; }, d.plan.auto);
     const bxo = (c) => [Math.min(c.x, c.x + c.dx * c.a), Math.min(c.z, c.z + c.dz * c.b), Math.max(c.x, c.x + c.dx * c.a), Math.max(c.z, c.z + c.dz * c.b)].map(r3), fil = (c) => { const b = bxo(c); for (const R of d.rooms) for (const k of R.rects) if (k !== q && k[6]?.[OP[c.k]] && b.every((v, i) => Math.abs(v - k[i]) < 0.03)) return [R, k]; return null; };
     const drop = (c) => { const f = fil(c); if (f) f[0].rects.splice(f[0].rects.indexOf(f[1]), 1); };
     for (const k of ['nw', 'ne', 'sw', 'se']) { const on = C.find((c) => c.k === k), b = this.btn(NK[k], on ? 'on' : '', () => up(() => { if (on) { drop(on); delete q[6][k]; } else { q[4] ??= null; q[5] ??= 0; (q[6] ||= {})[k] = [r3(Math.min(1.2, (q[2] - q[0]) * 0.45)), r3(Math.min(1.2, (q[3] - q[1]) * 0.45))]; } })); b.setAttribute('aria-pressed', String(!!on)); W.append(b); }
