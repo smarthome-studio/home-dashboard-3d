@@ -36,6 +36,8 @@
   }
   t_ctl(a, d) {
     a(this.fSel('터치 조작 (폰, 태블릿)', [['', '지도처럼: 한 손가락 이동, 두 손가락 돌리기'], ['3d', '3D 앱처럼: 한 손가락 돌리기, 두 손가락 이동']], d.touch || '', (v) => this.edit((x) => { v ? (x.touch = v) : delete x.touch; })), h$('p', '', '3D 화면과 입체 보기에 함께 적용됩니다. 오므리고 벌리면 확대·축소하는 것은 같습니다. 마우스는 늘 왼쪽이 돌리기, 오른쪽이 이동입니다.'), h$('hr'));
+    { /* 시작 각도: 입체 보기를 돌려 가며 고름 */ const now = d.view || [13, 34], ob = () => { if (this.vw !== 'ob') { this.tool = null; this.vw = 'ob'; angV(this.d.view); this.fitV(); this.all(); } }, set = (v) => this.edit((x) => { v ? (x.view = v) : delete x.view; }), sl = (t, i, lo, hi) => { const o = h$('input'), f = this.fld(`${t} ${now[i]}도`, o); Object.assign(o, { type: 'range', min: lo, max: hi, step: 1, value: now[i] }); o.oninput = () => { const v = [...now]; v[i] = +o.value; now[i] = v[i]; if (this.vw !== 'ob') { this.vw = 'ob'; this.fitV(); } angV(v); this.draw(); f.firstChild.textContent = `${t} ${v[i]}도`; }; o.onchange = () => set([...now]); return f; };
+      a(h$('h3', '', '시작 각도'), h$('p', '', '대시보드를 열 때 집을 보는 각도입니다. 막대를 움직이거나, 입체 보기에서 집을 돌린 뒤 아래 단추를 누르세요.'), sl('좌우', 0, -180, 180), sl('위아래', 1, 12, 71), this.row(this.vw === 'ob' ? this.btn('지금 보는 각도로', '', () => { const v = angD(); set([v[0], clamp(v[1], 12, 71)]); }, 'mdi:rotate-3d-variant') : this.btn('입체 보기 열기', '', ob, 'mdi:rotate-3d-variant'), ...(d.view ? [this.btn('기본으로', '', () => { set(null); angV(null); this.draw(); })] : [])), h$('hr')); }
     a(this.fChk('홈 탭에 "하나씩 확인" 단추 보이기', d.check, (v) => this.edit((x) => { v ? (x.check = true) : delete x.check; })), h$('p', '', '켜 둔 기기와 열린 문을 차례로 보며 끄는 단추입니다.'));
   }
   /* 화면: 색, 정보 탭, 조작 */
