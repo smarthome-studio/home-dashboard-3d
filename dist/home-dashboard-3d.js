@@ -42,6 +42,33 @@ const themeOf = (t, el0) => {
 const LOGD = new Set();
 /* 색과 거칠기로 무엇인지 짐작: 1 천, 2 나무(결 방향은 긴 쪽), 5 러그 */
 const skin = (c, o) => { if (o.map || o.a || o.m || o.s) return 0; const r = o.r ?? 0.85; if (r >= 0.93) return 1; if (r < 0.4) return 0; let R, G, B; if (typeof c === 'number') { R = c >> 16; G = (c >> 8) & 255; B = c & 255; } else { const q = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); if (!q) return 0; [R, G, B] = q.slice(1).map((x) => parseInt(x, 16)); } const a = Math.max(R, G, B), b = Math.min(R, G, B), d = a - b, l = (a + b) / 510, s = d / (255 - Math.abs(a + b - 255) || 1), h = a === R ? (60 * (G - B)) / (d || 1) : 99; return h >= 14 && h <= 44 && s > 0.2 && l > 0.13 && l < 0.73 ? 2 : 0; };
+/* ── 비스듬한 벽: 방 네모의 모서리를 자름. q[6] = {nw|ne|se|sw: [가로 길이, 세로 길이, 창('win'|'big')]} ── */
+const CNR = { nw: [0, 1, 1, 1], ne: [2, 1, -1, 1], se: [2, 3, -1, -1], sw: [0, 3, 1, -1] };
+const cutL = (q) => { const o = q?.[6], R = []; if (!o || typeof o !== 'object') return R; const w = q[2] - q[0], h = q[3] - q[1]; for (const k in CNR) { const c = o[k]; if (!Array.isArray(c) || !(c[0] >= 0.05) || !(c[1] >= 0.05)) continue; const [i, j, dx, dz] = CNR[k]; R.push({ k, x: q[i], z: q[j], dx, dz, a: Math.min(c[0], w), b: Math.min(c[1], h), win: c[2] }); } return R; };
+const inQ = (q, x, z, e = 0) => x > q[0] - e && x < q[2] + e && z > q[1] - e && z < q[3] + e && cutL(q).every((c) => ((x - c.x) * c.dx) / c.a + ((z - c.z) * c.dz) / c.b > 1 - 1e-6 - e * Math.hypot(1 / c.a, 1 / c.b));
+/* 네모의 실제 테두리 점들 (위에서 보아 시계 방향, 볼록) */
+const outl = (q) => { const C = Object.fromEntries(cutL(q).map((c) => [c.k, c])), P = [], add = (x, z) => { const l = P[P.length - 1]; if (!l || Math.hypot(l[0] - x, l[1] - z) > 1e-4) P.push([x, z]); }; for (const k in CNR) { const [i, j] = CNR[k], c = C[k]; if (!c) add(q[i], q[j]); else { const h = [c.x + c.dx * c.a, c.z], v = [c.x, c.z + c.dz * c.b]; for (const p of k === 'nw' || k === 'se' ? [v, h] : [h, v]) add(...p); } } const f = P[0], l = P[P.length - 1]; if (P.length > 3 && Math.hypot(f[0] - l[0], f[1] - l[1]) < 1e-4) P.pop(); return P; };
+/* 사방으로 m만큼 넓힌 네모. 잘린 선도 같은 거리만큼 밀려남 */
+const grow = (q, m) => { const g = [q[0] - m, q[1] - m, q[2] + m, q[3] + m], o = {}; for (const c of cutL(q)) { const K = 1 + m * (1 / c.a + 1 / c.b - Math.hypot(1 / c.a, 1 / c.b)); o[c.k] = [c.a * K, c.b * K, c.win]; } if (q[6]) { g[4] = q[4] ?? null; g[5] = q[5] || 0; g[6] = o; } return g; };
+const areaP = (P) => Math.abs(P.reduce((s, p, i) => { const n = P[(i + 1) % P.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2;
+const cenP = (P) => { let a = 0, x = 0, z = 0; P.forEach((p, i) => { const n = P[(i + 1) % P.length], c = p[0] * n[1] - n[0] * p[1]; a += c; x += (p[0] + n[0]) * c; z += (p[1] + n[1]) * c; }); return Math.abs(a) < 1e-6 ? P[0] : [x / (3 * a), z / (3 * a)]; };
+/* 볼록한 두 모양이 겹친 부분 */
+const clipP = (A, B) => { const s = Math.sign(B.reduce((t, p, i) => { const n = B[(i + 1) % B.length]; return t + p[0] * n[1] - n[0] * p[1]; }, 0)); let R = A; for (let i = 0; i < B.length && R.length; i++) { const a = B[i], b = B[(i + 1) % B.length], sd = (p) => s * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])), O = []; R.forEach((p, k) => { const n = R[(k + 1) % R.length], u = sd(p), v = sd(n); if (u >= 0) O.push(p); if (u * v < 0) { const t = u / (u - v); O.push([p[0] + (n[0] - p[0]) * t, p[1] + (n[1] - p[1]) * t]); } }); R = O; } return R; };
+/* 비스듬한 벽 목록. P→Q가 방 안쪽 선, n은 바깥 방향, o는 건너편 방(없으면 집 밖), poly는 벽이 차지하는 바닥 모양 */
+const slant = (rooms) => {
+  const L = [], own = (x, z, no) => rooms.find((r) => (r.rects || []).some((q) => q !== no && inQ(q, x, z)));
+  for (const r of rooms) (r.rects || []).forEach((q, ri) => { for (const c of cutL(q)) {
+    const P = [c.x + c.dx * c.a, c.z], Q = [c.x, c.z + c.dz * c.b], l = Math.hypot(c.a, c.b), n = [(-c.dx * c.b) / l, (-c.dz * c.a) / l], M = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2], o = own(M[0] + n[0] * 0.08, M[1] + n[1] * 0.08, q) || null;
+    if (o && (o === r || (o.group && o.group === r.group))) continue; if (L.some((e) => Math.hypot(e.M[0] - M[0], e.M[1] - M[1]) < 0.06 && Math.abs(e.n[0] * n[0] + e.n[1] * n[1]) > 0.99)) continue;
+    const d = { r, o, q, ri, k: c.k, P, Q, M, n, l, win: o ? null : c.win }, u = [(Q[0] - P[0]) / l, (Q[1] - P[1]) / l], at = (p, a, b) => [p[0] + u[0] * a + n[0] * b, p[1] + u[1] * a + n[1] * b];
+    if (o) { d.t = [-0.05, 0.05]; d.poly = [at(P, -0.03, -0.05), at(P, -0.03, 0.05), at(Q, 0.03, 0.05), at(Q, 0.03, -0.05)]; d.A = []; d.Z = []; }
+    else { const g = cutL(grow(q, 0.2)).find((e) => e.k === c.k), P1 = [g.x + g.dx * g.a, g.z], Q1 = [g.x, g.z + g.dz * g.b], cp = !own(P[0] + c.dx * 0.03, P[1] - c.dz * 0.1, q), cq = !own(Q[0] - c.dx * 0.1, Q[1] + c.dz * 0.03, q), full = c.a > q[2] - q[0] - 0.01, fv = c.b > q[3] - q[1] - 0.01; d.t = [0, 0.2]; d.A = cp && !full ? [[P[0], P[1] - c.dz * 0.2], P1] : [at(P, 0, 0.2)]; d.Z = cq && !fv ? [Q1, [Q[0] - c.dx * 0.2, Q[1]]] : [at(Q, 0, 0.2)]; d.poly = [P, ...d.A, ...d.Z, Q]; }
+    d.at = (a, b) => at(P, a, b); L.push(d);
+  } });
+  return L;
+};
+/* 바닥 덮는 면: 볼록한 테두리를 부채꼴로 */
+const fanQ = (q, P, I, y) => { const n = P.length / 3, O = outl(q); for (const [x, z] of O) P.push(x, y, z); for (let i = 1; i < O.length - 1; i++) I.push(n, n + i + 1, n + i); return O; };
 const MEDU = (u) => (typeof u === 'string' && /^\/api\/(media_player_proxy|image_proxy)\/[a-z_]+\.[a-z0-9_]+\?/.test(u) ? u : '');
 const CAMU = (u) => (typeof u === 'string' && /^\/api\/camera_proxy\/camera\.[a-z0-9_]+\?/.test(u) ? u : '');
 const camG = async (u) => { const r = await fetch(u, { cache: 'no-store', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' }); if (!r.ok) throw 0; const b = await r.blob(); if (!/^image\/(jpeg|png|webp|gif)/.test(b.type) || b.size > 2e7) throw 0; const i = new Image(); i.alt = ''; i.src = URL.createObjectURL(b); try { await i.decode(); } finally { URL.revokeObjectURL(i.src); } return i; };
@@ -711,7 +738,7 @@ class Home3dCard extends HTMLElement {
   plan() {
     const c = this.pv, G = c.getContext('2d'), v = this.view, w = Math.round(this.W * this.pr), h = Math.round(this.H * this.pr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } G.setTransform(1, 0, 0, 1, 0, 0); G.clearRect(0, 0, w, h); this.vk = this.vkey(); this.warp(); G.setTransform(this.pr, 0, 0, this.pr, 0, 0);
     const day = sstep(-7, 8, this.st('sun.sun')?.attributes.elevation ?? 30), P = (L, f) => { G.fillStyle = f; G.beginPath(); L.forEach(([x, y, z], i) => { const q = this.prj(v, x, y, z); i ? G.lineTo(q[0], q[1]) : G.moveTo(q[0], q[1]); }); G.closePath(); G.fill(); }, F = (q, y, f) => P([[q[0], y, q[1]], [q[2], y, q[1]], [q[2], y, q[3]], [q[0], y, q[3]]], f), rgb = (a) => `rgb(${a.map((x) => Math.round(clamp(x, 0, 1) * 255))})`;
-    const lit = {}; for (const r of this.c.rooms) if (this.lit(r.id)) lit[r.group || r.id] = 1; for (const r of this.c.rooms) for (const q of r.rects) { const a = mixc([0.2, 0.23, 0.33], [0.6, 0.62, 0.66], day); F([q[0] - 0.1, q[1] - 0.1, q[2] + 0.1, q[3] + 0.1], 0, rgb(lit[r.group || r.id] ? mixc(a, [0.86, 0.72, 0.54], 0.62) : a)); }
+    const lit = {}; for (const r of this.c.rooms) if (this.lit(r.id)) lit[r.group || r.id] = 1; for (const r of this.c.rooms) for (const q of r.rects) { const a = mixc([0.2, 0.23, 0.33], [0.6, 0.62, 0.66], day); P(outl(grow(q, 0.1)).map(([x, z]) => [x, 0, z]), rgb(lit[r.group || r.id] ? mixc(a, [0.86, 0.72, 0.54], 0.62) : a)); }
     G.globalAlpha = 0.2; for (const f of this.c.furniture || []) { if (!f.w || !f.d || f.d < 0.25 || f.w * f.d > 6 || /rug|shag|moon|mat/.test(f.k)) continue; const a = ((f.r || 0) * Math.PI) / 180, s = Math.sin(a), o = Math.cos(a), H = f.h && f.h < 1.2 ? f.h : 0.4; P([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => { const X = (x * f.w) / 2, Z = (z * f.d) / 2; return [f.x + X * o + Z * s, H, f.z - X * s + Z * o]; }), '#0f1422'); } G.globalAlpha = 1;
     const B = [...(this.c.walls || []).map((q) => [q, WH]), ...(this.c.windows || []).map((q) => [q, q[4] ?? 0.06])].map(([q, y]) => ({ q, y, d: this.prj(v, (q[0] + q[2]) / 2, 0, (q[1] + q[3]) / 2)[2] })).sort((a, b) => b.d - a.d), cx = v.x + v.r * Math.sin(v.th) * Math.sin(v.ph), cz = v.z + v.r * Math.cos(v.th) * Math.sin(v.ph), al0 = 0.1 + 0.1 * day, ld = this.ldg || this.fd, N = B.length, od = new Map([...B].sort((a, b) => a.q[0] + a.q[2] + (a.q[1] + a.q[3]) * 0.3 - b.q[0] - b.q[2] - (b.q[1] + b.q[3]) * 0.3).map((w, i) => [w, i])), dn = (w) => (ld ? clamp(this.pe * (N + 6) - od.get(w), 0, 6) / 6 : 1);
     /* 다 만든 만큼 벽이 왼쪽부터 또렷해지고 윤곽선이 켜짐 */
@@ -1015,7 +1042,7 @@ class Home3dCard extends HTMLElement {
     if (home || hv || this.sel) for (const r of this.c.rooms) if (r.temp && (!this.sel || this.sel === r.id) && this.heat(r.temp)) Q[r.id] = ['#ff7a3c', home ? 0.34 : 0.5];
     if (home) for (const [id, a] of this.alr || []) Q[id] = [a.k, a.b ? 0.8 : 0.32];
     for (const id in M) if (!Q[id]) M[id].visible = false;
-    for (const id in Q) { let m = M[id]; if (!m || m.parent !== this.sc) { const r = this.room(id), P = [], I = []; for (const q of r.rects) { const n = P.length / 3; P.push(q[0], 0.034, q[1], q[2], 0.034, q[1], q[2], 0.034, q[3], q[0], 0.034, q[3]); I.push(n, n + 2, n + 1, n, n + 3, n + 2); } const b = r.rects[0], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); m = M[id] = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { c: { value: new T.Color() }, o: { value: 0 }, p: { value: new T.Vector3((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.hypot(b[2] - b[0], b[3] - b[1]) * 0.72) } }, vertexShader: 'varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c,p;uniform float o;varying vec2 q;void main(){gl_FragColor=vec4(c,o*(1.-.75*smoothstep(.1,1.,length(q-p.xy)/p.z)));}' })); m.renderOrder = -3; m.frustumCulled = false; m.userData.dyn = true; this.sc.add(m); this.tr?.push(m); this.aoD = true; } m.material.uniforms.c.value.set(Q[id][0]).convertLinearToSRGB(); m.material.uniforms.o.value = Q[id][1]; m.visible = true; }
+    for (const id in Q) { let m = M[id]; if (!m || m.parent !== this.sc) { const r = this.room(id), P = [], I = []; for (const q of r.rects) { fanQ(q, P, I, 0.034); } const b = r.rects[0], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); m = M[id] = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { c: { value: new T.Color() }, o: { value: 0 }, p: { value: new T.Vector3((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.hypot(b[2] - b[0], b[3] - b[1]) * 0.72) } }, vertexShader: 'varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c,p;uniform float o;varying vec2 q;void main(){gl_FragColor=vec4(c,o*(1.-.75*smoothstep(.1,1.,length(q-p.xy)/p.z)));}' })); m.renderOrder = -3; m.frustumCulled = false; m.userData.dyn = true; this.sc.add(m); this.tr?.push(m); this.aoD = true; } m.material.uniforms.c.value.set(Q[id][0]).convertLinearToSRGB(); m.material.uniforms.o.value = Q[id][1]; m.visible = true; }
   }
   /* ---------- 대기 화면: 이 기기에서만, 정한 시간 동안 만지지 않으면 ---------- */
   idN_() { return this.idN ?? (this.h?.kioskMode ? 3 : 0); }
@@ -1185,7 +1212,7 @@ class Home3dCard extends HTMLElement {
     }
     this.tints = []; const A = this.c.info?.air; if (!A) return; const by = {}; for (const r of this.c.rooms) (by[r.group || r.id] ||= []).push(r);
     for (const L of Object.values(by)) {
-      const S = L.filter((r) => A[r.id]).slice(0, 4); if (!S.length) continue; const P = [], I = []; for (const q of L.flatMap((r) => r.rects)) { const n = P.length / 3; P.push(q[0], 0.03, q[1], q[2], 0.03, q[1], q[2], 0.03, q[3], q[0], 0.03, q[3]); I.push(n, n + 2, n + 1, n, n + 3, n + 2); }
+      const S = L.filter((r) => A[r.id]).slice(0, 4); if (!S.length) continue; const P = [], I = []; for (const q of L.flatMap((r) => r.rects)) { fanQ(q, P, I, 0.03); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I);
       const u = { n: { value: 0 }, p: { value: Array.from({ length: 4 }, () => new T.Vector2()) }, c: { value: Array.from({ length: 4 }, () => new T.Vector3()) }, o: { value: 0.6 } };
       const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: u, vertexShader: 'varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform int n;uniform vec2 p[4];uniform vec3 c[4];uniform float o;varying vec2 q;void main(){vec3 a=vec3(0.);float w=0.;for(int i=0;i<4;i++){if(i>=n)break;vec2 d=q-p[i];float k=1./(pow(dot(d,d),1.6)+.05);a+=c[i]*k;w+=k;}gl_FragColor=vec4(a/w,o);}' }));
@@ -1193,7 +1220,7 @@ class Home3dCard extends HTMLElement {
     }
   }
   tint(V) {
-    if (!this.R) return; if (this.hlt) { const P = this.rbPos(), r = V === 'job' && P && this.st(this.rb?.e)?.state === 'cleaning' && this.at(P.x, P.z); this.trl.visible = V === 'job' && !!P && this.rb?.n > 0; this.hlt.visible = !!r; if (r && this.hlt.k !== r.id) { this.hlt.k = r.id; const p = [], I = []; for (const q of r.rects) { const n = p.length / 3; p.push(q[0], 0.028, q[1], q[2], 0.028, q[1], q[2], 0.028, q[3], q[0], 0.028, q[3]); I.push(n, n + 2, n + 1, n, n + 3, n + 2); } this.hlt.geometry.setAttribute('position', new T.Float32BufferAttribute(p, 3)); this.hlt.geometry.setIndex(I); } }
+    if (!this.R) return; if (this.hlt) { const P = this.rbPos(), r = V === 'job' && P && this.st(this.rb?.e)?.state === 'cleaning' && this.at(P.x, P.z); this.trl.visible = V === 'job' && !!P && this.rb?.n > 0; this.hlt.visible = !!r; if (r && this.hlt.k !== r.id) { this.hlt.k = r.id; const p = [], I = []; for (const q of r.rects) { fanQ(q, p, I, 0.028); } this.hlt.geometry.setAttribute('position', new T.Float32BufferAttribute(p, 3)); this.hlt.geometry.setIndex(I); } }
     const k = RAMP[V] ? V : '', day = this.sky().d;
     for (const { m, u, S } of this.tints || []) { let n = 0; if (k) for (const r of S) { const v = this.air(r.id)[k]; if (v == null) continue; const c = ramp(k, v), p = r.label || this.mid(r); u.p.value[n].set(p[0], p[1]); u.c.value[n++].set(c[0] / 255, c[1] / 255, c[2] / 255); } u.n.value = n; u.o.value = 0.46 + 0.14 * day; m.visible = n > 0; }
   }
@@ -1348,8 +1375,17 @@ class Home3dCard extends HTMLElement {
   }
 
   /* ---------- 3D ---------- */
-  mid(r) { const R = r.rects[0]; return [(R[0] + R[2]) / 2, (R[1] + R[3]) / 2]; }
-  at(x, z) { return this.c.rooms.find((r) => r.rects.some((R) => x > R[0] && x < R[2] && z > R[1] && z < R[3])); }
+  mid(r) { const R = r.rects[0]; if (R[6]) return cenP(outl(R)); return [(R[0] + R[2]) / 2, (R[1] + R[3]) / 2]; }
+  /* 볼록한 바닥 면 (cx, cz가 가운데) */
+  polG(O, cx = 0, cz = 0) { const P = [], N = [], U = [], I = []; for (const [x, z] of O) { P.push(x - cx, 0, z - cz); N.push(0, 1, 0); U.push(0, 0); } for (let i = 1; i < O.length - 1; i++) I.push(0, i + 1, i); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; }
+  /* 볼록한 기둥. 옆면마다 재질을 다르게 할 수 있게 묶음으로 나눔 (마지막 묶음은 위아래) */
+  priG(O, y0, y1) {
+    if (O.reduce((s, p, i) => { const n = O[(i + 1) % O.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0) < 0) O = [...O].reverse(); const P = [], N = [], U = [], I = [], g = new T.BufferGeometry(), n = O.length; g.src = O;
+    O.forEach((a, i) => { const b = O[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, k = P.length / 3; P.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y1, a[1]); for (let j = 0; j < 4; j++) N.push(nx, 0, nz); U.push(0, y0 / 1.2, l / 1.2, y0 / 1.2, l / 1.2, y1 / 1.2, 0, y1 / 1.2); g.addGroup(I.length, 6, i); I.push(k, k + 2, k + 1, k, k + 3, k + 2); });
+    const s = I.length; for (const [y, u] of [[y1, 1], [y0, -1]]) { const k = P.length / 3; for (const [x, z] of O) { P.push(x, y, z); N.push(0, u, 0); U.push(x / 1.2, z / 1.2); } for (let i = 1; i < n - 1; i++) u > 0 ? I.push(k, k + i + 1, k + i) : I.push(k, k + i, k + i + 1); } g.addGroup(s, I.length - s, n);
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+  }
+  at(x, z) { return this.c.rooms.find((r) => r.rects.some((R) => inQ(R, x, z))); }
   mat(g, color, o = {}) {
     if (this.tn && typeof color === 'string') color = this.tn[color.toLowerCase()] || color;
     const tt = o.t ?? (this.inF ? skin(color, o) : 0), k = [g, color, JSON.stringify(o.k || ''), o.r, o.v, o.n, o.s, o.m, tt].join(); if (this.mc[k]) return this.mc[k];
@@ -1451,11 +1487,11 @@ if(vK.x>.5){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,nor
     /* 바닥 */
     const tx = {}; this.floors = [];
     for (const r of this.c.rooms) for (const q of r.rects) {
-      const w = q[2] - q[0], d = q[3] - q[1], g = new T.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, ps = g.attributes.position, fl = q[4] || r.floor || this.c.floor || 'wood', k = { tile: 1.4, editone: 1.8, btile: 1.2, btile6: 1.2, gtile: 1.2 }[fl] || 1.9;
+      const w = q[2] - q[0], d = q[3] - q[1], g = q[6] ? this.polG(outl(q), q[0] + w / 2, q[1] + d / 2) : new T.PlaneGeometry(w, d); if (!q[6]) g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, ps = g.attributes.position, fl = q[4] || r.floor || this.c.floor || 'wood', k = { tile: 1.4, editone: 1.8, btile: 1.2, btile6: 1.2, gtile: 1.2 }[fl] || 1.9;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + q[0] + w / 2) / k, (ps.getZ(i) + q[1] + d / 2) / k);
       const f = mesh(g, this.mat(r.group || r.id, r.color || { tile: '#b9c6c6', editone: '#d2d1cc', btile: '#cdc5b8', btile6: '#cdc5b8', gtile: '#b0b1ac' }[fl] || '#c9a883', { k: fl, map: (tx[fl] ||= this.tex(fl)), r: { tile: 0.45, editone: 0.5, btile: 0.55, btile6: 0.55, gtile: 0.5 }[fl] || 0.7 }), q[0] + w / 2, 0.012 - (q[5] || 0), q[1] + d / 2); f.castShadow = false; f.userData.r = r.id; this.floors.push(f);
       { const b = [q[0] - 0.18, q[1] - 0.18, q[2] + 0.18, q[3] + 0.18], dy = Math.max(q[5] || 0, 0); if (q[5] < 0) mesh(new T.BoxGeometry(w, -q[5], d), this.mat(r.group || r.id, '#cfc8bb', { r: 0.6 }), q[0] + w / 2, -q[5] / 2 + 0.006, q[1] + d / 2); for (const S of this.c.rooms.flatMap((k) => k.rects)) if (S[5] > 0 && S !== q) { const ox = Math.min(b[2], S[2]) - Math.max(b[0], S[0]), oz = Math.min(b[3], S[3]) - Math.max(b[1], S[1]); if (ox < 0.001 || oz < 0.001) continue; if (ox < oz) q[0] < S[0] ? (b[2] = S[0] - 0.002) : (b[0] = S[2] + 0.002); else q[1] < S[1] ? (b[3] = S[1] - 0.002) : (b[1] = S[3] + 0.002); }
-        mesh(new T.BoxGeometry(b[2] - b[0], 0.22 - dy, b[3] - b[1]), this.mat('_', '#8d7a66'), (b[0] + b[2]) / 2, -0.111 - dy / 2, (b[1] + b[3]) / 2).castShadow = false;
+        if (q[6]) mesh(this.priG(outl(grow(q, 0.18)), -0.221, -0.001 - dy), this.mat('_', '#8d7a66')).castShadow = false; else mesh(new T.BoxGeometry(b[2] - b[0], 0.22 - dy, b[3] - b[1]), this.mat('_', '#8d7a66'), (b[0] + b[2]) / 2, -0.111 - dy / 2, (b[1] + b[3]) / 2).castShadow = false;
         if (dy) for (const [x0, z0, x1, z1] of [[q[0] - 0.02, q[1], q[0], q[3]], ...((e) => (e ? [[q[2], q[1], q[2] + 0.02, e.o[1]], [q[2], e.o[3], q[2] + 0.02, q[3]]] : [[q[2], q[1], q[2] + 0.02, q[3]]]))((this.c.furniture || []).find((f) => f.k === 'entry' && Math.abs(f.o[0] - q[2]) < 0.01)), [q[0], q[1] - 0.02, q[2], q[1]], [q[0], q[3], q[2], q[3] + 0.02]]) mesh(new T.BoxGeometry(x1 - x0, dy + 0.011, z1 - z0), this.mat(r.group || r.id, '#e2ded6', { r: 0.5 }), (x0 + x1) / 2, (0.0118 - dy) / 2, (z0 + z1) / 2); }
     }
     /* 벽: 면마다 맞닿은 방의 조명만 받도록 방 경계에서 나눔 */
@@ -1470,16 +1506,24 @@ if(vK.x>.5){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,nor
       }
     };
     yield 0.06; for (const w of this.c.walls || []) { wall(...w, 0, WH); yield; }
+    const dgW = []; for (const D of slant(this.c.rooms)) {
+      const wm = (r) => (r ? this.mat(r.group || r.id, r.wall || this.c.wall || '#e4ded3', r.wt ? { k: r.wt, map: (tx[r.wt] ||= this.tex(r.wt)), r: 0.55 } : {}) : this.mat('_', this.c.outer || '#b5b0a5')), top = this.mat('_', '#39415a'), [t0, t1] = D.t, mI = wm(D.r), mO = wm(D.o);
+      const put = (O, y0, y1) => { if (y1 - y0 < 0.005) return; const g = this.priG(O, y0, y1), S = g.src, c = D.at(D.l / 2, 0); const ms = S.map((a, i) => { const b = S[(i + 1) % S.length], sd = ((a[0] + b[0]) / 2 - c[0]) * D.n[0] + ((a[1] + b[1]) / 2 - c[1]) * D.n[1]; return D.o ? (sd > 0 ? mO : mI) : sd < 0.004 ? mI : mO; }); const o = mesh(g, [...ms, top]); o.userData.w = 1; };
+      const w = D.win && Math.min(D.l - 0.36, D.win === 'big' ? 3 : 1.6); if (!(w > 0.4)) { put(D.poly, 0, WH); continue; }
+      const a = (D.l - w) / 2, b = (D.l + w) / 2, s0 = D.win === 'big' ? 0.06 : 0.9, y1 = WH - 0.12, G = (i, j) => [D.at(i, t0), D.at(i, t1), D.at(j, t1), D.at(j, t0)]; put([D.P, ...D.A, D.at(a, t1), D.at(a, t0)], 0, WH); put([D.at(b, t0), D.at(b, t1), ...D.Z, D.Q], 0, WH); put(G(a, b), 0, s0); put(G(a, b), y1, WH);
+      const u = [(D.Q[0] - D.P[0]) / D.l, (D.Q[1] - D.P[1]) / D.l], f = -u[1] * D.n[0] + u[0] * D.n[1] > 0 ? 1 : -1, W = new T.Group(); W.position.set(D.M[0], 0, D.M[1]); W.rotation.y = Math.atan2(-u[1] * f, u[0] * f); sc.add(W); const q = [-w / 2, t0, w / 2, t1, s0, w > 2.2 ? [1 / 3, 2 / 3] : [0.5]]; q.dg = { G: W, at: (x, z) => this.at(D.M[0] + u[0] * f * x + D.n[0] * z, D.M[1] + u[1] * f * x + D.n[1] * z) }; dgW.push(q);
+    }
     for (const f of this.c.furniture || []) if (f.o && WH - (f.dh || 2.1) > 0.005) wall(...f.o, f.dh || 2.1, WH); for (const p of this.c.plan?.pass || []) if (p[4] && WH - p[4] > 0.005) wall(...p, WH);
     /* 유리: 무늬 없이 보는 각도에 따라 하늘빛이 은은하게 비침. 비스듬할수록 진해짐 */
     const glass = (this.glz = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { sk: { value: new T.Color('#dcebf2') }, gd: { value: new T.Color('#9fb0b0') }, a0: { value: 0.1 }, a1: { value: 0.5 } }, vertexShader: 'varying vec3 W;varying vec3 N;void main(){vec4 q=modelMatrix*vec4(position,1.);W=q.xyz;N=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: 'uniform vec3 sk,gd;uniform float a0,a1;varying vec3 W;varying vec3 N;void main(){vec3 i=normalize(W-cameraPosition),n=normalize(N);float c=abs(dot(i,n));float f=pow(1.-c,3.);vec3 q=mix(gd,sk,smoothstep(-.5,.6,reflect(i,n).y+W.y*.12));gl_FragColor=vec4(q,a0*(.7+.25*W.y)+a1*f);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
     /* 창문: 흰 PVC 이중창. 벽면 테두리 + 깊은 창틀과 레일 + 안팎 두 겹의 창짝(유리 고정대·고무 패킹) + 손잡이. w=[x0,z0,x1,z1,턱 높이,[창짝 경계 비율]] */
-    for (const [wx0, wz0, wx1, wz1, s = 0.06, cut = [0.5], out, wo] of this.c.windows || []) {
+    for (const wq of [...(this.c.windows || []), ...dgW]) {
+      const [wx0, wz0, wx1, wz1, s = 0.06, cut = [0.5], out, wo] = wq, dg = wq.dg;
       yield 0.08;
       /* 세로 벽(z 방향) 창은 90도 돌린 그룹 안에 가로 창과 똑같이 만듦: 안쪽 (x,z) → 집 (-z,x) */
-      const vt = wz1 - wz0 > wx1 - wx0, [x0, z0, x1, z1] = vt ? [wz0, -wx1, wz1, -wx0] : [wx0, wz0, wx1, wz1], at = vt ? (a, b) => this.at(-b, a) : (a, b) => this.at(a, b), WG = vt ? new T.Group() : sc; let PG = WG; if (vt) { WG.rotation.y = -Math.PI / 2; sc.add(WG); }
+      const vt = !dg && wz1 - wz0 > wx1 - wx0, [x0, z0, x1, z1] = vt ? [wz0, -wx1, wz1, -wx0] : [wx0, wz0, wx1, wz1], at = dg ? dg.at : vt ? (a, b) => this.at(-b, a) : (a, b) => this.at(a, b), WG = dg ? dg.G : vt ? new T.Group() : sc; let PG = WG; if (vt) { WG.rotation.y = -Math.PI / 2; sc.add(WG); }
       const top = Math.min(wo?.t || WH - 0.12, WH), X = (x0 + x1) / 2, Z = (z0 + z1) / 2, L = x1 - x0, h = top - s, inn = at(X, z1 + 0.25) && !(at(X, z0 - 0.25)) ? 1 : -1, rm = at(X, inn > 0 ? z1 + 0.25 : z0 - 0.25) || {}, m = this.mat(rm.group || rm.id || '_', wo?.c || '#f6f6f3', wo?.c ? { r: 0.4 } : { r: 0.34, n: 0.6, k: 'sash' }), bar = (a, y, w, hh, d, z = 0, mm = m) => mesh(new T.BoxGeometry(w, hh, d), mm, a, y, Z + z, PG);
-      wall(wx0, wz0, wx1, wz1, 0, s); if (WH - top > 0.005) wall(wx0, wz0, wx1, wz1, top, WH); const D = 0.12; if (cut === 'louver') { bar(X, s + 0.02, L, 0.04, D); bar(X, top - 0.02, L, 0.04, D); for (const a of [x0 + 0.02, x1 - 0.02]) bar(a, s + h / 2, 0.04, h - 0.08, D); }
+      if (!dg) { wall(wx0, wz0, wx1, wz1, 0, s); if (WH - top > 0.005) wall(wx0, wz0, wx1, wz1, top, WH); } const D = 0.12; if (cut === 'louver') { bar(X, s + 0.02, L, 0.04, D); bar(X, top - 0.02, L, 0.04, D); for (const a of [x0 + 0.02, x1 - 0.02]) bar(a, s + h / 2, 0.04, h - 0.08, D); }
       if (s > 0.5) bar(X, s + 0.008, L + 0.04, 0.024, 0.07, inn * ((z1 - z0) / 2 + 0.03));
       if (cut === 'louver') {
         /* 실외기실 루버창: 기울어진 알루미늄 날개를 세로로 촘촘히, 유리 없음 */
@@ -1600,7 +1644,7 @@ if(vK.x>.5){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,nor
       const rt = () => new T.WebGLRenderTarget(W, H, { depthBuffer: true, generateMipmaps: false }), cam = new T.OrthographicCamera(-w / 2, w / 2, d / 2, -d / 2, 0, far); cam.position.set((x0 + x1) / 2, 0.0142, (z0 + z1) / 2); cam.rotation.x = Math.PI / 2; cam.updateMatrixWorld();
       const dm = new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: 'varying float z;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);z=gl_Position.z*.5+.5;}', fragmentShader: 'varying float z;void main(){float a=1.-clamp(z,0.,1.);gl_FragColor=vec4(vec3(a*a*(1.35-.35*a)),1.);}' });
       const bl = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, s: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;uniform vec2 s;varying vec2 u;void main(){float a=0.,w=0.;for(int i=-7;i<=7;i++){float k=exp(-float(i*i)/22.);a+=texture2D(t,u+s*float(i)).r*k;w+=k;}gl_FragColor=vec4(vec3(a/w),1.);}' });
-      const P = [], U = [], I = []; for (const q of this.c.rooms.flatMap((r) => r.rects)) { const n = P.length / 3; for (const [x, z] of [[q[0], q[1]], [q[2], q[1]], [q[2], q[3]], [q[0], q[3]]]) { P.push(x, 0.0136 - (q[5] || 0), z); U.push((x - x0 + m) / w, (z - z0 + m) / d); } I.push(n, n + 2, n + 1, n, n + 3, n + 2); }
+      const P = [], U = [], I = []; for (const q of this.c.rooms.flatMap((r) => r.rects)) for (const [x, z] of fanQ(q, P, I, 0.0136 - (q[5] || 0))) U.push((x - x0 + m) / w, (z - z0 + m) / d);
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); const A = rt(), Q = rt(), fl = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { t: { value: A.texture } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D t;varying vec2 u;void main(){float a=texture2D(t,u).r;gl_FragColor=vec4(.055,.05,.045,clamp(a*.95,0.,.62));}' })); fl.renderOrder = -5; fl.frustumCulled = false; this.sc.add(fl); this.tr.push(fl); this.ao = { cam, dm, bl, A, Q, fl };
     }
     const { cam, dm, bl, A, Q } = this.ao, v = this.tr.map((o) => o.visible), pass = (src, dst, x, y) => { bl.uniforms.t.value = src.texture; bl.uniforms.s.value.set(x / w, y / d); const o = this.qs.children[0], m0 = o.material; o.material = bl; R.setRenderTarget(dst); R.render(this.qs, this.qc); o.material = m0; };
