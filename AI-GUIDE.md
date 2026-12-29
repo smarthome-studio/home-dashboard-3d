@@ -479,6 +479,40 @@ info:
     - {id: u1, t: 전기, i: "mdi:flash", r: [{e: sensor.power, n: 지금 전력}]}
 ```
 
+## 더 자세한 설정
+
+사용자가 부탁할 때만 쓰세요. 없어도 카드는 잘 됩니다. 여기와 위에 없는 속성은 카드가 빼고, 편집 화면에 무엇을 뺐는지 알려 줍니다.
+
+```yaml
+info:
+  out: {h: sensor.outdoor_humidity, pm: sensor.outdoor_pm25}   # 바깥 습도와 초미세먼지. 온도는 weather에서
+  jobs:                                                          # 시간이 걸리는 일. 끝나면 알려 줌
+    - {k: plug, e: switch.washer_plug, w: sensor.washer_power, est: 50, n: 세탁기, i: "mdi:washing-machine", p: [6.8, 0.9, 0.5]}
+    - {k: lg, e: sensor.dryer_status, end: sensor.dryer_remaining_time, done: [end], n: 건조기, i: "mdi:tumble-dryer"}
+    - {k: vac, e: vacuum.robot, n: 로봇청소기, i: "mdi:robot-vacuum"}
+  robot: {map: camera.robot_map, x: 9.9, z: 4.4}                 # 로봇청소기 지도와 충전대 자리
+  alert:
+    doors: [{e: binary_sensor.front_door, n: 현관문, min: 5}]    # 이만큼(분) 넘게 열려 있으면 홈에 알림
+    night: [23, 6]                                               # 밤 시간
+  check:
+    skip: [ipad, iphone]                                         # 이름에 이 글이 든 엔티티는 점검에서 뺌
+    off: [light.old_lamp]                                        # 점검에서 뺄 엔티티
+    names: {sensor.remote_battery: 거실 리모컨}
+    parts: [{e: sensor.robot_main_brush_left, n: 메인 브러시, s: 교체 시기}]   # 소모품 남은 양(%)
+  sys:
+    - {id: u1, t: 서버, i: "mdi:server", r: [{e: sensor.disk_used, n: 저장 공간, k: pct}]}
+```
+
+| 자리 | 속성 | 뜻 |
+|---|---|---|
+| `jobs` | `k` | `plug` 플러그 전력으로 판단(`w` 전력 센서와 `est` 보통 걸리는 분이 꼭 필요), `lg` 상태 센서로 판단, `vac` 로봇청소기 |
+| `jobs` | `p`, `door` | 3D 위치 `[x, 높이, z]`, 문 센서(열면 "끝남" 표시가 사라짐) |
+| `devices` | `quiet: true` | 켜져 있어도 홈의 "지금"에 안 나옴 |
+| `devices` | `nock: true` | 홈의 "지금"과 점검에서 모두 뺌 |
+| `sys`의 줄 | `k: pct` | 0~100 값을 막대로 보임 |
+
+`p`의 순서가 `devices`와 다릅니다. `info` 안에서는 `[x, 높이, z]`입니다.
+
 ## 내놓기 전에 확인할 것
 
 - [ ] 사진에 보이는 큰 물건이 모두 들어갔는가
