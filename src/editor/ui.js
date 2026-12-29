@@ -1,5 +1,4 @@
 const h$ = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const dom = (e) => e.split('.')[0];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

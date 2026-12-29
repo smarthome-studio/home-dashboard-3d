@@ -1,7 +1,7 @@
 import json,re,threading,os,sys,io
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';K=ROOT+'dist/';PORT=int(os.environ.get('PORT','8971'))
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';K=os.environ.get('DIST') or ROOT+'dist/';PORT=int(os.environ.get('PORT','8971'))
 src=open(ROOT+'node_modules/@mdi/js/mdi.js').read();allj=open(K+'home-dashboard-3d.js').read()+open(K+'home-dashboard-3d-editor.js').read()
 IC={}
 for n in set(re.findall(r'mdi:([a-z0-9-]+[a-z0-9])',allj)):
