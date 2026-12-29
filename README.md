@@ -4,7 +4,7 @@
 
 [![소개 영상](images/demo.avif)](images/demo.mp4)
 
-[소개 영상 전체 보기 (31초)](images/demo.mp4)
+[소개 영상 전체 보기 (1분 27초, 소리 있음)](images/demo.mp4)
 
 [![내 Home Assistant의 Marketplace에서 열기](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=smarthome-studio&repository=home-dashboard-3d)
 
