@@ -12,7 +12,7 @@ for f,t in src.items():
 m=src['home-dashboard-3d.js']; ok('HA 로그는 문제와 속도만',src['home-dashboard-3d.js'].count("'system_log', 'write'")==1); ok('fetch는 카메라 한 곳뿐',len(re.findall(r'(?<![\w])fetch\(',''.join(MAIN.values())))==1)
 ok('fetchWithAuth는 도면·벽 사진 올리기 한 곳뿐',len(re.findall('fetchWithAuth\\(',''.join(MAIN.values())))<=2 and "'/api/image/upload'" in src['home-dashboard-3d-editor.js'])
 ok('localStorage 이름은 다섯 가지뿐',set(re.findall(r"localStorage\.setItem\('(\w+)'",m))=={'hd3d_night','hd3d_idle','hd3d_br','hd3d_q','hd3d_slow'})
-W=set(re.findall(r"type: ?'([a-z_]+/[a-z_/]+)'",''.join(MAIN.values()))); ok('HA 요청 종류',W<={'history/history_during_period','lovelace/config','lovelace/config/save','recorder/statistics_during_period','application/json','image/jpeg','frontend/get_user_data','frontend/set_user_data'},W)
+W=set(re.findall(r"type: ?'([a-z_]+/[a-z_/]+)'",''.join(MAIN.values()))); ok('HA 요청 종류',W<={'history/history_during_period','lovelace/config','lovelace/config/save','recorder/statistics_during_period','energy/get_prefs','application/json','image/jpeg','frontend/get_user_data','frontend/set_user_data'},W)
 H3={'home3d-three.min.js':'08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7'}
 for f,h in H3.items(): ok(f+' 가 npm 원본과 같음',hashlib.sha256(open(K+f,'rb').read()).hexdigest()==h)
 if __name__=='__main__':
