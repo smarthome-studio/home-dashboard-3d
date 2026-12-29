@@ -301,6 +301,7 @@ input.ct{background:linear-gradient(90deg,#ff9f45,#ffd9a8 45%,#fff 70%,#cfe2ff)}
 .w0 b{font-size:46px;font-weight:300;letter-spacing:-.05em}.w0 ha-icon{--mdc-icon-size:52px}
 /* ---------- 패널 색: 밝은 잉크 유리 한 겹, 그 위에 타일 한 겹만 ---------- */
 .gc .cl.bar.on:not(.lo):not(.dead) .tp em{color:var(--ct,#14161f)!important}
+.cmg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmg.one{grid-template-columns:1fr}.cmt{position:relative;display:block;padding:0;border:0;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#0b0e16;color:#fff;font:inherit;text-align:left;cursor:pointer}.cmt>i{position:absolute;inset:0;display:grid;place-content:center;font-style:normal;font-size:13px;opacity:.8}.cmt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cmt>span{position:absolute;inset:0;display:flex;align-items:flex-end;padding:8px 10px 7px;background:linear-gradient(transparent 55%,rgba(0,0,0,.78))}.cmt b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cmt small{position:absolute;right:8px;top:8px;font-size:12px;white-space:nowrap}.cmt.ev{box-shadow:0 0 0 2.5px #ffb35c}.cmt.ev small{padding:1px 7px;border-radius:8px;background:#ffb35c;color:#1b1206;font-weight:700}.cmt.dead img{opacity:.35}.cmt:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .idt{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.idt b{font-weight:600;flex:1}.idt small{opacity:.75}.idt+p{margin-top:8px!important}
 .pn.gl{background:linear-gradient(168deg,rgb(var(--p1,66 76 112)/var(--pa,.9)),rgb(var(--p2,47 54 82)/var(--pa,.92)) 46%,rgb(var(--p3,41 47 72)/var(--pa,.94)));border-color:rgb(var(--l,214 222 250)/.16)}.slow .pn.gl,.pp{background:linear-gradient(168deg,rgb(var(--p1,66 76 112)),rgb(var(--p2,47 54 82)) 46%,rgb(var(--p3,41 47 72)))}
 .pn,.pp,.ic{--sub:var(--tx2,#c2c9de)}.ps small,.pt small,.pt span,.pl span,.pr span,.pc2 em{color:var(--tx2,#ccd3e8)}.pp header small{color:var(--tx2,#e0e5f3)}
@@ -417,8 +418,11 @@ class Pop {
   }
   /* 잠시 뜨는 되돌리기 */
   undo(t, name, fn) { clearTimeout(this.ut); this.ub?.remove(); const b = (this.ub = el('div', 'pu', '<span></span>')); b.setAttribute('role', 'status'); b.firstChild.textContent = t; b.append(this.btn(name, '', () => { b.remove(); fn(); })); this.F.prepend(b); this.ut = setTimeout(() => b.remove(), 10000); }
-  /* 소리가 나거나 밤에 시끄러운 동작은 한 번 더 눌러야 함 */
-  twice(b, t, need, f, gap = 0) { let q = 0, t0 = 0; const n = () => b.textContent; let old; b.onclick = () => { if (q && need() && performance.now() - t0 < gap) return; if (!need() || q) { clearTimeout(q); q = 0; if (old) b.textContent = old; old = ''; return f(); } old = n(); b.textContent = t; t0 = performance.now(); q = setTimeout(() => { q = 0; b.textContent = old; old = ''; this.upd(); }, 4000); }; b.wait = () => !!q; }
+  /* 소리가 나거나 밤에 시끄러운 동작, 문 열기는 누르고 있어야 함 */
+  holdB(b, msg, need, f) {
+    let t0 = 0; b.onclick = (e) => { if (b.hx) { b.hx = false; return; } if (!need()) return f(); if (e.detail === 0) { const n = performance.now(), d = n - t0; if (t0 && d > 700 && d < 5000) { t0 = 0; return f(); } if (!t0 || d >= 5000) t0 = n; return this.k.toast(msg + ' (키보드는 한 번 더 누르기)'); } this.k.toast(msg); };
+    this.k.hold(b, () => !b.disabled && need() && f); return b;
+  }
   more() { const b = this.btn('자세히 (기록 · 설정)', 'ln', () => this.k.moreHa(this.v.e)); const r = this.F.querySelector('.ft'); if (r) { b.textContent = '자세히 (지도 · 설정)'; r.append(b); } else this.F.append(b); }
   fmt(e, at, x) { const s = this.k.h.states[e]; try { return (at ? this.k.h.formatEntityAttributeValue(s, at, x) : this.k.h.formatEntityState(s, x)) || tr(x); } catch (er) { return tr(x); } }
   /* 고르는 항목(select) 하나를 버튼들로 */
@@ -491,14 +495,14 @@ class Pop {
     if (!q('suction_level') && A().fan_speed_list?.length) this.pick('흡입 세기', { cols: 4, list: () => (A().fan_speed_list || []).map((m) => [m, { ...PL.suck, silent: '조용', gentle: '약하게', balanced: '보통', medium: '보통', max: '최대', 'max+': '최대+', max_plus: '최대+', off: '끔' }[String(m).toLowerCase()] || m]), cur: () => this.val('fs', A().fan_speed), pick: (m) => this.ask('fs', m, () => this.call('vacuum', 'set_fan_speed', { fan_speed: m })) });
     this.sel('흡입 세기', q('suction_level'), PL.suck, { cols: 4, dis: () => md() === 'mopping', hint: () => (md() === 'mopping' ? '물걸레만 할 때는 안 씀' : '') }); this.sel('물걸레 물 양', q('mop_pad_humidity'), PL.water, { dis: () => md() === 'sweeping', hint: () => (md() === 'sweeping' ? '쓸기만 할 때는 안 씀' : '') });
     const night = () => { const n = I.alert?.night, h = k.hms().hour; return !!n && (n[0] > n[1] ? h >= n[0] || h < n[1] : h >= n[0] && h < n[1]); }, dock = () => this.call('vacuum', 'return_to_base');
-    const go = this.btn('', 'big'); this.twice(go, '밤입니다. 한 번 더 누르면 시작', night, () => { const L = rooms().filter(([i]) => sel.has(i)).map((r) => r[0]), w = where(); this.lk = Date.now(); this.upd(); Promise.resolve(L.length ? this.call('dreame_vacuum', 'vacuum_clean_segment', { segments: L }) : this.call('vacuum', 'start')).then((r) => { if (r === false) { this.lk = 0; return this.upd(); } if (!this.dead) this.undo(`${w} 청소를 시작했습니다`, '취소', dock); }); setTimeout(() => this.upd(), 6100); });
-    const r1 = el('div', 'p2'), a1 = this.btn('', 'mid y', () => this.call('vacuum', S() === 'paused' ? 'start' : 'pause')), a2 = this.btn('충전대로 보내기', 'mid', dock); r1.append(a1, a2); const r2 = el('div', 'p2'), fd = this.btn('소리로 찾기', 'ln'); this.twice(fd, '한 번 더 누르면 소리가 남', () => true, () => this.call('vacuum', 'locate')); r2.append(fd); this.F.append(go, r1); r2.className = 'p2 ft'; this.F.append(r2);
-    this.U.push(() => { const s = S(), b = busy(), d = !this.ok(), l = Date.now() - (this.lk || 0) < 6000; go.hidden = b; if (!go.wait()) this.txt(go, `${where()} 청소 시작`); go.disabled = d || l; r1.hidden = !b && s !== 'idle' && s !== 'error'; a1.hidden = !b; this.txt(a1, s === 'paused' ? '이어서 청소' : '잠시 멈춤'); a2.disabled = d || s === 'returning'; a1.disabled = fd.disabled = d; });
+    const go = this.btn('', 'big'); this.holdB(go, '밤에는 길게 눌러야 청소를 시작합니다', night, () => { const L = rooms().filter(([i]) => sel.has(i)).map((r) => r[0]), w = where(); this.lk = Date.now(); this.upd(); Promise.resolve(L.length ? this.call('dreame_vacuum', 'vacuum_clean_segment', { segments: L }) : this.call('vacuum', 'start')).then((r) => { if (r === false) { this.lk = 0; return this.upd(); } if (!this.dead) this.undo(`${w} 청소를 시작했습니다`, '취소', dock); }); setTimeout(() => this.upd(), 6100); });
+    const r1 = el('div', 'p2'), a1 = this.btn('', 'mid y', () => this.call('vacuum', S() === 'paused' ? 'start' : 'pause')), a2 = this.btn('충전대로 보내기', 'mid', dock); r1.append(a1, a2); const r2 = el('div', 'p2'), fd = this.btn('길게 눌러 소리로 찾기', 'ln'); this.holdB(fd, '청소기에서 소리가 나므로 길게 눌러야 합니다', () => true, () => this.call('vacuum', 'locate')); r2.append(fd); this.F.append(go, r1); r2.className = 'p2 ft'; this.F.append(r2);
+    this.U.push(() => { const s = S(), b = busy(), d = !this.ok(), l = Date.now() - (this.lk || 0) < 6000; go.hidden = b; this.txt(go, night() ? `길게 눌러 ${where()} 청소 시작` : `${where()} 청소 시작`); go.disabled = d || l; r1.hidden = !b && s !== 'idle' && s !== 'error'; a1.hidden = !b; this.txt(a1, s === 'paused' ? '이어서 청소' : '잠시 멈춤'); a2.disabled = d || s === 'returning'; a1.disabled = fd.disabled = d; });
   }
-  /* 도어락: 잠그기는 바로, 열기는 한 번 더 눌러야 함 */
+  /* 도어락: 잠그기는 바로, 열기는 누르고 있어야 함 */
   lock() {
     const S = () => this.s()?.state, code = () => !!this.a().code_format; this.stat = () => [this.k.look(this.v).t, this.since()];
-    const r = el('div', 'p2'), a = this.btn('잠그기', 'mid y', () => (code() ? this.k.moreHa(this.v.e) : this.call('lock', 'lock'))), b = this.btn('열기', 'mid'); this.twice(b, '한 번 더 누르면 열림', () => !code(), () => (code() ? this.k.moreHa(this.v.e) : this.call('lock', 'unlock')), 700); r.append(a, b); this.F.append(r);
+    const r = el('div', 'p2'), a = this.btn('잠그기', 'mid y', () => (code() ? this.k.moreHa(this.v.e) : this.call('lock', 'lock'))), b = this.btn('길게 눌러 열기', 'mid'); this.U.push(() => this.txt(b, code() ? '비밀번호로 열기' : '길게 눌러 열기')); this.holdB(b, '실수로 열리지 않도록, 길게 눌러야 열립니다', () => !code(), () => (code() ? this.k.moreHa(this.v.e) : this.call('lock', 'unlock'))); r.append(a, b); this.F.append(r);
     this.U.push(() => { const d = !this.ok(), s = S(); a.disabled = d || /^lock/.test(s); b.disabled = d || /^unlock/.test(s) || s === 'open'; });
   }
   /* 카메라: HA가 쓰는 실시간 영상 카드를 그대로 넣음. 없으면 사진을 10초마다 새로 받음 */
@@ -522,7 +526,7 @@ class Pop {
 class Home3dCard extends HTMLElement {
   setConfig(c) {
     if (!Array.isArray(c.rooms)) throw new Error('rooms 설정이 필요합니다');
-    WH = this.wh = clamp(+c.height || 2.3, 2, 4); this.c = { ...c, rooms: c.rooms.map((r) => ({ rects: [], ...r })), ...(c.info ? { info: { ...c.info, air: c.info.air || {} } } : {}) }; c = this.c; this.sel = null; this.layer = 'room'; this.lv = 1; this.pend = {}; this.seen = new Set(); this.sub = {}; this.tr0 = {}; this.gr = null; this.rp = this.ck = null; this.hist = {}; this.wl = {};
+    WH = this.wh = clamp(+c.height || 2.3, 2, 4); this.c = { ...c, rooms: c.rooms.map((r) => ({ rects: [], ...r })), ...(c.info ? { info: { ...c.info, air: c.info.air || {} } } : (c.devices || []).some((d) => /^camera\./.test(d?.e)) ? { info: { air: {} } } : {}) }; c = this.c; this.sel = null; this.layer = 'room'; this.lv = 1; this.pend = {}; this.seen = new Set(); this.sub = {}; this.tr0 = {}; this.gr = null; this.rp = this.ck = null; this.hist = {}; this.wl = {};
     this.devs = (c.devices || []).map((d) => ({ ...d, d: dom(d.e) }));
     { const seen = new Set(this.devs.map((v) => v.e)), add = (e, x, z, y, win) => { if (typeof e !== 'string' || !e.startsWith('binary_sensor.') || seen.has(e)) return; const at = (px, pz) => c.rooms.find((r) => r.rects.some((q) => px >= q[0] && px <= q[2] && pz >= q[1] && pz <= q[3])), T0 = [[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].map(([a, b]) => at(x + a, z + b)).filter(Boolean), r = T0.sort((a, b) => (win ? 0 : !!b.small - !!a.small))[0]; if (!r) return; seen.add(e); const k = win ? '창문' : '문', n = this.devs.filter((v) => v.r === r.id && v.op && v.n.startsWith(k)).length; this.devs.push({ e, r: r.id, n: n ? `${k} ${n + 1}` : k, p: [x, z, y], d: 'binary_sensor', op: 1, win }); };
       for (const q of c.windows || []) if (q[7]?.e) add(q[7].e, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2, (q[4] ?? 0.06) + 0.6, true); for (const f of c.furniture || []) if (f.o && f.e) add(f.e, (f.o[0] + f.o[2]) / 2, (f.o[1] + f.o[3]) / 2, 1.3, false); }
@@ -534,7 +538,7 @@ class Home3dCard extends HTMLElement {
   getCardSize() { return 12; }
   static getStubConfig() { return { rooms: [], devices: [] }; }
   set hass(h) {
-    const o = this.h; this.h = h;
+    const o = this.h; this.h = h; this.camX();
     if (!this.ready) return;
     let ch = !o, sc = !o;
     if (o && this.isConnected) for (const e of Object.keys(this.cvs || {})) if (o.states[e] !== h.states[e]) this.cvSee(e, o.states[e], h.states[e]);
@@ -595,7 +599,7 @@ class Home3dCard extends HTMLElement {
     this.idleInit(); this.minute(); if (this.c.info) { clearInterval(this.tm); this.tm = setInterval(() => this.pulse(), 20000); setTimeout(() => this.past(), 1200); }
   }
   teardown() {
-    for (const n of ['pointerup', 'pointercancel']) if (this['_' + n]) window.removeEventListener(n, this['_' + n], true); if (this.slp) this.wake(); clearInterval(this.idT); for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) window.removeEventListener(n, this.idEv, { capture: true }); this.gwM = null; this.bnE?.remove(); this.bnE = null;
+    for (const n of ['pointerup', 'pointercancel']) if (this['_' + n]) window.removeEventListener(n, this['_' + n], true); if (this.slp) this.wake(); clearInterval(this.idT); clearInterval(this.cmI); this.cmI = 0; clearTimeout(this.cmT); this.cmE = null; this.cmN = null; for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) window.removeEventListener(n, this.idEv, { capture: true }); this.gwM = null; this.bnE?.remove(); this.bnE = null;
     this.popEnd(true); this.built = this.ready = this.up = false; this.tok = null; this.rec = null; clearTimeout(this.scT); clearTimeout(this.snT); this.snT = 0; clearTimeout(this.pbT); clearTimeout(this.ldT); clearTimeout(this.mT); this.po = null; clearInterval(this.tm); clearInterval(this.cvI); this.cvI = 0; this.cvm = {}; clearInterval(this.rpT); this.rp = this.ck = null; this.ro?.disconnect(); cancelAnimationFrame(this.raf); this.raf = 0;
     this.drop(); this.W = 0;
   }
@@ -933,7 +937,7 @@ class Home3dCard extends HTMLElement {
       const r = this.room(this.sel), n = this.devs.filter((v) => this.inR(v, r.id) && v.d === 'light' && !v.sub && isOn(v.e, this.st(v.e))).length, tp = r.temp && this.st(r.temp)?.attributes.current_temperature;
       this.S.style.setProperty('--au', (() => { const L = this.devs.filter((v) => this.inR(v, r.id) && v.d === 'light' && isOn(v.e, this.st(v.e))); if (!L.length) return 'transparent'; const q = L.map((v) => (this.rich(v) ? lightRGB(this.st(v.e)) : [255, 214, 150])); return `rgb(${[0, 1, 2].map((i) => Math.round(q.reduce((a, b) => a + b[i], 0) / q.length))})`; })()); 
       this.hS.textContent = [tp && `${Math.round(tp * 10) / 10}°`, n ? `조명 ${n}개 켜짐` : '조명 꺼짐', r.presence && this.st(r.presence)?.state === 'on' && '사람 있음'].filter(Boolean).join(' · ');
-    } else if (V) this.info(V); else if (this.layer === 'room') this.overview(); else this.count();
+    } else if (V) this.info(V); else if (this.layer === 'room') { this.overview(); this.cams(); } else this.count(); if (this.sel || this.layer !== 'room' || this.rp || this.ck) this.cams();
     this.ctls.forEach((c) => c.upd());
     this.bgd(); if (this.tg) { this.tg.el.innerHTML = this.tg.st(); this.tg.w = this.tg.el.offsetWidth; } if (calm && this.up && !this.rp && !this.ck && !V && !this.sv && !this.tg && this.pM === Math.floor(Date.now() / 6e4)) return; if (this.R) this.paint(); this.dirty();
   }
@@ -975,12 +979,13 @@ class Home3dCard extends HTMLElement {
     const I = this.c.info, A = I.alert || {}, now = Date.now(), L = [], W = '#ffb35c'; if (this.rp) { this.alL = []; this.alr = null; this.glows(V); this.banner(); return; }
     for (const d of A.doors || []) { const s = this.st(d.e), O = (this.dO ||= {}); if (s?.state === 'off') delete O[d.e]; if (s?.state !== 'on') continue; const t0 = (O[d.e] = Math.min(O[d.e] ?? Infinity, Date.parse(s.last_changed) || now)), m = Math.floor((now - t0) / 6e4); if (m < (d.min || 5)) continue; L.push({ id: d.e + t0, e: d.e, r: d.r, d: 1, n: d.n, t: `${mins(m)}째 열림`, s: `${d.min || 5}분 넘게 열려 있음`, i: d.i || 'mdi:door-open', k: W, b: `${d.n}이 열려 있습니다` }); }
     for (const j of I.jobs || []) { const o = this.job(j), r = j.p && this.at(j.p[0], j.p[2])?.id; if (j.k === 'vac') { if (this.st(j.e)?.state === 'error') { const P = this.rbPos(); L.push({ id: j.e + this.st(j.e).last_changed, e: j.e, r: (P && this.at(P.x, P.z)?.id) || 'jubang', d: 1, n: j.n, t: '멈춤', s: '청소기를 확인해 주세요', i: j.i, k: '#ff6f91', b: `${j.n}가 멈췄습니다` }); } } else if (o.done) L.push({ id: j.e + o.end, e: j.e, r, n: j.n, t: `끝남 · ${o.sub.split(' · ')[0]}`, i: j.i, k: 'var(--ac)' }); }
+    for (const m of this.camM?.values() || []) { if (m.mode === 'off') continue; const a = this.camE(m), v = m.v; if (!a) continue; const rm = this.room(v.r)?.name || ''; L.push({ id: v.e + Math.floor(a.t / 1000), e: v.e, r: v.r, n: v.n, t: this.camT(a), s: '', i: a.bell ? 'mdi:bell-ring' : 'mdi:cctv', k: a.bell ? '#ff6f91' : W, cam: v, ...(a.bell ? { b: `${rm} 초인종이 울렸습니다` } : {}) }); }
     this.alL = L; this.alr = new Map(); for (const a of L) if (a.r && !this.alr.has(a.r)) this.alr.set(a.r, a); this.glows(V); this.banner();
   }
   banner() {
     const a = !this.sel && !this.slp && this.layer !== 'info' && (this.alL || []).find((x) => x.b && !(this.alX ||= new Set()).has(x.id)); if (this.S.classList.contains('hb') !== !!a) { this.S.classList.toggle('hb', !!a); this.sv = true; this.bnF = true; } if (!a) { this.bnE?.remove(); this.bnE = null; this.bnFit(); return; }
     if (!this.bnE) { this.bnE = el('div', 'bn'); this.bnE.setAttribute('role', 'status'); this.S.append(this.bnE); }
-    const k = a.id + a.t; if (this.bnE.k0 === k) return; this.bnE.k0 = k; this.bnE.innerHTML = `${icon('mdi:alert')}<div><b>${esc(a.b)}</b><small>${esc(a.t)}</small></div>`; const go = el('button', 'go', '보러 가기'), x = el('button', 'xx', icon('mdi:close')); x.setAttribute('aria-label', '알림 닫기'); go.onclick = () => { this.alX.add(a.id); this.pick(a.r); }; x.onclick = () => { this.alX.add(a.id); this.banner(); }; this.bnE.append(go, x); this.bnFit();
+    const k = a.id + a.t; if (this.bnE.k0 === k) return; this.bnE.k0 = k; this.bnE.innerHTML = `${icon('mdi:alert')}<div><b>${esc(a.b)}</b><small>${esc(a.t)}</small></div>`; const go = el('button', 'go', '보러 가기'), x = el('button', 'xx', icon('mdi:close')); x.setAttribute('aria-label', '알림 닫기'); go.onclick = () => { this.alX.add(a.id); if (a.cam) { this.banner(); return this.more(a.e, a.cam); } this.pick(a.r); }; x.onclick = () => { this.alX.add(a.id); this.banner(); }; this.bnE.append(go, x); this.bnFit();
   }
   /* 배너가 가리는 만큼 집을 위로 */
   bnFit() { if (!this.bnF || !this.W) return; this.bnF = false; this.fitUi(); if (!this.moved) this.frame(); }
@@ -1044,6 +1049,39 @@ class Home3dCard extends HTMLElement {
     if (T0.length) { const lo = Math.min(...T0), hi = Math.max(...T0), hu = H0.length ? Math.round(H0.reduce((a, b) => a + b, 0) / H0.length) : null, g = G0.length ? Math.max(...G0) : null, wx = this.c.weather && this.st(this.c.weather)?.attributes.temperature; h += `<div class="gc"><h3>${icon('mdi:home-thermometer-outline')}집 안</h3><div class="sg">` + tl('t', '온도', lo === hi ? lo + '°' : `${lo}~${hi}°`, wx != null ? `바깥 ${Math.round(wx)}°` : '방별') + (hu != null ? tl('h', '습도', hu + '%', wet(hu), wet(hu) === '적정' ? '' : 'w') : '') + (g != null ? tl('a', '공기', GR[g], co.length ? `CO₂ ${Math.round(Math.max(...co))}` : `먼지 ${Math.round(Math.max(...pm))}`, ['', '', 'w', 'x'][g]) : '') + '</div></div>'; }
     const M = this.mart(); if (M) { h += `<div class="gc ls"><button class="lr" data-go="info|mart"${M.g < 2 ? ` style="--k:${M.g ? W : X}"` : ''}>${icon('mdi:cart-outline')}<div><b>마트 휴무</b><small>${esc(M.who)}</small></div><u>${esc(M.d)}</u>${icon('mdi:chevron-right').replace('<ha-icon', '<ha-icon class="cv"')}</button></div>`; }
     if (!n) h += '<h3>켜진 기기 0개</h3>'; const E = (this.smE ||= el('div')); if (E.k0 !== h) E.innerHTML = E.k0 = h; if (E.parentNode !== this.bd || E.previousSibling) this.bd.prepend(E);
+  }
+  /* 카메라마다 같은 기기에 딸린 움직임·초인종 센서와 배터리 여부를 찾아 둠 */
+  camX() {
+    const E = this.h?.entities, V = this.devs.filter((v) => v.d === 'camera'); if (!V.length || (this.cE === E && this.cC === this.c)) return; this.cE = E; this.cC = this.c; this.camM = new Map(); this.camS ||= {};
+    for (const v of V) {
+      const id = E?.[v.e]?.device_id, S = id ? Object.keys(E).filter((e) => E[e].device_id === id) : [], dc = (e) => this.h.states[e]?.attributes.device_class, re = /motion|person|people|human|vehicle|animal|pet|doorbell|visitor|ding|움직|사람|초인종/i;
+      const ev = v.ev ? [].concat(v.ev) : S.filter((e) => (e.startsWith('binary_sensor.') && (/^(motion|occupancy|sound)$/.test(dc(e)) || (!dc(e) && re.test(e)))) || (e.startsWith('event.') && (/^(doorbell|motion)$/.test(dc(e)) || re.test(e))));
+      const bat = S.some((e) => e.startsWith('sensor.') && dc(e) === 'battery'); this.camM.set(v.e, { v, ev, bat, mode: /^(home|event|off)$/.test(v.show) ? v.show : bat ? 'event' : 'home' }); for (const e of ev) this.ids.add(e);
+    }
+  }
+  /* 지금 또는 3분 안에 있었던 일. { t, now, k } */
+  camE(m) {
+    let r = null; const now = Date.now(); for (const e of m.ev) {
+      const s = this.st(e); if (isDead(s) || s.state === 'unknown') continue; const bell = s.attributes.device_class === 'doorbell' || /doorbell|visitor|ding|초인종/i.test(e), k = bell ? '초인종' : /person|people|human|사람/i.test(e) ? '사람' : s.attributes.device_class === 'sound' ? '소리' : '움직임'; let t = 0, on = false;
+      if (e.startsWith('event.')) { t = Date.parse(s.state) || 0; if (!bell && /doorbell|ring|press/i.test(s.attributes.event_type || '')) { /* 한 항목으로 두 가지를 알리는 통합 */ } } else if (s.state === 'on') { on = true; t = Date.parse(s.last_changed) || now; this.camS[e] = now; } else t = this.camS[e] || 0;
+      if (!on && !(now - t < 18e4)) continue; const p = (bell ? 4 : 0) + (on ? 2 : 0) + (k === '사람' ? 1 : 0); if (!r || p > r.p || (p === r.p && t > r.t)) r = { t, now: on, k, p, bell };
+    } return r;
+  }
+  camT(a) { return a.now ? (a.bell ? '초인종 울림' : `${a.k} 있음`) : `${a.bell ? '초인종' : a.k} · ${((m) => (m < 1 ? '방금' : m + '분 전'))(Math.floor((Date.now() - a.t) / 6e4))}`; }
+  /* 홈 탭의 카메라 칸 */
+  cams() {
+    const on = !this.sel && this.layer === 'room' && !this.rp && !this.ck, L = !on || !this.camM ? [] : [...this.camM.values()].map((m) => ({ m, a: this.camE(m) })).filter(({ m, a }) => m.mode === 'home' || (m.mode === 'event' && a)); clearTimeout(this.cmT); if (on && [...(this.camM?.values() || [])].some((m) => this.camE(m))) this.cmT = setTimeout(() => this.isConnected && this.sync(true), this.alr ? 30000 : 1500);
+    if (!L.length) { this.cmE?.remove(); clearInterval(this.cmI); this.cmI = 0; return; } const E = (this.cmE ||= el('div', 'gc cmc', `<h3>${icon('mdi:cctv')}<span>카메라</span></h3><div class="cmg"></div>`)), G = E.lastChild; this.cmN ||= new Map();
+    for (const { m, a } of L.sort((x, y) => (y.a?.p || 0) - (x.a?.p || 0))) {
+      const v = m.v; let n = this.cmN.get(v.e); if (!n || n.v !== v) { n = el('button', 'cmt', '<i></i><span><b></b><small></small></span>'); n.v = v; n.onclick = () => this.more(v.e, v); this.cmN.set(v.e, n); } const dead = isDead(this.st(v.e)), s = dead ? '연결 끊김' : a ? this.camT(a) : '', nm = `${this.room(v.r)?.name || ''} ${v.n}`.trim();
+      if (n.k !== nm + s) { n.k = nm + s; n.querySelector('b').textContent = nm; n.querySelector('small').textContent = s; n.setAttribute('aria-label', `${nm} ${s || '카메라'}, 눌러서 실시간 보기`); } n.classList.toggle('ev', !!a && !dead); n.classList.toggle('dead', dead); n.live = m.mode === 'home' && !m.bat; const et = a ? Math.floor(a.t / 1000) : 0; if (!dead && (!n.at || (!n.live && a && n.et !== et))) { n.et = et; this.camP(n); }
+    }
+    const W = L.map(({ m }) => this.cmN.get(m.v.e)); if (W.length !== G.children.length || W.some((n, i) => G.children[i] !== n)) G.replaceChildren(...W); G.classList.toggle('one', W.length === 1);
+    if (E.parentNode !== this.bd) this.smE?.parentNode === this.bd ? this.smE.after(E) : this.bd.prepend(E); this.cmI ||= setInterval(() => { if (!this.isConnected || document.hidden || this.pop || this.slp || E.parentNode !== this.bd) return; for (const n of E.lastChild.children) if (n.live && !n.classList.contains('dead')) this.camP(n); }, 10000);
+  }
+  /* 사진 한 장. 앞의 사진은 새 사진이 다 온 뒤에 바꿈 */
+  camP(n) {
+    const u = this.st(n.v.e)?.attributes.entity_picture; if (!u || n.ld) return; n.at = Date.now(); n.ld = true; const p = new Image(), end = () => { n.ld = false; }; setTimeout(end, 15000); p.alt = ''; p.onload = () => { end(); n.firstChild.replaceChildren(p); }; p.onerror = () => { end(); if (!n.firstChild.firstChild) n.firstChild.textContent = '눌러서 보기'; }; p.src = u + (u.includes('?') ? '&' : '?') + 't=' + n.at;
   }
   /* 가장 가까운 휴무일과 그날 쉬는 마트 */
   mart() {
@@ -2765,7 +2803,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
       const pr0 = this.pr, rt = () => { this.pbT = setTimeout(() => this.probe(), 5000); }; let a = await run(false); if (a == null) return rt(); let a0 = a;
       if (a > 30 && !this.slow() && this.kind() !== 'pc') { this.slw = true; try { localStorage.setItem('hd3d_slow', '1'); } catch (e) {} this.S.classList.add('slow'); await this.thin(); if (!this.up) return; this.reSize(); a = await run(false); }
       const b = a != null && (await run(true)); if (a == null || b == null) return rt(); let q = 1, c = null;
-      let m = 1; if (a > 17) { this.scl(0.5); c = await run(false); this.scl(1); this.dirty(); if (c == null) return rt(); /* 재는 중에 만지면 다음에 다시. 픽셀에 드는 시간(k)과 고정 시간을 나눠 60fps에 맞는 배율을 구함 */ const k = Math.max(0.1, (a - c) / 0.75); m = this.slw ? clamp(Math.sqrt(Math.max(0, 13 - (a - k)) / k), 0.64, 0.9) : c > a * 0.92 ? 1 : clamp(Math.sqrt(Math.max(0, 13 - (a - k)) / k), 0.45, 0.95); }
+      let m = 1; if (a > 17) { this.scl(0.5); this.draw(1, false); c = await run(false); this.scl(1); this.draw(1, false); this.dirty(); if (c == null) return rt(); /* 재는 중에 만지면 다음에 다시. 픽셀에 드는 시간(k)과 고정 시간을 나눠 60fps에 맞는 배율을 구함 */ const k = Math.max(0.1, (a - c) / 0.75); m = this.slw ? clamp(Math.sqrt(Math.max(0, 13 - (a - k)) / k), 0.64, 0.9) : c > a * 0.92 ? 1 : clamp(Math.sqrt(Math.max(0, 13 - (a - k)) / k), 0.45, 0.95); }
       this.qm1 = m; this.ql = b; this.qty({ q, m, l: b }); this.qd = true; this.dirty(); const val = { ver: VER, at: new Date().toISOString(), w: this.W, h: this.H, dpr: devicePixelRatio, pr: pr0, load: this.upT, full0: a0, slow: !!this.slw, full: a, lite: b, q, m, full2: c, ios: (/(?:iPadOS|iOS) ([\d.]+)/.exec(navigator.userAgent) || [])[1], scr: [screen.width, screen.height] }; if (false) this.h.callService('logbook', 'log', { name: '홈 3D 속도', message: `${this.kind()} iOS ${val.ios || '?'} ${val.scr.join('x')} v${VER}: 한 장 ${a0 !== a ? a0 + '→' : ''}${a}ms, 팬만 ${b}ms, 절반 해상도 ${c ?? '-'}ms, 움직일 때 해상도 ${Math.round(m * 100)}%${this.slw ? ', 가볍게' : ''}, 여는 데 ${(this.upT / 1000).toFixed(1)}초`, domain: 'frontend' }, undefined, false)?.catch?.(() => {}); await this.h.callWS({ type: 'frontend/set_user_data', key: 'hd3d_perf_' + this.kind(), value: val });
     } catch (e) { console.warn('home3d probe', e); }
   }
