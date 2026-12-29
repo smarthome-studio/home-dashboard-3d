@@ -21,5 +21,5 @@ with sync_playwright() as pw:
     r=run(p,None,{'sensor.tv_e':0.8}); ok('에너지 대시보드가 없으면 전력을 재는 기기를 모음',all(x in r for x in ['재는 기기 4개','TV 오늘 0.80 kWh 120 W','꺼진 플러그 정보 없음']) and 'sensor.house' not in r and 'sensor.pv' not in r,r)
     r=run(p,None,{'sensor.tv_e':0.8},{'now':'sensor.house','devs':[{'e':'sensor.tv_p','n':'거실 TV'}]}); ok('직접 고른 것이 먼저','1.50 kW' in r and '거실 TV' in r and '컴퓨터' not in r,r)
     r=run(p,{'energy_sources':[{'type':'home','stat_energy_to':'x:home','stat_rate':'sensor.house'}],'device_consumption':[]},{},None,{'sensor.house':'unavailable'}); ok('계량기가 끊기면 0이나 다른 값으로 보이지 않음','–' in r and '0 W' not in r.split('지금')[0],r)
-    p.evaluate(CARD.replace("A('sensor.house'","if(0)A('sensor.house'"),[None,{},None,None]) if False else None; b.close()
+    C0=CARD; CARD=C0.replace("info:{tab:['elec'],","info:{"); r=run(p,{'energy_sources':[G],'device_consumption':DV},{'x:in':5}); ok('고르지 않으면 안 나오고 HA에 묻지도 않음',r=='' and not p.evaluate("Q.some(q=>q.type.startsWith('energy'))"),r); b.close()
 print('실패',bad); sys.exit(bool(bad))
