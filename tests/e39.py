@@ -29,5 +29,19 @@ with sync_playwright() as pw:
     p.evaluate("()=>{card.v.setLv(1)}"); p.wait_for_timeout(350); q=p.evaluate("()=>{const r=card.v.hd.querySelector('h2').getBoundingClientRect();return [r.x+20,r.y+12]}"); p.touchscreen.tap(*q); p.wait_for_timeout(400); ok('제목을 누르면 펼쳐짐',p.evaluate("card.v.lv")==2); p.touchscreen.tap(*p.evaluate("()=>{const r=card.v.hd.querySelector('.fd').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")); p.wait_for_timeout(400); ok('접기 단추를 누르면 줄어듦',p.evaluate("card.v.lv")==1)
     q=at('.hd h2'); p.mouse.move(q[0],q[1]); p.mouse.down(); p.mouse.move(q[0],q[1]-250); p.wait_for_timeout(30); p.mouse.up(); p.wait_for_timeout(420); ok('마우스로 한 번에 멀리 끌어도 커짐',p.evaluate('card.v.lv')==2,p.evaluate('card.v.lv'))
     q=at('.hd h2',2); p.mouse.move(q[0],q[1]); p.mouse.down(); p.mouse.move(q[0],q[1]+520); p.wait_for_timeout(30); p.mouse.up(); p.wait_for_timeout(420); ok('마우스로 끝까지 내리면 접힘',p.evaluate('card.v.lv')==0,p.evaluate('card.v.lv'))
+    # 끄는 중에 폰을 돌림: 세 높이가 달라지거나(더 짧은 화면) 없어짐(넓은 화면). 끌기가 거기서 끝나고 3D가 다시 그려져야 함
+    for nm,wh in (('낮은 화면으로',(393,600)),('눕혀서 넓은 화면으로',(1000,430))):
+        for how in ('touchEnd','touchCancel'):
+            q=at('.hd h2'); e0=len(ERR); cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':q[0],'y':q[1]}]})
+            for i in range(1,6): cd.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':q[0],'y':q[1]+i*12}]})
+            p.wait_for_function("()=>card.v.sdg"); p.set_viewport_size({'width':wh[0],'height':wh[1]}); p.wait_for_function("([w,h])=>innerWidth===w&&innerHeight===h&&card.v.W===card.v.S.clientWidth",arg=list(wh))
+            cd.send('Input.dispatchTouchEvent',{'type':how,'touchPoints':[]})
+            try: p.wait_for_function("()=>!card.v.sdg&&!card.v.S.classList.contains('sdg')&&!card.v.bd.parentNode.style.height&&!card.v.bd.parentNode.style.translate",timeout=15000); r=True
+            except Exception: r=p.evaluate("()=>[card.v.sdg,card.v.S.className,card.v.bd.parentNode.style.cssText]")
+            p.evaluate("()=>{const R=card.v.R;R.R1??=R.render;window.N3=0;R.render=(...a)=>{N3++;return R.R1(...a)};card.v.dirty()}")
+            try: p.wait_for_function("()=>N3>0",timeout=15000); d=True
+            except Exception: d=False
+            p.evaluate("()=>{card.v.R.render=card.v.R.R1}"); ok(f'끄는 중에 {nm} 돌려도 끌기가 끝나고 3D가 그려짐 ({how})',r is True and d and not [e for e in ERR[e0:] if 'PAGE' in e],(r,d,ERR[e0:][:2]))
+            p.set_viewport_size({'width':393,'height':852}); p.wait_for_function("()=>card.v.S.classList.contains('nar')&&card.v.shs&&!card.v.sdg",timeout=15000)
     ok('끄는 동안 기기가 켜지거나 꺼지지 않음',p.evaluate("()=>calls.filter(c=>!/forecast|system_log/.test(JSON.stringify(c))).length")==0,p.evaluate("()=>JSON.stringify(calls)")); ok('화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3]); b.close()
 print('실패',bad); sys.exit(bool(bad))
