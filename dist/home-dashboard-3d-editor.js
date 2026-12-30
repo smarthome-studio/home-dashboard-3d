@@ -224,7 +224,7 @@ dialog:focus{outline:0}.vs{position:absolute;left:12px;bottom:12px;display:flex;
 .ifc{border:1px solid var(--ln);border-radius:8px;padding:0 8px 0 12px}.ifc>.ih{display:flex;align-items:center;gap:2px;min-height:48px}.ifc>.ih>.ck{flex:1 1 0;min-width:0}.ifc>.ih button{width:40px;min-height:40px;padding:0;flex:none;border-color:transparent;background:none}.ifc button:disabled{opacity:.3}.ifc .rw>.n{width:40px;padding:0}.ifc>.in{display:grid;gap:10px;padding:4px 4px 12px 0}.ls{display:flex;flex-direction:column}.ls button{justify-content:flex-start;border:0;border-bottom:1px solid var(--ln);border-radius:0;min-height:48px;padding:4px 6px;text-align:left}.ls button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;display:block}.ls small{display:block;color:var(--t2);font-size:12px;overflow:hidden;text-overflow:ellipsis}.ls .ck1{margin-left:auto;color:var(--pc);flex:none}
 hr{width:100%;border:0;border-top:1px solid var(--ln);margin:0}
 .v3{position:absolute;inset:0;background:var(--b2);z-index:3;overflow:hidden}.v3>*{display:block}.v3.sp{position:relative;inset:auto;border-top:1px solid var(--ln);grid-column:1;grid-row:4}dialog[open].sp{grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr)}.sp>.sd{grid-row:3/5;grid-column:2}.v3 .no button{pointer-events:auto;min-height:30px;padding:0 10px;margin-left:10px}.v3 .no{display:flex;align-items:center}.v3.bz::after{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:var(--pc);z-index:9;animation:bz 1s infinite alternate}@keyframes bz{from{opacity:.2}to{opacity:1}}@media(max-width:1000px),(max-height:620px){.q3{display:none}}.v3 .no{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;padding:7px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--ln);white-space:nowrap;pointer-events:none}
-@media(max-width:760px){dialog[open]{grid-template:auto auto minmax(0,1fr) minmax(0,42%)/minmax(0,1fr)}.sd{border-left:0;border-top:1px solid var(--ln)}.tp h2{font-size:15px}.tb button{flex:1;padding:0 8px;flex-direction:column;gap:0;min-height:52px;font-size:12px}.tp .lb{display:none}}
+@media(max-width:760px){dialog[open]{grid-template:auto auto minmax(0,1fr) minmax(0,42%)/minmax(0,1fr)}.sd{border-left:0;border-top:1px solid var(--ln)}.tp h2{font-size:15px}.tb button{flex:1;padding:0 8px;flex-direction:column;gap:0;min-height:52px;font-size:12px;position:relative}/* 개수가 생겨도 줄 높이가 그대로여야 그리던 도면이 밀리지 않음 */.tb i{position:absolute;top:4px;left:calc(50% + 14px)}.tp .lb{display:none}}
 `;
 
 class Home3dEditor extends HTMLElement {
@@ -433,7 +433,7 @@ class Home3dEditor extends HTMLElement {
     const add = this.tool.to, d = this.d; if (add == null) { const A = (q[2] - q[0]) * (q[3] - q[1]), R = d.rooms.find((r) => r.rects.some((k) => Math.max(0, Math.min(k[2], q[2]) - Math.max(k[0], q[0])) * Math.max(0, Math.min(k[3], q[3]) - Math.max(k[1], q[1])) > A * 0.6)); if (R) { this.say = `이미 ${R.name} 자리입니다. 방 바깥의 빈 곳에 그리세요. 좁으면 화면의 − 단추로 줄이세요`; return this.all(); } } this.mark(); this.say = '';
     if (add != null) { d.rooms[add].rects.push(q); this.sel = { t: 'room', i: add, n: d.rooms[add].rects.length - 1 }; } else { let n = d.rooms.length + 1; while (d.rooms.some((r) => r.id === 'room' + n)) n++; const p = ROOMS.find((r) => !d.rooms.some((k) => k.name.startsWith(r[0]))) || ROOMS[4]; d.rooms.push(this.kind({ id: 'room' + n, name: '', rects: [q] }, p)); this.sel = { t: 'room', i: d.rooms.length - 1, n: 0 }; }
     /* 이어서 옆방을 그릴 수 있게 도구를 켜 둠. 끄면 새 방의 손잡이가 잡혀 방금 그린 방이 찌그러짐 */
-    if (add != null) this.tool = null; else this.say = '이어서 옆방을 끌어 그리세요. 다 그렸으면 그만 그리기를 누르세요'; if (d.plan.auto) this.sync(); this.all();
+    if (!this.img) this.pO = false; if (add != null) this.tool = null; else this.say = '이어서 옆방을 끌어 그리세요'; if (d.plan.auto) this.sync(); this.all();
   }
   kind(r, [n, ic, fl, sm]) { const same = this.d.rooms.filter((k) => k !== r && k.name.startsWith(n)).length; r.name = same ? `${n} ${same + 1}` : n; r.icon = ic; fl ? (r.floor = fl) : delete r.floor; sm ? (r.small = true) : delete r.small; return r; }
   addW(q) { if (q[2] - q[0] < 0.1) q[2] = r3(q[0] + 0.1); if (q[3] - q[1] < 0.1) q[3] = r3(q[1] + 0.1); this.edit((d) => d.plan.base.push(q), true); this.sel = { t: 'wall', i: this.d.plan.base.length - 1, n: 0 }; this.tool = null; this.all(); }
@@ -658,7 +658,7 @@ class Home3dEditor extends HTMLElement {
   }
   area(e) { const h = this.hs, r = h?.entities?.[e], A = r?.area_id || h?.devices?.[r?.device_id]?.area_id; return h?.areas?.[A]?.name || ''; }
   t_dev(a, d, t) {
-    a(h$('h3', '', '기기')); if (!d.rooms.length) { a(h$('p', '', '먼저 방을 그려 주세요.')); return; } if (!t) a(h$('p', '', '목록에서 고른 뒤 도면에서 놓을 자리를 누르세요. 놓은 기기는 끌어서 옮깁니다.')); if (t) { a(h$('p', '', `${this.nm(t.e)}을(를) 놓을 자리를 도면에서 누르세요.`), this.stop(), h$('hr')); }
+    a(h$('h3', '', '기기')); if (!d.rooms.length) { a(h$('p', '', '먼저 방을 그려 주세요.')); return; } if (!t) a(h$('p', '', '목록에서 고른 뒤 도면에서 놓을 자리를 누르세요. 놓은 기기는 끌어서 옮깁니다.'), ...this.devB()); if (t) { a(h$('p', '', `${this.nm(t.e)}을(를) 놓을 자리를 도면에서 누르세요.`), this.stop(), h$('hr')); }
     const i = h$('input'); i.type = 'search'; i.placeholder = '이름이나 방으로 찾기'; i.value = this.q; i.setAttribute('aria-label', '기기 찾기'); const w = h$('div', 'wr'), L = h$('div', 'ls'), put = new Set(d.devices.map((v) => v.e)), R = this.hs?.entities || {}, all = Object.keys(this.hs?.states || {}).filter((e) => KINDS[dom(e)] && !R[e]?.hidden && !R[e]?.entity_category);
     const ks = [['', '전체'], ...Object.keys(KINDS).filter((k) => all.some((e) => dom(e) === k)).map((k) => [k, KINDS[k][0]])]; for (const [k, n] of ks) w.append(this.btn(n, this.kd === k ? 'on' : '', () => { this.kd = k; this.side(); }));
     const fill = () => { const q = this.q.toLowerCase().split(/\s+/).filter(Boolean), M = all.filter((e) => (!this.kd || dom(e) === this.kd) && q.every((x) => `${this.nm(e)} ${this.area(e)} ${e}`.toLowerCase().includes(x))).sort((x, y) => put.has(x) - put.has(y) || (dom(x) === 'switch') - (dom(y) === 'switch') || (this.area(x) || '힣').localeCompare(this.area(y) || '힣') || KO.indexOf(dom(x)) - KO.indexOf(dom(y)) || this.nm(x).localeCompare(this.nm(y))); L.replaceChildren(...M.slice(0, 200).map((e) => { const b = this.btn('', t?.e === e ? 'on' : '', () => { const j = d.devices.findIndex((v) => v.e === e); j >= 0 ? this.pick({ t: 'dev', i: j, n: 0 }) : this.setTool({ k: 'dev', e }); }, KINDS[dom(e)][1]), s = h$('span', '', this.nm(e)); s.append(h$('small', '', this.area(e) || e)); b.append(s); b.setAttribute('aria-label', this.nm(e)); if (put.has(e)) b.append(h$('span', 'ck1', '놓음')); return b; })); if (!M.length) L.append(h$('p', '', '찾는 기기가 없습니다')); if (M.length > 200) L.append(h$('p', '', `${M.length - 200}개가 더 있습니다. 이름으로 찾아 주세요.`)); };
@@ -1039,6 +1039,23 @@ Object.assign(Home3dEditor.prototype, {
       this.sync(); const c = this.out(); if (!c.weather) { const w = Object.keys(this.hs.states).find((e) => e.startsWith('weather.')); if (w) c.weather = w; } return c;
     } finally { for (const [k, v] of keep) this[k] = v; }
   },
+  /* 직접 그린 방에 기기 한꺼번에 넣기. 이름이 같은 구역, 없으면 종류가 하나뿐인 구역의 기기 */
+  devFor() {
+    const d = this.d, nz = (s) => String(s).toLowerCase().replace(/[\s_.-]/g, ''), has = new Set(d.devices.map((v) => v.e)), L = this.arList().filter((x) => x.dev.length), out = [], use = new Set();
+    for (const r of d.rooms) { const x = L.find((q) => !use.has(q) && nz(q.name) === nz(r.name)); if (x) { use.add(x); out.push([r, x]); } }
+    for (const r of d.rooms) { const k = kindOf(r.name); if (k === 'bed' || k === 'out' || out.some((q) => q[0] === r) || d.rooms.filter((q) => kindOf(q.name) === k).length > 1) continue; const M = L.filter((q) => q.k === k); if (M.length === 1 && !use.has(M[0])) { use.add(M[0]); out.push([r, M[0]]); } }
+    return out.map(([r, x]) => [r, x.dev.filter((e) => !has.has(e))]).filter(([r, D]) => D.length && r.rects.length);
+  },
+  devFill() {
+    const P = this.devFor(), n = P.reduce((s, [, D]) => s + D.length, 0); if (!n) return;
+    this.edit((d) => { for (const [r, D] of P) {
+      const q = r.rects.reduce((a, b) => ((b[2] - b[0]) * (b[3] - b[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? b : a)), Q = D.filter((e) => dom(e) === 'light'), nx = Math.ceil(Math.sqrt(Q.length)), nz = Math.ceil(Q.length / nx), used = {}, near = (b) => (b[0] + b[2]) / 2 > q[0] - 0.4 && (b[0] + b[2]) / 2 < q[2] + 0.4 && (b[1] + b[3]) / 2 > q[1] - 0.4 && (b[1] + b[3]) / 2 < q[3] + 0.4, w = d.windows.filter(near).sort((a, b) => Math.max(b[2] - b[0], b[3] - b[1]) - Math.max(a[2] - a[0], a[3] - a[1]))[0], X = (x) => clamp(x, q[0] + 0.15, q[2] - 0.15), Z = (z) => clamp(z, q[1] + 0.15, q[3] - 0.15); let i = 0;
+      for (const e of D) { const D1 = dom(e), k = (used[D1] = (used[D1] || 0) + 1) - 1, f = d.furniture.find((b) => b.e === e), j = Q.indexOf(e);
+        const p = f ? [f.x, f.z] : D1 === 'light' ? [q[0] + (((j % nx) + 0.5) / nx) * (q[2] - q[0]), q[1] + ((Math.floor(j / nx) + 0.5) / nz) * (q[3] - q[1])] : D1 === 'cover' && w ? [X((w[0] + w[2]) / 2 + k * 0.6), Z((w[1] + w[3]) / 2), 2] : D1 === 'climate' ? [X(q[0] + 0.4 + k * 0.5), Z(q[1] + 0.25), 1.3] : D1 === 'camera' ? [X(q[2] - 0.3), Z(q[1] + 0.3 + k * 0.4), 2.1] : [X(q[0] + 0.5 + (i % 4) * 0.6), Z(q[3] - 0.5 - Math.floor(i++ / 4) * 0.5)];
+        const v = this.mkDev(e, r, r3(p[0]), r3(p[1])); if (p[2] != null) v.p[2] = p[2]; if (D1 === 'camera' && /^(master|bed|bath|closet)$/.test(kindOf(r.name))) v.show = 'off'; d.devices.push(v); } } });
+    this.say = `기기 ${n}개를 넣었습니다. 끌어서 실제 자리로 옮기세요`; this.all();
+  },
+  devB() { const P = this.devFor(), n = P.reduce((s, [, D]) => s + D.length, 0); return n ? [this.btn(`방 이름에 맞는 기기 ${n}개 한꺼번에 넣기`, 'p', () => this.devFill(), 'mdi:auto-fix'), h$('p', '', `HA에 등록한 구역을 보고 넣습니다: ${P.map(([r, D]) => `${r.name} ${D.length}개`).join(', ')}`)] : []; },
   /* 가구 놓기: 벽에 붙여 보고 겹치거나 문을 막으면 놓지 않음. WZ는 창문 앞, old는 이미 있는 가구 */
   arPut(WZ, old = []) {
     const d = this.d;

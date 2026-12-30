@@ -85,6 +85,23 @@ Object.assign(Home3dEditor.prototype, {
       this.sync(); const c = this.out(); if (!c.weather) { const w = Object.keys(this.hs.states).find((e) => e.startsWith('weather.')); if (w) c.weather = w; } return c;
     } finally { for (const [k, v] of keep) this[k] = v; }
   },
+  /* 직접 그린 방에 기기 한꺼번에 넣기. 이름이 같은 구역, 없으면 종류가 하나뿐인 구역의 기기 */
+  devFor() {
+    const d = this.d, nz = (s) => String(s).toLowerCase().replace(/[\s_.-]/g, ''), has = new Set(d.devices.map((v) => v.e)), L = this.arList().filter((x) => x.dev.length), out = [], use = new Set();
+    for (const r of d.rooms) { const x = L.find((q) => !use.has(q) && nz(q.name) === nz(r.name)); if (x) { use.add(x); out.push([r, x]); } }
+    for (const r of d.rooms) { const k = kindOf(r.name); if (k === 'bed' || k === 'out' || out.some((q) => q[0] === r) || d.rooms.filter((q) => kindOf(q.name) === k).length > 1) continue; const M = L.filter((q) => q.k === k); if (M.length === 1 && !use.has(M[0])) { use.add(M[0]); out.push([r, M[0]]); } }
+    return out.map(([r, x]) => [r, x.dev.filter((e) => !has.has(e))]).filter(([r, D]) => D.length && r.rects.length);
+  },
+  devFill() {
+    const P = this.devFor(), n = P.reduce((s, [, D]) => s + D.length, 0); if (!n) return;
+    this.edit((d) => { for (const [r, D] of P) {
+      const q = r.rects.reduce((a, b) => ((b[2] - b[0]) * (b[3] - b[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? b : a)), Q = D.filter((e) => dom(e) === 'light'), nx = Math.ceil(Math.sqrt(Q.length)), nz = Math.ceil(Q.length / nx), used = {}, near = (b) => (b[0] + b[2]) / 2 > q[0] - 0.4 && (b[0] + b[2]) / 2 < q[2] + 0.4 && (b[1] + b[3]) / 2 > q[1] - 0.4 && (b[1] + b[3]) / 2 < q[3] + 0.4, w = d.windows.filter(near).sort((a, b) => Math.max(b[2] - b[0], b[3] - b[1]) - Math.max(a[2] - a[0], a[3] - a[1]))[0], X = (x) => clamp(x, q[0] + 0.15, q[2] - 0.15), Z = (z) => clamp(z, q[1] + 0.15, q[3] - 0.15); let i = 0;
+      for (const e of D) { const D1 = dom(e), k = (used[D1] = (used[D1] || 0) + 1) - 1, f = d.furniture.find((b) => b.e === e), j = Q.indexOf(e);
+        const p = f ? [f.x, f.z] : D1 === 'light' ? [q[0] + (((j % nx) + 0.5) / nx) * (q[2] - q[0]), q[1] + ((Math.floor(j / nx) + 0.5) / nz) * (q[3] - q[1])] : D1 === 'cover' && w ? [X((w[0] + w[2]) / 2 + k * 0.6), Z((w[1] + w[3]) / 2), 2] : D1 === 'climate' ? [X(q[0] + 0.4 + k * 0.5), Z(q[1] + 0.25), 1.3] : D1 === 'camera' ? [X(q[2] - 0.3), Z(q[1] + 0.3 + k * 0.4), 2.1] : [X(q[0] + 0.5 + (i % 4) * 0.6), Z(q[3] - 0.5 - Math.floor(i++ / 4) * 0.5)];
+        const v = this.mkDev(e, r, r3(p[0]), r3(p[1])); if (p[2] != null) v.p[2] = p[2]; if (D1 === 'camera' && /^(master|bed|bath|closet)$/.test(kindOf(r.name))) v.show = 'off'; d.devices.push(v); } } });
+    this.say = `기기 ${n}개를 넣었습니다. 끌어서 실제 자리로 옮기세요`; this.all();
+  },
+  devB() { const P = this.devFor(), n = P.reduce((s, [, D]) => s + D.length, 0); return n ? [this.btn(`방 이름에 맞는 기기 ${n}개 한꺼번에 넣기`, 'p', () => this.devFill(), 'mdi:auto-fix'), h$('p', '', `HA에 등록한 구역을 보고 넣습니다: ${P.map(([r, D]) => `${r.name} ${D.length}개`).join(', ')}`)] : []; },
   /* 가구 놓기: 벽에 붙여 보고 겹치거나 문을 막으면 놓지 않음. WZ는 창문 앞, old는 이미 있는 가구 */
   arPut(WZ, old = []) {
     const d = this.d;
