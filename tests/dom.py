@@ -14,7 +14,7 @@ ST="""(c)=>{const A={light:['on',{supported_color_modes:['color_temp','xy'],colo
 CARD="async([c,S])=>{document.body.innerHTML='';window.HH={...H,states:S};HH.callWS=async(q)=>q.type==='call_service'?{response:{[q.target.entity_id]:{forecast:[0,1,2].map(i=>({datetime:`2026-12-${29+i}T03:00:00Z`,condition:['sunny','rainy','snowy'][i],temperature:5-i,templow:-3-i,precipitation_probability:i*30}))}}}:q.type.startsWith('recorder')?Object.fromEntries(q.statistic_ids.map(e=>[e,Array.from({length:40},(_,i)=>({start:Date.parse('2026-12-28T12:00:00Z')+i*36e5/2,mean:20+i%7}))])):{};const v=document.createElement('home-dashboard-3d');v.style.cssText='display:block;width:1280px;height:860px';v.setConfig(c);v.hass=HH;document.body.append(v);window.card=v}"
 STY="""()=>[...new Set([...card.v.shadowRoot.querySelectorAll('.st,.st>*,.pn *')].filter(e=>!e.closest('svg')).map(e=>{const s=getComputedStyle(e);return [e.tagName,e.className,s.display,s.position,s.flexDirection,s.fontSize,s.gridTemplateColumns.split(' ').length].join('|')}))].sort()"""
 DUMP="""()=>{const W=(n)=>{if(n.nodeType===3)return n.data;if(n.nodeType!==1||/^(STYLE|CANVAS)$/.test(n.tagName)||n.classList.contains('ld'))return '';const a=[...n.attributes].filter(q=>q.name!=='id').map(q=>q.name==='style'?'':` ${q.name}=${JSON.stringify(q.value)}`).sort().join(''),s=n.getAttribute('style')||'',q=s.split(';').map(x=>x.trim()).filter(x=>x&&!/^(transform|width|height|left|right|top|opacity|translate|--ml|--mr|--h|z-index|display)\\b/.test(x)).join(';'),st=q?` style=${JSON.stringify(q)}`:'';return `<${n.tagName.toLowerCase()}${a}${st}>${n.tagName==='HA-ICON'?'':[...n.childNodes].map(W).join('')}</>`};return [...card.v.shadowRoot.childNodes].map(W).join('')}"""
-def norm(s): return re.sub(r'\bhg\b|\bpf\b| {2,}|(?<=class="na gl [lr]) show','',s)
+def norm(s): return re.sub(r'\bhg\b|\bpf\b| {2,}|(?<=class="na gl [lr]) show|(?<=CANVAS\|px) in(?=\|)','',s) # CANVAS|px의 in은 멈춘 화면을 보관했다는 표시라 그린 때에 따라 바뀜
 def run():
     out={}
     with sync_playwright() as pw:
@@ -23,7 +23,7 @@ def run():
             c.setdefault('weather','weather.home'); S=p.evaluate(ST,c); p.evaluate(CARD,[c,S]); p.wait_for_function("card.v?.up"); p.wait_for_timeout(900)
             def snap(k):
                 out[f'{n}/{k}']=norm(p.evaluate(DUMP))
-                if k.startswith('탭 ') : out[f'{n}/{k} 배치']='\n'.join(p.evaluate(STY))
+                if k.startswith('탭 ') : out[f'{n}/{k} 배치']=norm('\n'.join(p.evaluate(STY)))
             N=p.evaluate("card.v.segB.map(b=>b.k)")
             for k in N:
                 p.evaluate("(k)=>card.v.segB.find(b=>b.k===k).click()",k); p.wait_for_timeout(500); snap('탭 '+k)
