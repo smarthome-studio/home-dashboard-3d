@@ -117,9 +117,9 @@ Object.assign(Home3dEditor.prototype, {
   /* 직접 그린 방에 가구 채우기. 이미 있는 가구와 문, 통로, 창문은 피함 */
   async fill(L) {
     if (this.fl) return; const g = this.dg; this.fl = true; if (!AS) { this.say = '가구 목록을 불러오고 있습니다'; this.all(); } try { await loadAs(); } finally { this.fl = false; } if (this.dg !== g) return; /* 기다리는 동안 닫았거나 다시 연 화면 */ const E = this.empty(); L = E.filter((r) => L.some((k) => k.id === r.id)); if (!AS) { this.say = '가구 목록을 불러오지 못했습니다. 새로 고친 뒤 다시 해 주세요'; return this.all(); }
-    let n = 0; const red = [...this.red]; this.edit((d) => { const a = d.furniture.length, put = this.arPut(d.windows.map((b) => (b[3] - b[1] > b[2] - b[0] ? [b[0] - 0.5, b[1], b[2] + 0.5, b[3]] : [b[0], b[1] - 0.5, b[2], b[3] + 0.5])), d.furniture.filter((f) => !f.o && !/^rug$/.test(f.k)));
+    let n = 0; this.edit((d) => { const a = d.furniture.length, put = this.arPut(d.windows.map((b) => (b[3] - b[1] > b[2] - b[0] ? [b[0] - 0.5, b[1], b[2] + 0.5, b[3]] : [b[0], b[1] - 0.5, b[2], b[3] + 0.5])), d.furniture.filter((f) => !f.o && !/^rug$/.test(f.k)));
       for (const r of L) { const q = [...r.rects].sort((p, k) => (k[2] - k[0]) * (k[3] - k[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0]; this.arFur({ k: kindOf(r.name), name: r.name }, q, { room: r.id, cut: !!q[6] }, put, null, new Map()); for (const f of d.furniture.slice(a)) { const lv = f.room === r.id && !f.lv0 ? this.lvl(f.x, f.z) : 0; if (lv) f.gy = r3((f.gy || 0) + lv); f.lv0 = 1; } } for (const f of d.furniture) delete f.lv0; n = d.furniture.length - a; });
-    if (!n) { this.und.pop(); this.red.push(...red); } this.sel = this.tool = null; if (n) this.tab = 'fur'; this.say = n ? `가구 ${n}개를 놓았습니다. 끌어서 옮기고, 필요 없는 것은 눌러서 빼세요` : '방이 좁아 놓을 자리가 없습니다. 가구 탭에서 직접 골라 주세요'; this.all();
+    this.sel = this.tool = null; if (n) this.tab = 'fur'; this.say = n ? `가구 ${n}개를 놓았습니다. 끌어서 옮기고, 필요 없는 것은 눌러서 빼세요` : '방이 좁아 놓을 자리가 없습니다. 가구 탭에서 직접 골라 주세요'; this.all();
   },
   fillB(L = this.empty(), one) { return L.length ? this.btn(!one ? `빈 방 ${L.length}개에 가구 채우기` : `${L[0].name}에 가구 채우기`, 'p', () => this.fill(L), 'mdi:sofa-outline') : null; },
   /* 기본 평면의 방 하나에 가구 놓기. 벽마다 여러 자리를 대 보고 맞는 곳에만 둠 */
