@@ -28,7 +28,7 @@ with sync_playwright() as pw:
         if dx or dy: p.wait_for_timeout(40); e('touchMove',[(x+dx,y+dy)])
         if ms=='pop':
             try: p.wait_for_function('!!card.v.pop',timeout=5000)
-            except Exception: print('팝업이 안 뜸. 누른 곳',(x,y),p.evaluate("([x,y])=>{const e=card.v.S.elementFromPoint(x,y);return {gap:Math.round(performance.now()-(card.v.dT??-1e9)),el:e?.className,tx:e?.closest('.tp,.cl')?.textContent?.slice(0,20),lv:card.v.lv,ev:window.EV}}",[x,y]),flush=True)
+            except Exception: print('팝업이 안 뜸. 누른 곳',(x,y),p.evaluate("([x,y])=>{const e=(card.v.shadowRoot||card.shadowRoot).elementFromPoint(x,y);return {gap:Math.round(performance.now()-(card.v.dT??-1e9)),el:e?.className,tx:e?.closest('.tp,.cl')?.textContent?.slice(0,20),lv:card.v.lv,ev:window.EV}}",[x,y]),flush=True)
             p.wait_for_timeout(150) # 사람처럼 팝업이 뜬 것을 보고 뗌 (느린 컴퓨터는 한 장 그리는 데 1초가 넘음)
         else: p.wait_for_timeout(ms)
         e('touchEnd',[]); p.wait_for_timeout(500)

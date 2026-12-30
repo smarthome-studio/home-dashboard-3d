@@ -40,8 +40,14 @@ if __name__=='__main__':
     p.evaluate(f,'lock.d1'); p.wait_for_timeout(400); print('도어락',p.evaluate(Q)); p.screenshot(path='/tmp/a4.png'); p.evaluate("calls.length=0"); L=lambda t:p.evaluate("t=>[...card.v.shadowRoot.querySelectorAll('.pp button')].find(b=>b.textContent.includes(t)).click()",t)
     BB=lambda:p.evaluate("()=>{const r=[...card.v.shadowRoot.querySelectorAll('.pp button')].find(b=>b.textContent.includes('열기')).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
     U=lambda:[x for x in p.evaluate('calls') if x[0]=='lock']
-    def press(ms,mv=0): x,y=BB(); p.mouse.move(x,y); p.mouse.down(); p.wait_for_timeout(ms); mv and p.mouse.move(x+mv,y); mv and p.wait_for_timeout(1500); p.mouse.up(); p.wait_for_timeout(80); return U()
-    print('톡 누름',press(50)); print('0.8초',press(800)); print('누르다 밀림',press(400,40)); p.screenshot(path='/tmp/a4b.png'); r=press(3500); print('길게',r); assert len(r)==1
+    def press(ms,mv=0): p.evaluate('()=>{calls.length=0;HT.length=0}'); x,y=BB(); p.mouse.move(x,y); p.mouse.down(); p.wait_for_timeout(ms); mv and p.mouse.move(x+mv,y); mv and p.wait_for_timeout(1500); p.mouse.up(); p.wait_for_timeout(80); t=p.evaluate('HT'); return round(t[-1]-t[0]) if len(t)>1 else None,len(U())
+    # 느린 컴퓨터는 정한 시간보다 오래 누르게 되므로, 실제로 누른 시간(ms)으로 판정함: 1.3초보다 짧으면 절대 열리지 않고, 넘으면 한 번만 열림
+    p.evaluate("()=>{window.HT=[];for(const n of ['pointerdown','pointerup'])card.v.shadowRoot.addEventListener(n,e=>HT.push(e.timeStamp),true)}")
+    R=[('톡 누름',press(50)),('0.8초',press(800)),('1.2초',press(1200)),('길게',press(2500))]; mv=press(400,40); print(R,'누르다 밀림',mv); p.screenshot(path='/tmp/a4b.png')
+    for n,(t,c) in R:
+        if t is None or c!=(1 if t>=1300 else 0): print('실패 도어락',n,'실제 누른 시간',t,'열린 횟수',c); bad18=True
+    if mv[1]: print('실패 도어락을 누르다 손가락이 밀렸는데 열림',mv)
+    assert R[0][1][1]==0 and R[-1][1][1]==1 and not mv[1] and 'bad18' not in globals()
     p.evaluate("card.v.popEnd()")
     p.evaluate("()=>{const v=card.v,d=v.devs.find(x=>x.e==='lock.d1');window.gd=v.guard(d)();calls.length=0;v.act(d)}"); print('길게 눌러도 안 열림',p.evaluate('gd===undefined&&calls.length===0')); p.evaluate("card.v.popEnd()")
     p.evaluate("()=>{const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');x.fillStyle='#456';x.fillRect(0,0,640,360);x.fillStyle='#fff';x.font='40px sans-serif';x.fillText('CAM',270,190);window.pic=c.toDataURL();window.loadCardHelpers=async()=>({createCardElement:(k)=>{window.cc=k;const e=document.createElement('div');e.innerHTML='<img style=width:100% src='+pic+'>';return e}})}")
