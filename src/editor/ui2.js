@@ -163,7 +163,7 @@
     const kids = new Map(); AS.ITEMS.forEach((it, n) => { if (it[8]) { if (!kids.has(it[8])) kids.set(it[8], []); kids.get(it[8]).push([it, n]); } }); const hit = (it, q) => (it[2] + it[0]).replace(/\s/g, '').includes(q);
     const fill = () => { const q = (this.fq || '').replace(/\s/g, ''), L = AS.ITEMS.map((it, n) => [it, n]); G.replaceChildren(...L.filter(([it]) => (it[7] === 2 ? q && hit(it, q) && !hit(L.find(([p]) => p[1] === it[8])[0], q) : !it[7] && (q ? hit(it, q) : this.fc === '자주 쓰는 것' ? COM.includes(it[1]) : it[0] === this.fc))).flatMap(([it, n]) => cell(it, n))); if (!G.children.length) G.append(h$('p', '', '없습니다. "상자"로 크기와 색만 맞춰 보세요.')); };
     if (this.fc === '내 3D 파일' && !this.fq) { a(i, w); return this.t_glb(a, d, t); }
-    i.oninput = () => { this.fq = i.value; fill(); }; fill(); a(h$('p', '', '고르고 도면을 누르세요. 벽에 두는 것은 가까운 벽에 붙습니다.'), i, ...(w.children.length ? [w] : []), G); if (!w.children.length) a(this.btn(`더 보기 (${AS.ITEMS.filter((q) => !q[7]).length}종, 색과 크기까지 ${AS.ITEMS.filter((q) => q[7] !== 1).length}가지)`, '', () => { this.fm = true; this.side(); }, 'mdi:chevron-down'));
+    i.oninput = () => { this.fq = i.value; fill(); }; fill(); a(h$('p', '', '고른 뒤 도면에서 놓을 자리를 누르세요. 놓은 가구는 끌어서 옮깁니다. 벽에 두는 것은 가까운 벽에 붙습니다.'), i, ...(w.children.length ? [w] : []), G); if (!w.children.length) a(this.btn(`더 보기 (${AS.ITEMS.filter((q) => !q[7]).length}종, 색과 크기까지 ${AS.ITEMS.filter((q) => q[7] !== 1).length}가지)`, '', () => { this.fm = true; this.side(); }, 'mdi:chevron-down'));
   }
   t_glb(a, d, t) {
     const i = h$('input'); i.value = this.gu || '/local/'; i.spellcheck = false; i.autocapitalize = 'off'; const say = h$('p'); say.setAttribute('role', 'status');
