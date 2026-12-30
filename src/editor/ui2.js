@@ -47,7 +47,7 @@
   }
   /* 방 탭에서 가구로 가는 길. 방 탭에서는 가구를 흐리게 보여 주기만 함 */
   furH(a, d, r) {
-    const E = this.empty().filter((k) => !r || k === r), n = d.furniture.filter((f) => !f.o && (!r || r.rects.some((q) => inQ(q, f.x, f.z)))).length, b = this.fillB(E); if (b) a(b, h$('p', '', '방 이름에 맞는 가구를 놓아 줍니다. 문과 창문을 먼저 놓으면 피해서 놓습니다.')); if (n) a(this.btn(`가구 ${n}개 옮기기`, '', () => { this.tab = 'fur'; this.sel = this.tool = null; this.say = '가구를 끌면 옮겨집니다. 누르면 방향과 크기, 색을 바꿀 수 있습니다'; this.all(); }, 'mdi:sofa-outline'));
+    const E = this.empty().filter((k) => !r || k === r), n = d.furniture.filter((f) => !f.o && (!r || r.rects.some((q) => inQ(q, f.x, f.z)))).length, b = this.fillB(E, !!r); if (b) a(b, h$('p', '', '방 이름에 맞는 가구를 놓아 줍니다. 문과 창문을 먼저 놓으면 피해서 놓습니다.')); if (n) a(this.btn(`가구 ${n}개 옮기기`, '', () => { this.tab = 'fur'; this.sel = this.tool = null; this.say = '가구를 끌면 옮겨집니다. 누르면 방향과 크기, 색을 바꿀 수 있습니다'; this.all(); }, 'mdi:sofa-outline'));
   }
   t_room(a, d, t) {
     if (t?.k === 'len') return this.t_plan(a, d, t); const pl = () => { const D = h$('details'); D.open = !!this.pO; D.ontoggle = () => { this.pO = D.open; }; D.append(h$('summary', '', this.img ? '도면 사진 바꾸기, 크기 맞추기' : '도면 사진 깔고 따라 그리기')); this.t_plan((...x) => D.append(...x.filter(Boolean)), d, t); return D; };
@@ -115,7 +115,10 @@
     a(h$('h3', '', '문·창문')); if (!d.walls.length) { a(h$('p', '', '먼저 방을 그려 주세요. 벽이 있어야 문과 창문을 낼 수 있습니다.'), this.btn('방 그리러 가기', 'p', () => { this.tab = 'room'; this.setTool({ k: 'room' }); })); return; }
     a(h$('p', '', '종류를 고르고 벽을 누르세요. 놓은 뒤에는 벽을 따라 끌어 옮길 수 있습니다.')); const w = h$('div', 'wr'); for (const [k, [n]] of Object.entries(OPENS)) w.append(this.btn(n, t?.o === k ? 'on' : '', () => this.setTool(t?.o === k ? null : { k: 'open', o: k }))); a(w); if (this.bad?.size) a(h$('p', 'er', `벽에서 떨어진 문이나 창문이 ${this.bad.size}개 있습니다(빨간색). 벽으로 끌어 옮기거나 지우세요. 그대로 두면 저장할 때 빠집니다.`));
   }
+  /* 고른 것에서 목록으로 돌아가기: 빈 곳을 눌러야만 돌아갈 수 있으면 다음 것을 놓을 길이 안 보임 */
+  back(t) { return this.btn(t, '', () => this.pick(null), 'mdi:plus'); }
   s_open(a, d, s) {
+    a(this.back('문·창문 하나 더 놓기'));
     const o = this.opens().find((q) => q.t === s.t && q.i === s.i), ver = o.b[3] - o.b[1] > o.b[2] - o.b[0], ax = ver ? 1 : 0, w = r3(o.b[ax + 2] - o.b[ax]), sw = (v) => this.edit(() => { const [lo, hi] = run(this.solid(), o.b, ver), c = (o.b[ax] + o.b[ax + 2]) / 2, n = Math.min(v, hi - lo), b = [...o.b]; b[ax] = r3(clamp(c - n / 2, lo, hi - n)); b[ax + 2] = r3(b[ax] + n); this.setO(o, b); }, true);
     a(h$('h3', '', { win: '창문', door: '문', pass: '뚫린 통로' }[s.t]), ...[this.mini()].filter(Boolean), this.fNum('폭 (m)', w, sw, 0.4, 8));
     const CH = d.height || 2.3; if (s.t === 'win') { const q = d.windows[s.i], top = r3(Math.min(q[7]?.t || CH - 0.12, CH)), opt = (k, v) => this.edit(() => { while (q.length < 7) q.push(q.length === 5 ? [0.5] : null); const o = { ...(q[7] || {}) }; v == null ? delete o[k] : (o[k] = v); if (Object.keys(o).length) q[7] = o; else { q.length = 7; if (q[6] == null) q.length = 6; } }); a(this.fNum('바닥에서 창틀까지 높이 (m)', q[4] ?? 0.06, (v) => this.edit(() => { q[4] = Math.min(v, top - 0.2); }), 0, CH - 0.3), this.fNum('바닥에서 창문 윗단까지 높이 (m)', top, (v) => opt('t', Math.abs(v - (CH - 0.12)) < 0.002 ? null : Math.max(v, (q[4] ?? 0.06) + 0.2)), 0.3, CH), this.fCol('창틀 색', q[7]?.c, '#f6f6f3', (v) => opt('c', v)), this.fSel('창짝 수', [['1', '1짝'], ['2', '2짝'], ['3', '3짝'], ['4', '4짝']], Array.isArray(q[5]) ? String(q[5].length + 1) : '2', (v) => this.edit(() => { q[5] = Array.from({ length: v - 1 }, (_, i) => r3((i + 1) / v)); }))); }
@@ -136,6 +139,7 @@
     i.oninput = () => { this.q = i.value; fill(); }; fill(); a(i, w, L);
   }
   s_dev(a, d, s) {
+    a(this.back('다른 기기 놓기'));
     const v = d.devices[s.i], D = dom(v.e), up = (fn) => this.edit(() => fn(v)); a(h$('h3', '', v.n || this.nm(v.e)), h$('p', '', `${this.nm(v.e)}${this.hs && !this.hs.states[v.e] ? ' (지금 HA에 없는 기기입니다)' : ''}`), this.fTxt('화면에 보일 이름', v.n, (x) => up(() => { v.n = x || this.nm(v.e); })), this.fSel('방', d.rooms.map((r) => [r.id, r.name]), v.r, (x) => up(() => { v.r = x; })));
     if (!v.p) { a(h$('p', '', '이 기기는 목록에만 나오고 도면에는 위치가 없습니다.'), this.dBtn('기기 빼기')); return; }
     if (!v.strip) a(...[this.mini()].filter(Boolean)); const CH = d.height || 2.3, L = D === 'light', S = v.strip; if (S) { const len = r3(Math.hypot(S[2] - S[0], S[3] - S[1])), ver = Math.abs(S[3] - S[1]) > Math.abs(S[2] - S[0]), put = (n, vt) => { const cx = (S[0] + S[2]) / 2, cz = (S[1] + S[3]) / 2; Object.assign(S, vt ? [r3(cx), r3(cz - n / 2), r3(cx), r3(cz + n / 2)] : [r3(cx - n / 2), r3(cz), r3(cx + n / 2), r3(cz)]); };
@@ -295,6 +299,7 @@
     return [i, this.btn(f.img ? '사진 바꾸기' : '사진 고르기', 'p', () => i.click(), 'mdi:image-plus'), m, ...(f.img ? [this.fTxt('사진 주소', f.img, (v) => up(() => { v ? (f.img = v) : delete f.img; }))] : []), h$('p', '', '올린 사진은 주소를 아는 사람이면 로그인 없이도 볼 수 있습니다.')];
   }
   s_fur(a, d, s) {
+    a(this.back('다른 가구 놓기'));
     const f = d.furniture[s.i], F = foot(f), GN = f.k === 'glb' && f.nm, up = (fn) => this.edit(fn), D = (n, v, ax, m) => this.fNum(n, r3(v), (x) => up(() => setDim(f, ax, x)), 0.01, m, 0.01); a(h$('h3', '', GN || F.it?.[2].replace(/ \(.*/, '') || `가구 (${f.k})`), ...[this.mini()].filter(Boolean));
     a(this.row(D('폭 (m)', F.x1 - F.x0, 0, 8), D('깊이 (m)', F.z1 - F.z0, 2, 8)), this.row(...(F.it || f.h != null || f.H != null ? [D('높이 (m)', F.H, 1, 4)] : []), this.fNum('바닥에서 (m)', r3(F.y), (v) => up(() => setY(f, v)), -0.4, 4, 0.01))); if (f.k === 'tvwall') a(this.fNum('TV 폭 (m)', f.tw || 1.45, (v) => up(() => { f.tw = v; }), 0.5, 2.6));
     a(this.row(this.fNum('방향 (도)', f.r || 0, (v) => up(() => { f.r = v; }), -360, 360, 5), this.btn('90도 돌리기', '', () => up(() => { f.r = ((f.r || 0) + 90) % 360; }))));
