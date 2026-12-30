@@ -241,7 +241,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 .dot{width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 3px rgb(var(--acr,134 217 222)/.22)}
 .mk{width:72px;display:flex;flex-direction:column;align-items:center;gap:3px}
 .mk i{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgb(var(--sf,16 19 30)/.82);border:1.5px solid rgb(var(--l,221 227 244)/.24);color:var(--tx2,#b4c0e6);transition:background .2s,color .2s,box-shadow .2s,transform .12s;font-style:normal}
-@media (hover:hover){.ov>.mk{pointer-events:none}.mk i,.mk span{pointer-events:auto}}.look .ov>.mk,.look .ov>.ix,.look .ov>.rp{display:none}.ov>.tg{display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:14px;background:rgb(var(--sf,8 10 16)/.93);border:1px solid rgb(var(--acr,134 217 222)/.35);box-shadow:0 6px 20px rgba(0,0,0,.4);color:var(--tx);font-size:13px;font-weight:600;white-space:nowrap;z-index:5}.tg small{font-size:12px;font-weight:500;color:var(--sub)}.tg ha-icon{--mdc-icon-size:16px;color:var(--ac);margin:0 -5px 0 -3px}.ov>.tg.hv{pointer-events:none;padding:5px 10px;border-radius:8px;font-size:12px;border-color:rgb(var(--w,255 255 255)/.12)}.lk{position:absolute;z-index:3;left:14px;bottom:14px;display:flex;align-items:center;gap:7px;height:38px;padding:0 14px 0 11px;border-radius:19px;font-size:13px;font-weight:600;color:var(--sub)}.lk ha-icon{--mdc-icon-size:18px}.look .lk{background:var(--sel,#d6ddf2);color:var(--selt,#11141f)}.nar .lk{left:12px;bottom:calc(var(--sh) + var(--bar) + 8px);width:44px;height:44px;padding:0;justify-content:center;border-radius:22px;transition:bottom .25s ease}.sdg .pn,.sdg .nav,.sdg .lk{transition:none!important}.nar .lk b{display:none}.nar:not(.full):not(.rpl):not(.ck) .nav{left:60px;padding-left:3px}.lk em{font-style:normal}.full .lk{display:none}.full .ov{visibility:hidden}.lk b{font-weight:600}.rpl .lk,.ck .lk{display:none}
+@media (hover:hover){.ov>.mk{pointer-events:none}.mk i,.mk span{pointer-events:auto}}.look .ov>.mk,.look .ov>.ix,.look .ov>.rp{display:none}.ov>.tg{display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:14px;background:rgb(var(--sf,8 10 16)/.93);border:1px solid rgb(var(--acr,134 217 222)/.35);box-shadow:0 6px 20px rgba(0,0,0,.4);color:var(--tx);font-size:13px;font-weight:600;white-space:nowrap;z-index:5}.tg small{font-size:12px;font-weight:500;color:var(--sub)}.tg ha-icon{--mdc-icon-size:16px;color:var(--ac);margin:0 -5px 0 -3px}.ov>.tg.hv{pointer-events:none;padding:5px 10px;border-radius:8px;font-size:12px;border-color:rgb(var(--w,255 255 255)/.12)}.lk{position:absolute;z-index:3;left:14px;bottom:14px;display:flex;align-items:center;gap:7px;height:38px;padding:0 14px 0 11px;border-radius:19px;font-size:13px;font-weight:600;color:var(--sub)}.lk ha-icon{--mdc-icon-size:18px}.look .lk{background:var(--sel,#d6ddf2);color:var(--selt,#11141f)}.nar .lk{left:12px;bottom:calc(var(--sh) + var(--bar) + 8px);width:44px;height:44px;padding:0;justify-content:center;border-radius:22px;transition:bottom .25s ease}.sdg :is(.pn,.nav,.lk,.na,.bn){transition:none!important;will-change:translate}.sdg .pn{backdrop-filter:none;-webkit-backdrop-filter:none}.sdg.sgo :is(.pn,.nav,.lk,.na,.bn){transition:translate .24s cubic-bezier(.25,.7,.3,1)!important}.nar .lk b{display:none}.nar:not(.full):not(.rpl):not(.ck) .nav{left:60px;padding-left:3px}.lk em{font-style:normal}.full .lk{display:none}.full .ov{visibility:hidden}.lk b{font-weight:600}.rpl .lk,.ck .lk{display:none}
 .ov>.tc{width:40px;height:40px;pointer-events:none}.nar .ov>.tc{width:26px;height:26px}
 .mk:active i{transform:scale(.9)}.mk ha-icon{--mdc-icon-size:21px}
 .mk span{max-width:84px;padding:1px 7px;border-radius:8px;background:rgb(var(--sf,7 9 14)/.72);font-size:12px;line-height:1.45;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -708,7 +708,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     /* 같은 조명 상태로 본 적이 있으면 그때의 완성 화면을, 없으면 간단한 입체 도면을 먼저 보여 줌 */
     this.pad ||= { l: 0, r: 0, t: 0, b: 0 }; this.pw = performance.now() + 90; this.poster();
     this.ready = true;
-    this.setLv = (n) => { n = clamp(n, 0, 2); if (n === this.lv) return; this.lv = n; this.fitUi(); this.frame(); };
+    this.setLv = (n) => { n = clamp(n, 0, 2); if (n === this.lv && !this.sdg) return; if (this.shSet?.(n)) return; this.lv = n; this.fitUi(); this.frame(); };
     /* 패널을 숨기면 3D가 빈자리까지 넓어짐. 직접 확대·이동해 둔 화면이면 그 크기는 그대로 두고 가운데만 맞춤 */
     this.setBig = (on) => { if (!!this.big === on) return; this.big = on; this.unTag(); this.fitUi(); if (this.moved) { const p = this.pad, g = this.goal; g.ox = (p.r - p.l) / 2; g.oy = (p.b - p.t) / 2; this.sv = true; this.dirty(); } else this.frame(); (on ? this.spB : this.hd.querySelector('.hp'))?.focus({ preventScroll: true }); };
     this.hdClick = () => { if (this.S.classList.contains('nar') && !this.hdD) this.setLv(this.lv === 1 ? 2 : 1); };
@@ -3336,15 +3336,22 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     for (const [g, G] of Object.entries(this.lg)) { const a = (by[g] || []).slice(0, MAXL); G.n.value = a.length; a.forEach(([t, c, p, w], i) => { G.p.value[i].set(t[0], t[1], t[2], w || 0); G.c.value[i].set(c.r * p, c.g * p, c.b * p); }); }
     this.moving.forEach((f) => f()); this.rcd = rc0;
   }
-  /* 아래 카드(시트)를 끌어 접힘·보통·크게. 손가락을 따라 움직이고, 놓을 때의 빠르기까지 보고 가까운 크기로 */
+  /* 아래 카드(시트)를 끌어 접힘·보통·크게. 손가락을 따라 움직이고, 놓을 때의 빠르기까지 보고 가까운 크기로.
+     움직이는 동안에는 높이를 바꾸지 않고 통째로 밀기만 함(translate). 높이(--sh)를 바꾸면 한 장마다 모든 요소의 스타일을 다시 계산하고, 3D까지 함께 그리면 폰이 못 따라감.
+     그래서 3D는 멈춰 두고(this.sdg), 다 움직인 뒤 한 번만 높이를 정하고 카메라를 옮김 */
   dragS() {
-    let q = null, raf = 0, nc = false; const H = () => this.shs, st = this.S.style, cl = this.S.classList;
-    /* t는 손가락이 움직인 시각. 화면이 느려 늦게 처리돼도 빠르기가 맞음 */ const go = (x, y, t) => { q = { x, y, y0: y, h: H()[this.lv], L: [[t, y]], on: false }; }, start = (y) => { q.on = nc = true; q.y = y; this.hdD = true; cl.add('sdg'); };
-    const move = (y, t) => { this.dT = performance.now(); q.L.push([t, y]); if (q.L.length > 8) q.L.shift(); q.to = clamp(q.h + q.y - y, H()[0], H()[2]); raf ||= requestAnimationFrame(() => { raf = 0; if (q?.on) st.setProperty('--sh', q.to + 'px'); }); };
+    let q = null, raf = 0, nc = false, L = 0, base = 0, cur = 0, tm = 0, M = []; this.sdg = false; const H = () => this.shs, cl = this.S.classList, pn = this.bd.parentNode;
+    const mates = () => M, put = () => { pn.style.translate = `0 ${L - cur}px`; for (const n of mates()) n.style.translate = `0 ${base - cur}px`; }, lay = (h) => { L = h; pn.style.height = h + 'px'; };
+    const lift = () => { if (this.sdg) { /* 움직이던 카드를 다시 잡음: 지금 보이는 자리에서 이어감 */ clearTimeout(tm); cur = clamp(pn.parentNode.getBoundingClientRect().bottom - parseFloat(getComputedStyle(this.S).getPropertyValue('--bar')) - pn.getBoundingClientRect().top, H()[0], H()[2]); cl.remove('sgo'); } else { base = cur = H()[this.lv]; this.sdg = true; cl.add('sdg'); M = [...this.S.querySelectorAll('.nav,.lk,.na,.bn')]; lay(cur); } put(); };
+    const drop = () => { /* 다 움직였거나 화면이 바뀜: 높이를 정하고 3D를 다시 그림 */ clearTimeout(tm); if (!this.sdg) return; this.sdg = false; cl.remove('sgo'); cl.add('sdg'); pn.style.height = pn.style.translate = ''; for (const n of mates()) n.style.translate = ''; this.fitUi(); this.frame(); this.S.offsetHeight; /* 정한 높이로 한 번 배치한 뒤에 전환을 되살림 */ cl.remove('sdg'); };
+    const glide = (k) => { const T = H()[k]; this.lv = k; this.foldUpd(); if (T > L) { lay(T); put(); } pn.offsetHeight; cl.add('sgo'); cur = T; put(); tm = setTimeout(drop, 250); };
+    this.shDrop = drop; this.shSet = (k) => { if (!cl.contains('nar') || !H() || !this.up || this.slp || document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) { drop(); return false; } lift(); glide(k); return true; };
+    /* t는 손가락이 움직인 시각. 화면이 느려 늦게 처리돼도 빠르기가 맞음 */ const go = (x, y, t) => { q = { x, y, y0: y, L: [[t, y]], on: false }; }, start = (y) => { q.on = nc = true; q.y = y; this.hdD = true; lift(); q.h = cur; };
+    const move = (y, t) => { this.dT = performance.now(); q.L.push([t, y]); if (q.L.length > 8) q.L.shift(); q.to = clamp(q.h + q.y - y, H()[0], H()[2]); raf ||= requestAnimationFrame(() => { raf = 0; if (!q?.on || !this.sdg) return; if (q.to > L) lay(H()[2]); cur = q.to; put(); }); };
     const end = (y, n, ok = true) => {
-      const o = q; q = null; if (!o?.on) return; cancelAnimationFrame(raf); raf = 0; cl.remove('sdg'); this.dT = performance.now(); setTimeout(() => (this.hdD = false), 300); const a = o.L.find((p) => n - p[0] < 120) || o.L.at(-1), v = (y - a[1]) / Math.max(16, n - a[0]), d = y - o.y0, h = o.to ?? o.h, g = h - v * 160;
+      const o = q; q = null; if (!o?.on) return; cancelAnimationFrame(raf); raf = 0; this.dT = performance.now(); setTimeout(() => (this.hdD = false), 300); if (!this.sdg) return; const a = o.L.find((p) => n - p[0] < 120) || o.L.at(-1), v = (y - a[1]) / Math.max(16, n - a[0]), d = y - o.y0, h = o.to ?? o.h, g = h - v * 160;
       let k = this.lv; if (ok) { k = [0, 1, 2].reduce((m, i) => (Math.abs(H()[i] - g) < Math.abs(H()[m] - g) ? i : m), 0); /* 짧게 튕겨도 그 방향으로 한 단계는 감 */ if (k === this.lv && Math.abs(d) > 12 && (Math.abs(v) > 0.07 || Math.abs(d) > 40) && v * d >= 0) k = clamp(this.lv + (d < 0 ? 1 : -1), 0, 2); }
-      if (k === this.lv) this.fitUi(); else this.setLv(k);
+      this.shSet(k) || this.setLv(k);
     };
     const hd = this.hd, nar = () => cl.contains('nar') && !this.slp && H();
     /* 움직임은 창 전체에서 받음. 마우스는 빨리 끌면 첫 움직임이 이미 머리줄 밖이라 여기서만 들으면 놓침 */
@@ -3354,7 +3361,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     /* 목록: 맨 위에서 아래로 당기면 작아지고, 다 못 펼친 목록을 위로 밀면 먼저 커짐. 나머지는 목록이 넘어감 */
     /* 길게 눌러 연 팝업: 손을 떼는 순간의 누르기가 손가락 밑에 새로 뜬 단추나 바깥 막에 들어가지 않게 함 */
     this.S.addEventListener('pointerdown', () => { this.gh = false; }, true); this.S.addEventListener('click', (e) => { if (this.gh && e.detail) { this.gh = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true); for (const n of ['pointerup', 'pointercancel', 'touchend']) this.S.addEventListener(n, () => { if (this.gh) setTimeout(() => (this.gh = false), 350); }, true);
-    const pn = this.bd.parentNode, t1 = (e) => e.touches[0];
+    const t1 = (e) => e.touches[0];
     /* 끌고 나면 브라우저가 그 자리를 누른 것으로도 칠 때가 있음(기기가 켜짐). 다음에 손을 댈 때까지 누르기를 모두 버림 */
     pn.addEventListener('pointerdown', () => { nc = false; }, true); for (const n of ['click', 'contextmenu']) pn.addEventListener(n, (e) => { if (nc && !(e.type === 'click' && !e.detail)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); /* contextmenu: 끌다가 멈춰 있으면 안드로이드가 길게 누른 것으로 침 */
     pn.addEventListener('touchstart', (e) => { if (q?.id != null) return; if (q?.on) end(q.L.at(-1)[1], e.timeStamp, false); /* 끄는 중에 손가락이 하나 더 닿음 */ q = null; if (e.touches.length === 1 && nar() && !e.target.closest('.tk,input,.hd')) go(t1(e).clientX, t1(e).clientY, e.timeStamp); }, { passive: true });
@@ -3366,7 +3373,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     const mn = !!this.c.mini, wide = mn || (w >= 640 && w > h * 1.1); this.S.classList.toggle('mini', mn); this.S.classList.toggle('wide', wide); this.S.classList.toggle('nar', !wide); this.S.classList.toggle('slow', this.slow() && this.kind() !== 'pc');
     const pi = wide ? clamp(w * 0.34, 288, 360) : 0, big = wide && (mn || !!this.big), pw = big ? 0 : pi, bar = wide ? 0 : this.segE.offsetHeight || 62;
     /* 세로: 집이 폭에 꽉 차는 높이를 3D에 주되 화면의 50~62% */
-    const half = Math.max(170, Math.round(h - bar - clamp(w * 0.68 + 62, h * 0.42, h * 0.62))), shs = (this.shs = wide ? null : [70, half, Math.max(half + 60, h - bar - 62)]), sh = wide ? 0 : shs[this.lv]; if (this.S.classList.contains('sdg')) return; /* 끄는 중에는 손가락이 정함 */
+    const half = Math.max(170, Math.round(h - bar - clamp(w * 0.68 + 62, h * 0.42, h * 0.62))), shs = (this.shs = wide ? null : [70, half, Math.max(half + 60, h - bar - 62)]), sh = wide ? 0 : shs[this.lv]; if (this.sdg) return; /* 카드가 움직이는 중에는 손가락이 정함. 끝나면 drop()이 다시 부름 */
     for (const [k, v] of [['--pwi', pi], ['--pw', pw ? pw + 14 : 0], ['--sh', sh], ['--bar', bar]]) this.S.style.setProperty(k, v + 'px');
     this.S.style.setProperty('--sbw', this.bd.offsetWidth - this.bd.clientWidth + 'px'); this.S.classList.toggle('big', big); this.navE.classList.toggle('tx', this.sgB.length > 4 && w < 480); this.foldUpd(); this.navUpd?.(); this.pad = wide ? { l: 10, t: mn ? 14 : big ? 64 : 108, s: 112, r: big ? 10 : pw + 22, b: this.rp ? 76 : 12 } : { l: 10, t: 12, s: 12, r: 10, b: bar + Math.min(sh, half) + 58 + (this.bnE?.isConnected ? this.bnE.offsetHeight + 8 : 0) };
     if (this.slp) this.pad = wide ? { l: Math.round(Math.max(w * 0.27, w * 0.05 + clamp(w * 0.12, 72, 150) * 2.5 + 24)), t: 24, s: 24, r: 24, b: 24 } : { l: 12, t: Math.round(h * 0.34), s: 24, r: 12, b: 40 };
@@ -3449,7 +3456,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
   scl(x) { if ((this.sc1 || 1) === x || !this.R) return; this.sc1 = x; this.R.setPixelRatio(this.pr * x); this.R.setSize(this.W, this.H, false); this.kept = false; }
   dirty() { this.need = true; if (!this.raf && this.W) this.raf = requestAnimationFrame((t) => this.tick(t)); }
   tick(t) {
-    this.raf = 0; if (this.cards() || this.slp?.bk) { this.need = this.idle = false; this.lt = 0; return; } /* 정보 탭에서는 3D를 그리지 않음 */ if (!this.up) return this.tick0(t);
+    this.raf = 0; if (this.sdg && this.up) { this.need = true; this.lt = 0; return; } /* 목록 카드가 움직이는 동안에는 3D를 쉼. 끝나면 drop()이 다시 그림 */ if (this.cards() || this.slp?.bk) { this.need = this.idle = false; this.lt = 0; return; } /* 정보 탭에서는 3D를 그리지 않음 */ if (!this.up) return this.tick0(t);
     /* 팬만 도는 동안에는 60fps로 고르게: 120Hz 화면이면 한 장씩 건너뜀 */
     if (this.idle && !this.need && t - this.ft < this.gap) { this.raf = requestAnimationFrame((q) => this.tick(q)); return; } this.ft = t; this.idleF = this.idle; this.needF = this.need; this.idle = this.need = false; if (!this.R || !this.isConnected || !this.W) return; const v = this.view, g = this.goal, dt = Math.min(0.05, (t - (this.lt || t)) / 1000 || 0.016), k = 1 - Math.exp(-dt * (this.P?.size && this.tch !== false ? 24 : 7)); this.lt = t; let go = false;
     for (const q of ['x', 'z', 'th', 'ph', 'r', 'ox', 'oy']) { const d = (g[q] || 0) - (v[q] || 0); if (Math.abs(d) > (q[0] === 'o' ? 0.4 : 0.0008)) { v[q] = (v[q] || 0) + d * k; go = true; } else v[q] = g[q] || 0; }
