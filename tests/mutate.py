@@ -15,7 +15,7 @@ import sys, os, re, json, time, shutil, subprocess, tempfile, random
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; ROOT = os.path.dirname(HERE[:-1]) + '/'
 E = 'src/engine.js'; S = 'src/schema.js'; U = 'src/editor/ui.js'; U2 = 'src/editor/ui2.js'; A = 'src/editor/auto.js'; G = 'src/editor/geo.js'; H = 'src/html.js'
 # 관련 시험 묶음. 잡을 것 같은 것, 빨리 끝나는 것을 앞에
-CARD = 'inv_command@HOUSE=모든_기기,SIZE=PC e20 e40 e18 e42 e11 e39'
+CARD = 'e46 inv_command@HOUSE=모든_기기,SIZE=PC e20 e40 e18 e42 e11 e39'
 SCH = 'inv_schema e26 e38 e9 e7 e31 e20 e42 e21'
 ED = 'inv_save@HOUSE=방을_가리키는_집,SIZE=PC e41 e42 e2 e1 e35 e34 e37 e17 e45'
 AU = 'e40 e18 e20 e22 e1 e27'
