@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         for _ in range(2): cd.send('HeapProfiler.collectGarbage')
         m={x['name']:x['value'] for x in cd.send('Performance.getMetrics')['metrics']}; g=p.evaluate("()=>{const i=card.v.R?.info;return i?[i.memory.geometries,i.memory.textures,i.programs.length]:[0,0,0]}")
         return [round(m['JSHeapUsedSize']/1e6,1),int(m['Nodes']),int(m['JSEventListeners'])]+g
-    TB=[('home',''),('조명',''),('온도','t'),('etc',''),('info','')]; L=[]; t0=time.time()
+    TB=[('room',''),('조명',''),('온도','t'),('etc',''),('info','')]; L=[]; t0=time.time()
     for h in range(HR):
         p.evaluate("()=>{T=0;C=0;mx=0}")
         for m in range(60):
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
             if m==42: p.evaluate("()=>{window.OFF=false;S=S1;card.hass={...HB,states:S}}")          # HA 재시작
             if m%10==0: p.wait_for_timeout(60)
         if h%8==7: p.evaluate("()=>{card.v.teardown();card.v.start()}"); p.wait_for_function("card.v.up",timeout=120000)   # 오래 떠났다 다시 옴
-        p.evaluate("()=>card.v.goTab('home','')"); p.wait_for_timeout(500); x=mem(); r=p.evaluate("()=>[+(T/C).toFixed(2),+mx.toFixed(1)]"); L.append(x); print(f'{h+1:2}시간  메모리 {x[0]}MB  DOM {x[1]}  리스너 {x[2]}  모양 {x[3]} 그림 {x[4]} 셰이더 {x[5]}  갱신 평균 {r[0]}ms 최대 {r[1]}ms',flush=True)
+        p.evaluate("()=>card.v.goTab('room','')"); p.wait_for_timeout(500); x=mem(); r=p.evaluate("()=>[+(T/C).toFixed(2),+mx.toFixed(1)]"); L.append(x); print(f'{h+1:2}시간  메모리 {x[0]}MB  DOM {x[1]}  리스너 {x[2]}  모양 {x[3]} 그림 {x[4]} 셰이더 {x[5]}  갱신 평균 {r[0]}ms 최대 {r[1]}ms',flush=True)
     a,z=L[min(2,len(L)-1)],L[-1]; print('걸린 시간',int(time.time()-t0),'초, HA에 물은 횟수',p.evaluate('WS'))
     ok('메모리가 늘지 않음',z[0]<a[0]*1.15+1,(a[0],z[0])); ok('화면 요소·리스너가 늘지 않음',z[1]<a[1]*1.2+200 and z[2]<a[2]*1.2+100,(a[1:3],z[1:3])); ok('그래픽 자원이 늘지 않음',z[3]<=a[3]*1.05+5 and z[4]<=a[4]+5,(a[3:],z[3:]))
     ok('에너지 설정은 5분에 한 번을 넘지 않게 물음',p.evaluate("WS['energy/get_prefs']||0")<=HR*13+5); p.evaluate("()=>card.v.goTab('info')"); p.wait_for_timeout(1500); t=p.evaluate("card.v.icC.elec?.innerText.replace(/\\s+/g,' ')||''"); ok('하루 뒤에도 전력 카드가 보임','W' in t,t[:120])

@@ -32,4 +32,15 @@ with sync_playwright() as pw:
     q=tile('등 13'); p.wait_for_timeout(200); q=tile('등 13'); p.evaluate('calls.length=0'); press(*q,750); r=p.evaluate("()=>[!!card.v.pop,("+CL+")()]"); ok('선풍기를 천천히 눌러도 팝업이 열림',r[0] and not r[1],r); p.evaluate('card.v.popEnd()'); p.wait_for_timeout(400)
     p.evaluate("()=>{card.v.h.connected=false;card.v.h.connection={}}"); q=tile('등 12'); p.evaluate('calls.length=0'); press(*q,60); ok('연결이 끊기면 명령을 보내지 않음',not p.evaluate(CL),p.evaluate(CL)); p.evaluate("()=>{delete card.v.h.connected;delete card.v.h.connection}")
     ok('화면 오류 없음',not [e for e in ERR if '설정' not in str(e)],ERR); b.close()
+    # 3D 파일을 못 받았다가 되는 경우, 그래픽을 잃은 경우
+    b,p=page(pw,900,700); c=json.load(open(ROOT+'tests/fixtures/auto.json')); n=[0]
+    def rt(r):
+        n[0]+=1
+        r.abort() if n[0]<=1 else r.continue_()
+    p.route('**/home3d-three*',rt); p.evaluate("(c)=>{document.body.innerHTML='';const v=document.createElement('home-dashboard-3d');v.style.cssText='position:fixed;inset:0;display:block';v.setConfig(c);v.hass=H;document.body.append(v);window.card=v}",c)
+    def wait(n,j):
+        try: p.wait_for_function(j,timeout=90000); ok(n,True)
+        except Exception as e: ok(n,False,e)
+    wait('3D 파일을 못 받으면 도면으로 보여 줌',"card.v?.ld?.textContent.includes('간단한 도면')"); wait('조금 뒤 스스로 다시 받아 3D가 나옴',"card.v?.up")
+    p.evaluate("()=>{window.o=card.v.R;o.getContext().getExtension('WEBGL_lose_context').loseContext()}"); wait('그래픽을 잃어도 스스로 다시 그림',"card.v.up&&card.v.R&&card.v.R!==o"); b.close()
 print('실패',bad); sys.exit(bool(bad))
