@@ -7,7 +7,7 @@
 cd "$(dirname "$0")"; export PYTHONDONTWRITEBYTECODE=1; cp fixtures/*.json /tmp/; L=${H3D_LOG:-/tmp/h3d-test}; rm -rf "$L"; mkdir -p "$L"
 Q=; [ "$1" = quick ] && { Q=1; shift; }; T="$*"; [ -z "$T" ] && [ -z "$Q" ] && T=$(ls e*.py th2.py aud.py nan2.py | grep -v '^et' | sed 's/\.py//')
 exec > >(tee $L/all.txt)
-P=$((14000 + RANDOM % 20000)); run() { PORT=$2 timeout 580 python3 $1.py > $3/$1.log 2>&1; r=$?; if [ $r != 0 ] || grep -qE '실패 \[.+\]|^실패 [^[]' $3/$1.log; then echo "실패: $1 ($r)"; grep -hE '실패|Error' $3/$1.log | cut -c1-300 | head -4; fi; }; export -f run
+P=$((14000 + RANDOM % 20000)); run() { PORT=$2 timeout ${LIMIT:-580} python3 $1.py > $3/$1.log 2>&1; r=$?; if [ $r != 0 ] || grep -qE '실패 \[.+\]|^실패 [^[]' $3/$1.log; then echo "실패: $1 ($r)"; grep -hE '실패|Error' $3/$1.log | cut -c1-300 | head -4; fi; }; export -f run
 # 고른 시험만 돌릴 때도 dist는 늘 src로 다시 만들어 맞춰 봄 (안 그러면 예전 dist를 시험하게 됨)
 cp -r ../dist $L/dist0; node ../src/build.mjs > /dev/null || echo "실패: 빌드"; diff -rq $L/dist0 ../dist > /dev/null || echo "실패: dist가 src와 달랐습니다. 방금 다시 만들었으니 dist도 함께 저장하세요"
 [ -z "$*" ] && { node ../tools/readme.mjs --check || echo "실패: README"

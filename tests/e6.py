@@ -1,17 +1,42 @@
+"""내 3D 파일(GLB): 읽히는 파일, 못 읽는 파일마다 까닭 알려 주기, 밖으로 나가는 주소 막기, 크기 바꾸기. 시험 파일은 여기서 만듦(/tmp/local)"""
 from et import *
-import time
+import struct
+bad=[]
+def ok(n,c,x=''): print(('통과 ' if c else '실패 ')+n,'' if c else str(x)[:500]); c or bad.append(n)
+def glb(name,size,off=(0,0,0),tri=None,draco=False,img=None,empty=False):
+    """크기 size인 상자 하나. off만큼 옮겨 두어 가운데 맞추기도 봄"""
+    w,h,d=size; P=[(x*w/2+off[0],y*h+off[1],z*d/2+off[2]) for x in(-1,1) for y in(0,1) for z in(-1,1)]; I=[0,1,3,0,3,2,4,6,7,4,7,5,0,4,5,0,5,1,2,3,7,2,7,6,0,2,6,0,6,4,1,5,7,1,7,3]; I=(I*(tri*3//36+1) if tri else I)
+    v=b''.join(struct.pack('<3f',*q) for q in P); u=struct.pack('<16f',*([0,0,1,1]*4)); ix=struct.pack(f'<{len(I)}H',*I); ix+=b'\0'*(-len(ix)%4); B=v+u+ix
+    pr={'attributes':{'POSITION':0,'TEXCOORD_0':1},'indices':2,'material':0}; mt={'pbrMetallicRoughness':{'baseColorFactor':[.02,.15,.6,1],'metallicFactor':0}}; mn=[min(q[i] for q in P) for i in range(3)]; mx=[max(q[i] for q in P) for i in range(3)]
+    J={'asset':{'version':'2.0'},'scene':0,'scenes':[{'nodes':[] if empty else [0]}],'nodes':[{'mesh':0}],'meshes':[{'primitives':[pr]}],'materials':[mt],'buffers':[{'byteLength':len(B)}],'bufferViews':[{'buffer':0,'byteOffset':0,'byteLength':len(v)},{'buffer':0,'byteOffset':len(v),'byteLength':len(u)},{'buffer':0,'byteOffset':len(v)+len(u),'byteLength':len(ix)}],'accessors':[{'bufferView':0,'componentType':5126,'count':8,'type':'VEC3','min':mn,'max':mx},{'bufferView':1,'componentType':5126,'count':8,'type':'VEC2'},{'bufferView':2,'componentType':5123,'count':len(I),'type':'SCALAR'}]}
+    if img: J['images']=[{'uri':img}]; J['textures']=[{'source':0}]; mt['pbrMetallicRoughness']['baseColorTexture']={'index':0}
+    if draco: J['extensionsUsed']=J['extensionsRequired']=['KHR_draco_mesh_compression']; pr['extensions']={'KHR_draco_mesh_compression':{'bufferView':0,'attributes':{'POSITION':0}}}
+    j=json.dumps(J).encode(); j+=b' '*(-len(j)%4); open('/tmp/local/'+name,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(j)+len(B))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(B),b'BIN\0')+B)
+os.makedirs('/tmp/local',exist_ok=True); S=(.5,1.05,.6); glb('chair.glb',S,(3,2,1)); glb('chairmm.glb',[v*1000 for v in S],(3000,2000,1000)); glb('draco.glb',S,draco=True); glb('extimg.glb',S,img='http://evil.example/track.png'); glb('empty.glb',S,empty=True); glb('big.glb',S,tri=510000); open('/tmp/local/broken.glb','wb').write(b'glTFxxxxgarbage'*20); open('/tmp/local/html.glb','w').write('<!doctype html><p>login')
+if os.path.exists('/tmp/local/none.glb'): os.remove('/tmp/local/none.glb')
 made=json.load(open('/tmp/made2.json'))
 with sync_playwright() as pw:
-    b,p=page(pw); REQ=[]; p.on('request',lambda r:REQ.append(r.url)); 
+    b,p=page(pw); p.set_default_timeout(9000); REQ=[]; p.on('request',lambda r:REQ.append(r.url))
     p.evaluate("c=>{ed.setConfig(c)}",made); B(p,'집 고치기'); p.wait_for_timeout(1500); T(p,'가구'); B(p,'내 3D 파일')
-    i=p.get_by_label('파일 주소')
-    for u in ['/local/chair.glb','/local/chairmm.glb','/local/draco.glb','/local/extimg.glb','/local/broken.glb','/local/html.glb','/local/empty.glb','/local/big.glb','/local/none.glb','http://evil.example/a.glb','//evil.example/a.glb','/\\evil.example/a.glb','/local/a.js','javascript:alert(1)','']:
-        i=p.get_by_label('파일 주소'); i.fill(u); B(p,'불러오기'); p.wait_for_timeout(1500)
-        print(u,'→',p.evaluate("ed.sd.querySelector('[role=status]')?.textContent+' | '+(ed.hE.textContent||'')")); 
-        p.evaluate("ed.setTool(null)")
-    print('외부 접속',[x for x in REQ if '127.0.0.1' not in x and not x.startswith(('blob:','data:'))])
-    p.get_by_label('파일 주소').fill('/local/chairmm.glb'); B(p,'불러오기'); p.wait_for_timeout(500); q=made['rooms'][0]['rects'][0]; tap(p,(q[0]+q[2])/2,(q[1]+q[3])/2); p.wait_for_timeout(300)
-    f=lambda:p.evaluate("ed.d.furniture.at(-1)"); print('놓음',f())
-    w=p.get_by_label('폭 (m)'); w.fill('1.0'); w.press('Enter'); print('폭 1',f()['dm']); p.get_by_label('폭, 깊이, 높이를 따로 바꾸기').check(); h=p.get_by_label('높이 (m)'); h.fill('0.9'); h.press('Enter'); print('높이만',f()['dm']); p.screenshot(path='/tmp/g1.png')
-    p.evaluate("ed.edit(()=>{ed.d.furniture.push({k:'glb',url:'/local/none.glb',x:ed.d.furniture.at(-1).x+1.2,z:ed.d.furniture.at(-1).z,dm:[.5,.8,.5]})})"); p.evaluate("ed.pick({t:'fur',i:ed.d.furniture.length-1})"); p.wait_for_timeout(600); print('없는 파일 알림',p.locator('.sd .er').all_text_contents())
-    B(p,'3D로 보기'); p.wait_for_timeout(9000); p.screenshot(path='/tmp/g2.png'); print('ERR',ERR); json.dump(p.evaluate('ed.out()'),open('/tmp/glbhouse.json','w')); b.close()
+    def go(u):
+        p.evaluate("ed.setTool(null)"); i=p.get_by_label('파일 주소'); i.fill(u); B(p,'불러오기'); p.wait_for_function("ed.tool?.g||(ed.sd.querySelector('p[role=status].er')?.textContent)",timeout=9000)
+        return p.evaluate("[ed.tool?.g?.dm||null,ed.tool?.g?ed.hE.textContent||ed.say:ed.sd.querySelector('p[role=status].er').textContent]")
+    r=go('/local/chair.glb'); ok('GLB를 읽고 실제 크기를 알려 줌',r[0] and all(abs(a-c)<.002 for a,c in zip(r[0],S)) and '0.50 × 0.60 × 1.05' in r[1],r)
+    r=go('/local/chairmm.glb'); ok('밀리미터로 만든 파일은 미터로 바꿈',r[0] and all(abs(a-c)<.002 for a,c in zip(r[0],S)),r); r=go('/local/extimg.glb'); ok('밖의 그림을 가리키는 파일은 모양만 읽음',bool(r[0]),r)
+    for u,w in (('/local/draco.glb','압축된'),('/local/broken.glb','읽지 못했습니다'),('/local/html.glb','읽지 못했습니다'),('/local/empty.glb','모양이 없습니다'),('/local/big.glb','너무 복잡'),('/local/none.glb','파일이 없습니다')): r=go(u); ok(f'{u}: 까닭을 알려 주고 놓지 않음',r[0] is None and w in r[1],r)
+    n=len(REQ)
+    for u in ('http://evil.example/a.glb','//evil.example/a.glb','/\\evil.example/a.glb','/local/a.js','javascript:alert(1)',''): r=go(u); ok(f'주소 "{u}"는 받지 않음',r[0] is None and '/local/' in r[1],r)
+    ok('받지 않는 주소로는 요청도 하지 않음',REQ[n:]==[],REQ[n:])
+    go('/local/chairmm.glb'); q=made['rooms'][0]['rects'][0]; n=len(made['furniture']); C=((q[0]+q[2])/2,(q[1]+q[3])/2); tap(p,*C); p.wait_for_timeout(300); f=lambda:p.evaluate("ed.d.furniture.at(-1)")
+    v=f(); ok('누른 자리에 놓임',p.evaluate('ed.d.furniture.length')==n+1 and v['k']=='glb' and v['url']=='/local/chairmm.glb' and v['room']==made['rooms'][0]['id'] and abs(v['x']-C[0])<.05 and abs(v['z']-C[1])<.05,v)
+    w=p.get_by_label('폭 (m)'); w.fill('1.0'); w.press('Enter'); v=f()['dm']; ok('폭을 두 배로 하면 모두 같은 비율로 커짐',all(abs(a-c)<.01 for a,c in zip(v,(1,2.1,1.2))),v); p.get_by_label('폭, 깊이, 높이를 따로 바꾸기').check(); h=p.get_by_label('높이 (m)'); h.fill('0.9'); h.press('Enter'); v=f()['dm']; ok('따로 바꾸기를 켜면 높이만 바뀜',all(abs(a-c)<.01 for a,c in zip(v,(1,.9,1.2))),v); p.screenshot(path='/tmp/g1.png')
+    p.evaluate("ed.edit(()=>{ed.d.furniture.push({k:'glb',url:'/local/none.glb',x:ed.d.furniture.at(-1).x+1.2,z:ed.d.furniture.at(-1).z,dm:[.5,.8,.5]})})"); p.evaluate("ed.pick({t:'fur',i:ed.d.furniture.length-1})"); p.wait_for_timeout(600); r=p.locator('.sd .er').all_text_contents(); ok('놓은 뒤 파일이 없어지면 옆 칸에서 알려 줌',any('none.glb' in x and '파일이 없습니다' in x for x in r),r)
+    B(p,'3D로 보기'); p.wait_for_function('ed.v3&&ed.v3.v&&ed.v3.v.up',timeout=120000); p.wait_for_timeout(1500); p.screenshot(path='/tmp/g2.png')
+    ok('파일이 하나 없어도 집은 뜸',p.evaluate("!!ed.v3.v.up")); json.dump(p.evaluate('ed.out()'),open('/tmp/glbhouse.json','w'))
+    # 빈 방에 둘만 놓고 그려진 크기를 잼 (정적인 것은 재질별로 합쳐지므로 꼭짓점으로)
+    r=p.evaluate("""async()=>{document.body.innerHTML='<div id=q style="width:900px;height:600px"></div>';const e=document.createElement('home-dashboard-3d'),F=[{k:'glb',url:'/local/chairmm.glb',x:1.5,z:3,dm:[1,.9,1.2]},{k:'glb',url:'/local/none.glb',x:4.5,z:3,dm:[.5,.8,.5]}];e.setConfig({type:'custom:home-dashboard-3d',rooms:[{id:'a',name:'방',rects:[[0,0,6,6]]}],walls:[],devices:[],furniture:F});e.hass=H;q.append(e);const t=performance.now();while(!e.v?.up&&performance.now()-t<60000)await new Promise(r=>setTimeout(r,200));
+      const R=F.map(()=>[9,9,9,-9,-9,-9]);e.v.sc.updateMatrixWorld(true);e.v.sc.traverse(o=>{const a=o.isMesh&&o.geometry.attributes.position;if(!a)return;const c=o.position.clone();for(let i=0;i<a.count;i++){c.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(c.y<.01||c.y>1.5)continue;F.forEach((f,k)=>{if(Math.abs(c.x-f.x)<1&&Math.abs(c.z-f.z)<1){const v=[c.x-f.x,c.y,c.z-f.z];v.forEach((n,j)=>{R[k][j]=Math.min(R[k][j],n);R[k][j+3]=Math.max(R[k][j+3],n)})}})}});return R}""")
+    ok('3D에 정한 크기대로, 놓은 자리를 가운데로 그려짐',all(abs(a-c)<.02 for a,c in zip((r[0][0],r[0][3],r[0][4],r[0][2],r[0][5]),(-.5,.5,.9,-.6,.6))),r); ok('없는 파일은 같은 크기의 상자로',all(abs(a-c)<.02 for a,c in zip((r[1][0],r[1][3],r[1][4],r[1][2],r[1][5]),(-.25,.25,.8,-.25,.25))),r)
+    x=[x for x in REQ if '127.0.0.1' not in x and not x.startswith(('blob:','data:'))]; ok('밖으로 나간 요청 없음',not x,x); b.close()
+E_=[e for e in ERR if 'parallel' not in e and 'none.glb' not in e and 'GLTFLoader' not in e]; ok('콘솔 오류 없음',not E_,E_[:4])
+print('실패',bad); sys.exit(bool(bad))

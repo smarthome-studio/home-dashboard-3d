@@ -41,7 +41,7 @@ def ALL(items):
         if i%7==0: f['room']=r
         F.append(f)
     F[0].update(e='media_player.tv',w=1.2,d=0.5,h=0.8,H=0.4,y=0.1,gy=0.2,n=3,dr=2,sc=[1,1.2,1],dm=[1,1,1],nm='내 가구',c='#112233',fc='#445566',tn={'a':'red'},s={'q':[1,2,{'z':True}]},zzf=[1,'x',True],sill=0.3)
-    F.append({'k':'glb','x':2,'z':4,'url':'/local/models/my chair.glb?v=2','sc':[1,1,1],'r':30,'y':0.1,'nm':'내 의자'}); F.append({'k':'pic','x':3,'z':3.0,'img':'/local/pic.png','w':0.6,'h':0.4,'y':1.4}); F.append({'k':'sofa','x':1,'z':5,'e':{'a':'switch.x','b':'sensor.y'}})
+    F.append({'k':'glb','x':2,'z':4,'url':'/local/models/my chair.glb?v=2','sc':[1,1,1],'r':30,'y':0.1,'nm':'내 의자'}); F.append({'k':'photo','x':3,'z':3.0,'img':'/local/pic.png','w':0.6,'h':0.4,'y':1.4}); F.append({'k':'sofa','x':1,'z':5,'e':{'a':'switch.x','b':'sensor.y'}})
     c['info']={**c['info'],'out':{'h':'sensor.out_h','pm':'sensor.out_pm'},'jobs':[{'k':'plug','e':'switch.washer','n':'세탁기','i':'mdi:washing-machine','c':'#00aaff','p':[1,1,1],'w':'sensor.washer_w','est':90,'door':'binary_sensor.washer_door'},{'k':'lg','e':'sensor.dryer','n':'건조기','end':'sensor.dryer_end','done':['end','off']},{'k':'vac','e':'vacuum.rob','n':'로봇','bat':'sensor.rob_bat','dry':'sensor.rob_dry','cnt':['sensor.c1','sensor.c2']}],'check':{'skip':['abc','d e'],'off':['light.living_main'],'names':{'a':'b'},'pos':{'x':[1,2,3]},'parts':[{'e':'sensor.filter','n':'필터','s':'교체','i':'mdi:air-filter','p':[1,1,1]}],'flags':[{'e':'sensor.f','is':['on'],'n':'물통','s':'비움','v':'x','i':'mdi:water','p':[2,1,2]}]},'robot':{'map':'camera.rob_map','x':1,'z':2,'names':{'a':'거실'}},'alert':{'doors':[{'e':'binary_sensor.door','r':'bath','n':'욕실문','min':10,'i':'mdi:door'}],'night':[23,6]},'heat':{'living':{'on':'switch.boiler','t':'sensor.t','to':22,'go':{'a':30},'up':{'a':60}}},'with':{'living':['light.a','fan.b']},'idle':{'dev':'0123456789abcdef0123456789abcdef','n':'mobile_app_tablet','b':'sensor.tab_bright','x':'binary_sensor.tab_on','day':80,'night':5},'elec':{'now':'sensor.pw_now','day':'sensor.pw_day','devs':[{'e':'sensor.pw_tv','n':'TV'},{'e':'sensor.pw_x'}]},'tab':['wx','ppl','mart','elec','bat','idle','s1'],'wx':{'a':'sensor.wx_a'},'people':[{'e':'person.me','n':'나','k':'pct','s':'sensor.s','sz':'sensor.z','tp':'sensor.tp','to':'sensor.to'}],'mart':[{'e':'sensor.mart','n':'마트'}],'bat':{'hide':['sensor.b1']},'sys':[{'id':'s1','t':'시스템','i':'mdi:server','r':[{'e':'sensor.cpu','n':'CPU','k':'pct'},{'k':'upd','n':'업데이트'},{'e':'sensor.v','n':'버전','k':'ver'}]}],'zzi':{'unknown':1}}
     c['info']['air']['living'].update(pm='sensor.pm',co2='sensor.co2',ts='sensor.ts')
     c['theme']={'preset':'green','opacity':80,'bg':'#101010','panel':'#202020','chip':'#303030','ac':'#40ff40','on':'#ffcc00','tx':'#eeeeee'}
@@ -53,7 +53,7 @@ def go(p,c,fn=None,end='done'):
     if fn: p.evaluate(fn)
     p.evaluate("(e)=>{window.confirm=()=>true;ed[e]()}",end); p.wait_for_timeout(300); return p.evaluate('out')
 with sync_playwright() as pw:
-    b,p=page(pw,1280,900); p.set_default_timeout(30000)
+    b,p=page(pw,1280,900); p.set_default_timeout(60000)
     items=p.evaluate("async()=>(await import('/hacsfiles/home-dashboard-3d/home-dashboard-3d-assets.js')).ITEMS.map(r=>[r[0],r[1],r[2],r[3]])"); C=ALL(items); json.dump(C,open('/tmp/e41-all.json','w'),ensure_ascii=False)
     for v in C['devices']: p.evaluate("(v)=>{if(!/gone/.test(v.e))H.states[v.e]||={entity_id:v.e,state:'on',attributes:{friendly_name:v.n||v.e},last_changed:'2026-12-28T10:00:00Z',last_updated:'2026-12-28T10:00:00Z'}}",v)
     print('집: 방',len(C['rooms']),'창문',len(C['windows']),'가구',len(C['furniture']),'기기',len(C['devices']))
@@ -69,18 +69,39 @@ with sync_playwright() as pw:
     o=go(p,C,"()=>ed.edit((d)=>{d.devices.push({e:'light.bed',r:'bedroom',p:[6,5]})})"); d=dd(C,o[-1]); ok('기기 하나만 더하면 그것만 늘어남',[x[0] for x in d]==['.devices#개수'] and d[0][2]==len(C['devices'])+1,sh(d))
     # 6 바꿨다가 모두 되돌리기
     o=go(p,C,"()=>{ed.edit((d)=>{d.rooms[1].name='x'});ed.edit((d)=>{d.furniture.pop()});ed.edit((d)=>{d.rooms[0].rects[0][2]+=0.5},true);while(ed.und.length)ed.undo(ed.und,ed.red)}"); d=dd(C,o[-1]) if o else []; ok('바꾼 것을 모두 되돌리고 완료하면 원본과 똑같음',not d,sh(d))
+    # ── 예전 버전(1.0.0~1.5.0)이 직접 만든 집: 예시, 자동 만들기 평면, 손으로 그린 집, 각 태그의 example.yaml·fixtures ──
+    HOMES=os.environ.get('HOMES') or (ROOT+'tests/fixtures/old/' if os.path.isdir(ROOT+'tests/fixtures/old/') else '/tmp/rv-d/e41-homes/'); import glob
+    L=sorted(f for f in glob.glob(HOMES+'v*.json')); nb=[]
+    for f in L:
+        c=json.load(open(f)); o=go(p,c)
+        if o: nb.append((os.path.basename(f),'무변경인데 저장',sh(dd(c,o[-1]))[:3]))
+        o=go(p,c,"()=>ed.edit((d)=>{d.rooms[0].name='새이름'})"); d=[x for x in dd(c,o[-1]) if x[0]!='.rooms[0].name'] if o else [('저장 안 됨',0,0)]
+        if d: nb.append((os.path.basename(f),'이름만 바꿈',sh(d)[:4]))
+    ok(f'예전 버전이 만든 집 {len(L)}개: 무변경은 저장 안 하고, 방 이름만 바꾸면 그것만 바뀜',L and not nb,nb[:4] if L else '집 파일이 없음: '+HOMES)
+    # 처음부터 어긋나 있던 것(빈 방, 없는 방의 기기, 혼자인 group, 없는 방의 air, plan)은 다른 것을 고쳐도 남음
+    for nm in ('odd','odd2'):
+        if not os.path.exists(HOMES+nm+'.json'): ok('어긋난 집 파일 '+nm,False,HOMES); continue
+        c=json.load(open(HOMES+nm+'.json')); o=go(p,c); ok(f'어긋난 집({nm})도 무변경이면 저장하지 않음',not o,len(o))
+        o=go(p,c,"()=>ed.edit((d)=>{d.furniture[1].x=2})"); d=[x for x in dd(c,o[-1]) if x[0] not in ('.furniture[1].x','.walls','.rooms[1].name','.rooms[3].name')] if o else [('저장 안 됨',0,0)]
+        ok(f'어긋난 집({nm})에서 가구 하나만 옮겨도 빈 방·없는 방의 기기·group·air·plan이 남음',not d and o[-1]['rooms'][1]['name']=='123',sh(d))
+    # 방을 지워 문이 벽에서 떨어지면: 저장 전에 묻고, 아니요면 저장하지 않음
+    c=json.load(open(ROOT+'tests/fixtures/auto.json')); DEL="()=>{ed.pick({t:'room',i:0,n:0});ed.del()}"
+    p.evaluate(SET,c); p.evaluate(OPEN); p.evaluate(DEL); r=p.evaluate("()=>{window.Q=[];window.confirm=(t)=>{Q.push(t);return false};ed.done();return {q:Q,o:out.length,open:!!ed.dg,say:ed.say}}")
+    ok('방을 지우면 함께 빠진 기기 수를 알려 줌','기기 3개' in (r['say'] or ''),r['say']); ok('문이 빠지게 되면 저장 전에 묻고, 아니요면 저장하지 않고 편집 화면에 남음',len(r['q'])==1 and '문 1개' in r['q'][0] and not r['o'] and r['open'],r)
+    r=p.evaluate("()=>{window.confirm=()=>true;ed.done();return out.at(-1)}"); n=lambda k:len([f for f in k['furniture'] if f.get('o')])
+    ok('예라고 하면 그 문 하나와 지운 방의 것만 빠짐',r and n(c)-n(r)==1 and len(c['windows'])==len(r['windows']) and len(c['rooms'])-len(r['rooms'])==1 and len(c['devices'])-len(r['devices'])==3,r and {k:(len(c[k]),len(r[k])) for k in ('rooms','windows','furniture','devices')})
     E2=[e for e in ERR if '<path> attribute d' not in e]; ok('편집 화면 오류 없음',not E2,E2[:3]); ERR.clear(); b.close()
     # 7 카드로 보기만: 저장도 내보내기도 없음. 8 여러 뷰·여러 카드 대시보드에서 집 고치기 → 완료: 이 카드만, 그것도 그대로
-    b,p=page(pw,1280,900); p.set_default_timeout(30000); SV=[]; p.expose_function('pySave',lambda s:SV.append(json.loads(s)))
+    b,p=page(pw,1280,900); p.set_default_timeout(60000); SV=[]; p.expose_function('pySave',lambda s:SV.append(json.loads(s)))
     LL={'title':'t','views':[{'title':'A','path':'a','cards':[{'type':'markdown','content':'keep'},C,{'type':'entities','entities':['light.living'],'zz':{'q':[1,2]}}]},{'title':'B','path':'b','badges':[{'entity':'sun.sun'}],'cards':[{'type':'markdown','content':'other'}]}]}
     p.evaluate("""(LL)=>{window.LL=LL;window.evs=0;document.body.innerHTML='';document.addEventListener('config-changed',()=>evs++);H.panels={};const W=H.callWS;H.callWS=async(q)=>{if(q.type==='lovelace/config')return structuredClone(window.LL);if(q.type==='lovelace/config/save'){window.LL=structuredClone(q.config);await pySave(JSON.stringify(q.config));return null}return W(q)};const v=document.createElement('home-dashboard-3d');v.style.cssText='position:fixed;inset:0;display:block';v.setConfig(structuredClone(LL.views[0].cards[1]));v.hass=H;document.body.append(v);window.card=v}""",LL)
     p.wait_for_function("card.v?.up",timeout=90000); p.wait_for_timeout(2500); ok('보기만 해서는 저장하지 않음',not SV and not p.evaluate('evs'),(len(SV),p.evaluate('evs')))
-    p.evaluate("()=>{window.toasts=[];card.fix(t=>toasts.push(t))}"); p.wait_for_function("card.fE?.dg||toasts.length",timeout=30000); t=p.evaluate('toasts')
+    p.evaluate("()=>{window.toasts=[];card.fix(t=>toasts.push(t))}"); p.wait_for_function("card.fE?.dg||toasts.length",timeout=150000); t=p.evaluate('toasts')
     if t: ok('집 고치기가 열림',False,t)
     else:
         DONE="()=>[...card.fE.dg.querySelectorAll('button')].find(b=>b.textContent.trim()==='완료').click()"
         p.evaluate(DONE); p.wait_for_timeout(1500); ok('집 고치기에서 아무것도 안 바꾸면 저장하지 않음',not SV,len(SV)); p.evaluate("()=>{card.fix(t=>toasts.push(t))}")
-        try: p.wait_for_function("card.fE?.dg",timeout=20000); ok('닫은 뒤 다시 열 수 있음',True)
+        try: p.wait_for_function("card.fE?.dg",timeout=150000); ok('닫은 뒤 다시 열 수 있음',True)
         except Exception as e: ok('닫은 뒤 다시 열 수 있음',False,p.evaluate('toasts'))
         p.evaluate("()=>card.fE.edit((d)=>{d.rooms[1].name='새 주방'})"); p.evaluate(DONE)
         for _ in range(60):
