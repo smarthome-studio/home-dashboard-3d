@@ -63,7 +63,7 @@ M = [
     ('M62', U, 'if ([...had].some((id) => !now.has(id))) SC.dropRooms(c, gone);', '', '저장할 때 사라진 방의 기기·센서를 정리하지 않음', ED + ' e43'),
     ('M63', E, "m = PRV(String(m).replace(/[\\r\\n\\t]+/g, ' '), this.h.states).slice(0, 400);", "m = String(m).replace(/[\\r\\n\\t]+/g, ' ').slice(0, 400);", 'HA 로그에 방·기기 이름, 엔티티, /local 주소를 가리지 않고 씀', 'inv_privacy@SIZES=PC e23 e21'),
     ('M39', U, "this.say = ''; b.push(JSON.stringify(this.d));", "this.say = '';", '되돌리면 다시 하기가 쌓이지 않음', ED),
-    ('M40', U, "if (JSON.stringify(this.d) !== was) this.mark(was); this.all(); }", "this.mark(was); this.all(); }", '바뀐 것이 없어도 되돌리기 칸이 늘고 다시 하기가 지워짐', ED),
+    ('M40', U, "if (JSON.stringify(this.d) !== was) this.mark(was); this.all(); }", "this.mark(was); this.all(); }", '바뀐 것이 없어도 되돌리기 칸이 늘고 다시 하기가 지워짐', 'e43 ' + ED),
     ('M41', U, 'if (this.und.length > 80) this.und.shift(); this.red.length = 0;', 'if (this.und.length > 80) this.und.shift();', '새로 고친 뒤에도 예전 다시 하기가 남음', 'e43 ' + ED),
     ('M42', U, 'if (this.dg?.open || (this.c && this.isConnected', 'if ((this.c && this.isConnected', '고치는 중에 밖에서 온 설정이 덮어씀', ED + ' e27'),
     ('M43', U, "if (JSON.stringify(this.d) !== this.t0 && !confirm('바꾼 내용을 버리고 닫을까요?')) return;", '', '고친 것을 묻지 않고 버림', ED + ' e27'),
