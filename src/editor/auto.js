@@ -19,7 +19,7 @@ Object.assign(Home3dEditor.prototype, {
     const H = this.hs || {}, R = H.entities || {}, M = Object.create(null); for (const [id, x] of Object.entries(H.areas || {})) M[id] = { id, name: x.name || id, floor: x.floor_id || '', k: kindOf(x.name || id), dev: [], op: [], sen: {} };
     for (const e of Object.keys(H.states || {})) {
       const r = R[e], A = M[r?.area_id || H.devices?.[r?.device_id]?.area_id]; if (!A || r.hidden || r.entity_category) continue; const D = dom(e), a = H.states[e].attributes || {}, dc = a.device_class;
-      if (KINDS[D] && D !== 'switch') A.dev.push(e); else if (D === 'binary_sensor' && OPN.test(dc)) A.op.push(e); else if (D === 'sensor') { const q = { temperature: 't', humidity: 'h', pm25: 'pm', carbon_dioxide: 'co' }[dc]; if (q && !/cpu|칩|chip|프로세서|냉장|냉동|수온|물 ?온도|디스크|disk/i.test(this.nm(e) + e)) A.sen[q] ||= e; }
+      if (KINDS[D] && D !== 'switch') A.dev.push(e); else if (D === 'binary_sensor' && OPN.test(dc)) A.op.push(e); else if (D === 'sensor') { const q = { temperature: 't', humidity: 'h', pm25: 'pm', carbon_dioxide: 'co2' }[dc]; if (q && !/cpu|칩|chip|프로세서|냉장|냉동|수온|물 ?온도|디스크|disk/i.test(this.nm(e) + e)) A.sen[q] ||= e; }
     }
     const L = Object.values(M), fl = {}; for (const x of L) fl[x.floor] = (fl[x.floor] || 0) + 1; const top = Object.keys(fl).sort((a, b) => fl[b] - fl[a])[0]; /* 방 이름 같지 않고 기기도 없는 구역(분류용으로 만든 것)은 뺌. 모든 구역이 비었으면 이름만으로 모두 넣음 */ const some = L.some((x) => x.dev.length + x.op.length); for (const x of L) { x.sure = x.k !== 'bed' || ROOM.test(x.name); x.no = some && !x.sure && !(x.dev.length + x.op.length); x.on = x.k !== 'out' && !x.no && (x.floor === top || !x.floor); } return L.sort((a, b) => b.on - a.on || a.name.localeCompare(b.name));
   },
@@ -96,7 +96,7 @@ Object.assign(Home3dEditor.prototype, {
       if (!o.fly) { const b = box(f); if (b[0] < q[0] - 0.12 || b[1] < q[1] - 0.12 || b[2] > q[2] + 0.12 || b[3] > q[3] + 0.12) return null; if (!o.flat && no.some((c) => hit(b, c))) return null; if (o.tall && WZ.some((c) => hit(b, c))) return null; if (!o.flat) no.push(b); } d.furniture.push(f); return f; }; return put;
   },
   /* 빈 방(가구가 하나도 없는 방). 야외와 복도는 채울 것이 없어 뺌 */
-  empty() { const d = this.d; return d.rooms.filter((r) => !/^(out|hall)$/.test(kindOf(r.name)) && r.rects.length && !d.furniture.some((f) => !f.o && r.rects.some((q) => inQ(q, f.x, f.z)))); },
+  empty() { const d = this.d, L = d.rooms.filter((r) => !/^(out|hall)$/.test(kindOf(r.name)) && r.rects.length && !d.furniture.some((f) => !f.o && r.rects.some((q) => inQ(q, f.x, f.z)))); return L.every((r) => kindOf(r.name) === 'entry') ? [] : L; /* 현관만 남았으면 비워 둬도 됨 */ },
   /* 직접 그린 방에 가구 채우기. 이미 있는 가구와 문, 통로, 창문은 피함 */
   async fill(L) {
     if (this.fl) return; const g = this.dg; this.fl = true; if (!AS) { this.say = '가구 목록을 불러오고 있습니다'; this.all(); } try { await loadAs(); } finally { this.fl = false; } if (this.dg !== g) return; /* 기다리는 동안 닫았거나 다시 연 화면 */ const E = this.empty(); L = E.filter((r) => L.some((k) => k.id === r.id)); if (!AS) { this.say = '가구 목록을 불러오지 못했습니다. 새로 고친 뒤 다시 해 주세요'; return this.all(); }
