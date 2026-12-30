@@ -455,7 +455,7 @@ class Home3dEditor extends HTMLElement {
     if (t.k === 'fur') { const it = t.g ? [0, 'glb', 0, t.g] : AS?.ITEMS.find((q) => q[1] === t.f), r = this.rAt(x, z); if (!it) return; this.mark(); const f = { k: it[1].split('#')[0], x: r3(x), z: r3(z), ...clone(it[3]), ...(r ? { room: r.id } : {}) }, lv = this.lvl(x, z); if (lv) f.gy = r3((f.gy || 0) + lv); d.furniture.push(f); this.sel = { t: 'fur', i: d.furniture.length - 1 }; this.tool = null; this.wallSnap(f, true); if (SEAT.test(f.k)) setY(f, this.seat(f)); this.all(); }
   }
   mkDev(e, r, x, z) {
-    const D = dom(e), a = this.hs?.states[e]?.attributes || {}, n = this.nm(e), v = { e, r: r.id, n: n.startsWith(r.name + ' ') ? n.slice(r.name.length + 1) : n, p: [x, z, ...(D === 'light' ? (/스탠드|협탁|침대등/.test(n) ? [1.3] : /간접|라인|스트립/.test(n) ? [0.3] : []) : [KINDS[D]?.[2] ?? 1])] }, m = a.supported_color_modes || [];
+    const D = dom(e), a = this.hs?.states[e]?.attributes || {}, n = this.nm(e).replace(/^(.+?)\s+\1$/, '$1'), v = { e, r: r.id, n: n.startsWith(r.name + ' ') ? n.slice(r.name.length + 1) : n, p: [x, z, ...(D === 'light' ? (/스탠드|협탁|침대등/.test(n) ? [1.3] : /간접|라인|스트립/.test(n) ? [0.3] : []) : [KINDS[D]?.[2] ?? 1])] }, m = a.supported_color_modes || [];
     if (D === 'light') { if (m.some((q) => q !== 'onoff')) v.dim = true; if (m.includes('color_temp')) v.ct = [a.min_color_temp_kelvin || 2000, a.max_color_temp_kelvin || 6500]; } if (D === 'climate') { const h = a.hvac_modes || []; if (h.includes('cool')) v.modes = h.filter((q) => ['cool', 'dry', 'fan_only', 'heat', 'auto'].includes(q)); else { v.boiler = true; v.confirm = true; } } if (D === 'switch') v.confirm = true; return v;
   }
   /* 바닥 높이(단) */
