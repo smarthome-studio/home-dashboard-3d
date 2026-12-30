@@ -22,7 +22,7 @@ SHOW = os.environ.get('SHOW'); FULL = os.environ.get('FULL')
 HS = houses(('one', 'two', 'risky', 'names', 'fx', 'old', 'big', 'example')); HS['방을 가리키는 집'] = house_refs(); SZ = {n: (w, h, t) for n, w, h, t in SIZES}
 PICK = ['방을 가리키는 집', '방 둘', '이상한 이름', '시험용 cfg', '예전 v1.0.0-yaml', '예전 v1.3.2-auto3', '예시 집', '방 하나']
 PLAN = [(n, ('PC', '폰')[i % 2]) for i, n in enumerate(PICK if not FULL else PICK + [n for n in HS if n not in PICK and not n.startswith('예전 odd')])] + [('방을 가리키는 집', 'PC')]
-if os.environ.get('HOUSE'): PLAN = [(os.environ['HOUSE'], os.environ.get('SIZE', 'PC'))]
+if os.environ.get('HOUSE'): PLAN = [(os.environ['HOUSE'].replace('_', ' '), os.environ.get('SIZE', 'PC'))]  # 빈칸 대신 _ 를 써도 됨
 EDSKIP = ('취소', '완료', '저장된 것 지우기', '같이 보기', '3D로 보기', '크게 보기', '되돌리기', '다시 하기', '백업', '자료', 'AI')
 D = "JSON.stringify(ed.d)"
 SAVED = []  # (이름, 저장된 설정) → 끝에 한꺼번에 형식 검사
@@ -65,7 +65,7 @@ def run(pw, hn, sn):
     while seen('|다시 하기|') and re_ < 200: h.find('|다시 하기|'); re_ += 1
     dr = p.evaluate(D)
     ok(N + f'고친 뒤에는 다시 하기가 비어 있음 (누른 것 {steps}개, 집이 바뀐 것 {len(trail) - 1}번)', not V['다시 하기가 남음'], V['다시 하기가 남음'][:3])
-    ok(N + f'되돌리기는 한 번에 한 걸음씩 실제로 집을 바꿈 ({un}번)', not V['헛 되돌리기'] and un == len(trail) - 1, (V['헛 되돌리기'][:5], un, len(trail) - 1))
+    ok(N + f'되돌리기는 한 번에 한 걸음씩 실제로 집을 바꿈 ({un}번)', not V['헛 되돌리기'] and un >= len(trail) - 1, (V['헛 되돌리기'][:5], un, len(trail) - 1))  # 글자를 한 자씩 넣으면 걸음이 더 많을 수 있음
     ok(N + '끝까지 되돌리면 처음 집과 똑같음', du == d0, [k for k in json.loads(d0) if json.loads(d0).get(k) != json.loads(du).get(k)])
     ok(N + f'끝까지 다시 하면 고친 집과 똑같음 ({re_}번)', dr == d1 and re_ == un, (re_, un, [k for k in json.loads(d1) if json.loads(d1).get(k) != json.loads(dr).get(k)]))
     # 3. 완료: 한 번만 저장, 저장된 것이 온전함
@@ -77,8 +77,12 @@ def run(pw, hn, sn):
     # 4. 방 하나 지우기 (방이 둘 이상인 집)
     if len(c['rooms']) >= 2:
         for i in (0, 1):
-            h, o = start(); h.find('button||방#'); rid = c['rooms'][i]['id']; sel = h.find(f'도면|room|{i}') and h.wait('button||지우기', 5000) and h.find('button||지우기'); settle(p)
-            gone = rid not in [r['id'] for r in json.loads(p.evaluate(D))['rooms']]
+            h, o = start(); h.find('button||방#'); rid = c['rooms'][i]['id']; nm = re.split(r'[\d.:°%]', c['rooms'][i]['name'])[0].strip()[:12]; gone = False
+            for _ in range(len(c['rooms'][i]['rects']) + 1):  # 네모가 여럿인 방은 네모를 하나씩 지움. 방은 옆 칸의 방 목록에서 고름(도면에서는 가구에 가려 있을 수 있음)
+                if not (h.find('button|button|' + nm) or h.find(f'도면|room|{i}')): break
+                if not (h.wait('지우기|d|', 5000) and h.find('지우기|d|')): break
+                settle(p); gone = rid not in [r['id'] for r in json.loads(p.evaluate(D))['rooms']]
+                if gone: break
             if not gone: ok(N + f'{i + 1}번째 방을 화면에서 지울 수 있음', False, (h.log[-4:], asked[-2:])); h.find('button||취소'); closed(); continue
             h.find('button||완료'); closed(); n4 = p.evaluate('out.length'); s = p.evaluate('out.at(-1)') if n4 else None
             if not s: ok(N + f'{i + 1}번째 방을 지우고 완료하면 저장됨', False, (n4, asked[-2:])); continue
@@ -100,7 +104,7 @@ with sync_playwright() as pw:
         del ERR[:]
 R = norm_node([s for _, s in SAVED]) if SAVED else []
 er = [(n, r['er'][:2]) for (n, s), r in zip(SAVED, R) if r['er'] or not r['c']]
-ch = [(n, [k for k in s if k != 'type' and json.dumps(s.get(k), sort_keys=True) != json.dumps(r['c'].get(k), sort_keys=True)][:4]) for (n, s), r in zip(SAVED, R) if r['c'] and {k: v for k, v in s.items() if k != 'type'} != r['c']]
+ch = [(n, [k for k in set(s) | set(r['c']) if k != 'type' and json.dumps(s.get(k), sort_keys=True) != json.dumps(r['c'].get(k), sort_keys=True)][:4]) for (n, s), r in zip(SAVED, R) if r['c'] and {k: v for k, v in s.items() if k != 'type'} != {k: v for k, v in r['c'].items() if k != 'type'}]
 ok(f'저장된 설정 {len(SAVED)}개가 모두 형식 검사를 오류 없이 지남', SAVED and not er, er[:3])
 ok('저장된 설정은 형식 검사를 다시 지나도 한 글자도 안 바뀜 (편집 화면이 형식 밖의 값을 저장하지 않음)', not ch, ch[:4])
 print('실패', bad); sys.exit(bool(bad))

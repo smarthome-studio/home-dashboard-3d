@@ -8,15 +8,16 @@
    고르기: --tests "e41 inv_schema" 로 돌릴 시험을 바꿈, --all 은 잡힌 뒤에도 남은 시험을 다 돌림, --out 결과.json
 
    끝에 버그마다 '잡음 / 놓침 / 심지 못함'을 한 줄씩 찍고, 놓쳤거나 심지 못한 것이 있으면 1로 끝남.
+   잡았다는 시험은 안 심은 코드로도 한 번 돌려 보고, 거기서도 실패하면 '시험 고장'으로 적음(잡은 것으로 치지 않음).
    '심지 못함'은 코드가 바뀌어 원래 조각이 없어졌다는 뜻이니 아래 목록을 지금 코드에 맞게 고칠 것.
    버그를 더하려면 M에 (번호, 파일, 원래 조각(파일에 꼭 한 번만 나와야 함), 바꾼 조각, 설명, 관련 시험)을 넣음. 시험 이름 뒤에 @이름=값,이름=값 을 붙이면 그 환경 변수로 돎"""
 import sys, os, re, json, time, shutil, subprocess, tempfile, random
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; ROOT = os.path.dirname(HERE[:-1]) + '/'
 E = 'src/engine.js'; S = 'src/schema.js'; U = 'src/editor/ui.js'; U2 = 'src/editor/ui2.js'; A = 'src/editor/auto.js'; G = 'src/editor/geo.js'; H = 'src/html.js'
 # 관련 시험 묶음. 잡을 것 같은 것, 빨리 끝나는 것을 앞에
-CARD = 'inv_command@HOUSE=모든 기기,SIZE=PC e20 e40 e18 e42 e11 e39'
+CARD = 'inv_command@HOUSE=모든_기기,SIZE=PC e20 e40 e18 e42 e11 e39'
 SCH = 'inv_schema e26 e38 e9 e7 e31 e20 e42 e21'
-ED = 'e41 e42 e2 e1 e35 e34 e37 e17'
+ED = 'inv_save@HOUSE=방을_가리키는_집,SIZE=PC e41 e42 e2 e1 e35 e34 e37 e17'
 AU = 'e40 e18 e20 e22 e1 e27'
 ST = 'names.mjs aud guide.mjs e8 e26 e7'
 M = [
@@ -60,10 +61,10 @@ M = [
     ('M38', S, "for (const k of ['air', 'with']) if (I[k])", "for (const k of ['with']) if (I[k])", '방을 지워도 그 방의 공기 센서 설정이 남음', ED + ' e12 e43'),
     ('M61', S, 'for (const q of I.alert?.doors || []) if (gone(q.r)) delete q.r;', '', '방을 지워도 문 알림의 방 표시가 남음', ED + ' e43'),
     ('M62', U, 'if ([...had].some((id) => !now.has(id))) SC.dropRooms(c, gone);', '', '저장할 때 사라진 방의 기기·센서를 정리하지 않음', ED + ' e43'),
-    ('M63', E, "m = PRV(String(m).replace(/[\\r\\n\\t]+/g, ' ')).slice(0, 400);", "m = String(m).replace(/[\\r\\n\\t]+/g, ' ').slice(0, 400);", 'HA 로그에 방·기기 이름, 엔티티, /local 주소를 가리지 않고 씀', 'inv_privacy@SIZES=PC e23 e21'),
+    ('M63', E, "m = PRV(String(m).replace(/[\\r\\n\\t]+/g, ' '), this.h.states).slice(0, 400);", "m = String(m).replace(/[\\r\\n\\t]+/g, ' ').slice(0, 400);", 'HA 로그에 방·기기 이름, 엔티티, /local 주소를 가리지 않고 씀', 'inv_privacy@SIZES=PC e23 e21'),
     ('M39', U, "this.say = ''; b.push(JSON.stringify(this.d));", "this.say = '';", '되돌리면 다시 하기가 쌓이지 않음', ED),
     ('M40', U, "if (JSON.stringify(this.d) !== was) this.mark(was); this.all(); }", "this.mark(was); this.all(); }", '바뀐 것이 없어도 되돌리기 칸이 늘고 다시 하기가 지워짐', ED),
-    ('M41', U, 'if (this.und.length > 80) this.und.shift(); this.red.length = 0;', 'if (this.und.length > 80) this.und.shift();', '새로 고친 뒤에도 예전 다시 하기가 남음', ED),
+    ('M41', U, 'if (this.und.length > 80) this.und.shift(); this.red.length = 0;', 'if (this.und.length > 80) this.und.shift();', '새로 고친 뒤에도 예전 다시 하기가 남음', 'e43 ' + ED),
     ('M42', U, 'if (this.dg?.open || (this.c && this.isConnected', 'if ((this.c && this.isConnected', '고치는 중에 밖에서 온 설정이 덮어씀', ED + ' e27'),
     ('M43', U, "if (JSON.stringify(this.d) !== this.t0 && !confirm('바꾼 내용을 버리고 닫을까요?')) return;", '', '고친 것을 묻지 않고 버림', ED + ' e27'),
     ('M44', U, '그대로 저장할까요?\\n\\n취소를 누르면 돌아가서 빨간색으로 보이는 것을 벽으로 옮길 수 있습니다.`)) return;', '그대로 저장할까요?\\n\\n취소를 누르면 돌아가서 빨간색으로 보이는 것을 벽으로 옮길 수 있습니다.`)) {}', '문이 없어진다고 물은 뒤 아니요를 눌러도 저장', ED),
@@ -118,7 +119,7 @@ def main():
     if not a: print(__doc__); return 2
     ids = [m[0] for m in M] if 'ALL' in a else a; unknown = [i for i in ids if i != 'M00' and i not in [m[0] for m in M]]
     if unknown: print('모르는 번호', unknown); return 2
-    tmp = tempfile.mkdtemp(prefix='h3d-mut-') + '/'; logs = tmp + 'logs/'; res = {}
+    tmp = tempfile.mkdtemp(prefix='h3d-mut-') + '/'; logs = tmp + 'logs/'; res = {}; base_ok = {}
     try:
         for n in os.listdir(root):
             if n in ('.git', 'node_modules') or n.startswith('.sbx'): continue
@@ -151,6 +152,10 @@ def main():
                     row['state'] = '잡음' if row.get('by') else '놓침'
             finally:
                 if f: open(tmp + f, 'w').write(src); build()
+            # 잡았다는 시험이 버그 없이도 실패하면 잡은 것이 아님. 처음 잡은 시험마다 안 심은 코드로 한 번 돌려 봄
+            if f and row.get('by') and row['by'] != '빌드':
+                if row['by'] not in base_ok: base_ok[row['by']] = not run_test(tmp, row['by'], f'{logs}base-{row["by"].split("@")[0]}.log')[0]
+                if not base_ok[row['by']]: row['state'] = '시험 고장'; row['why'] = f'{row["by"]} 시험이 버그를 안 심어도 실패함'
             print(f'{row["state"]} {id} {d}' + (f' ← {row["by"]}' if row.get('by') else '') + '  [' + ', '.join(f'{t.split("@")[0]} {"X" if fl else "o"} {sec}초' for t, fl, sec, _ in row['ran']) + ']', flush=True)
             if out: json.dump(res, open(out, 'w'), ensure_ascii=False, indent=1)
     finally:
@@ -159,7 +164,7 @@ def main():
     print('\n── 결과 ──')
     for id, r in res.items(): print(f'{r["state"]} {id} {r["d"]}' + (f' ← {r["by"]}' if r.get('by') else '') + (f' ({r["why"]})' if r.get('why') else ''))
     n = lambda s: sum(1 for r in res.values() if r['state'] == s); base = 'M00' in res
-    print(f'잡음 {n("잡음")}, 놓침 {n("놓침")}, 심지 못함 {n("심지 못함")}')
+    print(f'잡음 {n("잡음")}, 놓침 {n("놓침")}, 심지 못함 {n("심지 못함")}' + (f', 시험 고장 {n("시험 고장")}' if n('시험 고장') else ''))
     if base: return 1 if res['M00']['state'] == '잡음' else 0  # 기준은 아무것도 실패하지 않아야 함
-    return 1 if n('놓침') or n('심지 못함') else 0
+    return 1 if n('놓침') or n('심지 못함') or n('시험 고장') else 0
 if __name__ == '__main__': sys.exit(main())

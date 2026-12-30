@@ -170,7 +170,18 @@ class Hand:
     def press(s, x, y, hold=0):
         p = s.p
         if s.touch and not hold: p.touchscreen.tap(x, y)
+        elif s.touch: s.finger(x, y, hold)
         else: p.mouse.move(x, y); p.mouse.down(); hold and p.wait_for_timeout(hold); p.mouse.up()
+    def finger(s, x, y, ms, drift=0):
+        """손가락으로 ms 동안 누르고 있다 뗌 (drift를 주면 누르다가 그만큼 밀림). 누르는 시간 자체가 시험하는 값이라 그만큼 기다림"""
+        if not getattr(s, 'cdp', None): s.cdp = s.p.context.new_cdp_session(s.p)
+        pt = lambda a, b: [{'x': a, 'y': b, 'id': 1}]; s.cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pt(x, y)})
+        if drift:
+            s.p.wait_for_timeout(ms // 3)
+            for k in range(1, 5): s.cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pt(x + drift * k / 4, y + drift * k / 4)})
+            s.p.wait_for_timeout(ms * 2 // 3)
+        else: s.p.wait_for_timeout(ms)
+        s.cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
     def step(s, skip=(), hold=0, only=()):
         """한 번 누름(hold를 주면 그만큼 길게). 누를 것이 없으면 False"""
         p = s.p; L = p.evaluate(SEEJS); sfx = '~길게' if hold else ''
