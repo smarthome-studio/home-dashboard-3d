@@ -26,10 +26,14 @@ with sync_playwright() as pw:
     def press(x,y,ms,dx=0,dy=0):
         e=lambda k,P: cd.send('Input.dispatchTouchEvent',{'type':k,'touchPoints':[{'x':a,'y':q} for a,q in P]}); e('touchStart',[(x,y)])
         if dx or dy: p.wait_for_timeout(40); e('touchMove',[(x+dx,y+dy)])
-        if ms=='pop': p.wait_for_function('!!card.v.pop'); p.wait_for_timeout(150) # 사람처럼 팝업이 뜬 것을 보고 뗌 (느린 컴퓨터는 한 장 그리는 데 1초가 넘음)
+        if ms=='pop':
+            try: p.wait_for_function('!!card.v.pop',timeout=5000)
+            except Exception: print('팝업이 안 뜸. 누른 곳',(x,y),p.evaluate("([x,y])=>{const e=card.v.S.elementFromPoint(x,y);return {gap:Math.round(performance.now()-(card.v.dT??-1e9)),el:e?.className,tx:e?.closest('.tp,.cl')?.textContent?.slice(0,20),lv:card.v.lv,ev:window.EV}}",[x,y]),flush=True)
+            p.wait_for_timeout(150) # 사람처럼 팝업이 뜬 것을 보고 뗌 (느린 컴퓨터는 한 장 그리는 데 1초가 넘음)
         else: p.wait_for_timeout(ms)
         e('touchEnd',[]); p.wait_for_timeout(500)
     def tile(k): return p.evaluate("""(k)=>{const V=card.v,b=[...V.bd.querySelectorAll('.cl .tp')].find(b=>b.textContent.includes(k));b.scrollIntoView({block:'end'});const r=b.getBoundingClientRect();return [r.x+r.width*.6,r.y+r.height/2]}""",k)
+    p.evaluate("()=>{window.EV=[];for(const n of ['pointerdown','pointermove','pointerup','pointercancel','contextmenu','click','scroll'])card.v.S.addEventListener(n,e=>EV.length<40&&EV.push([n,Math.round(performance.now()),Math.round(e.timeStamp),e.clientX|0,e.clientY|0,(e.composedPath()[0].closest?.('.tp,.cl')||{}).textContent?.slice(0,12)]),true)}")
     q=tile('등 12'); p.wait_for_timeout(200); q=tile('등 12'); p.evaluate('calls.length=0'); press(*q,'pop'); r=p.evaluate("()=>[!!card.v.pop,("+CL+")()]"); ok('조명을 길게 눌렀다 떼면 팝업만 열리고 단추는 안 눌림',r[0] and not r[1],r)
     SL="()=>{window.R0=requestAnimationFrame;window.requestAnimationFrame=f=>setTimeout(()=>R0(f),1500)}"; SB="()=>{window.requestAnimationFrame=R0;card.v.popEnd?.()}"
     for ms,n in ((1000,'화면이 바쁠 때 길게 눌러도 팝업이 열리고 조명은 안 켜짐'),(90,'화면이 바쁠 때 짧게 누르면 조명만 켜짐')):

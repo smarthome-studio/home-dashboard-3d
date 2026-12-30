@@ -3,7 +3,7 @@ from et import *
 import time
 BAD=[]
 def ok(n,c,x=''): print(('통과 ' if c else '실패 ')+n,'' if c else str(x)[:500]); c or BAD.append(n)
-APPLY="""async(c)=>{ed.setConfig({type:'custom:home-dashboard-3d',rooms:[],devices:[]});window.confirm=()=>true;const d=ed.shadowRoot.querySelector('details.ai');d.open=true;d.querySelector('textarea').value=JSON.stringify(c);d.querySelector('button.ap').click();await new Promise(r=>setTimeout(r,500));return [ed.c.rooms.length,ed.shadowRoot.querySelector('details.ai p[role=status]').textContent]}"""
+APPLY="""async(c)=>{ed.setConfig({type:'custom:home-dashboard-3d',rooms:[],devices:[]});window.confirm=()=>true;const d=ed.shadowRoot.querySelector('details.ai');d.open=true;d.querySelector('textarea').value=JSON.stringify(c);d.querySelector('button.ap').click();await new Promise(r=>setTimeout(r,500));for(let i=0;i<400&&/준비하고/.test(ed.shadowRoot.querySelector('details.ai p[role=status]')?.textContent||'');i++)await new Promise(r=>setTimeout(r,50));return [ed.c.rooms.length,ed.shadowRoot.querySelector('details.ai p[role=status]').textContent]}"""
 MK="c=>{const e=document.createElement('home-dashboard-3d');document.body.innerHTML='';e.style.height='800px';e.setConfig(c);e.hass=window.h2||H;document.body.append(e);window.cd=e}"
 c=json.load(open('/tmp/made.json')); os.makedirs('/tmp/local',exist_ok=True)
 from PIL import Image; Image.new('RGB',(4,4),'red').save('/tmp/local/p17.png')
