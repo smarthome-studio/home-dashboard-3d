@@ -10,15 +10,15 @@ const rr=parseFloat(getComputedStyle(r.querySelector('.pn')).borderBottomLeftRad
 for(const e of r.querySelectorAll('.bd *')){const b=e.getBoundingClientRect();if(vis(e)&&b.width&&(b.right>P.right+1||b.left<P.left-1)&&!e.closest('.hs,svg,.cmg,.wxd')){O.push('옆으로 넘침 '+(e.className||e.tagName));break}}const w=document.createTreeWalker(r,4);for(let n;(n=w.nextNode());)if(!/STYLE|SCRIPT/.test(n.parentNode.tagName)&&/<\\/[a-z]|class="|<ha-icon/.test(n.data)){O.push('태그가 글자로 보임 '+n.data.slice(0,60));break}return O}"""
 with sync_playwright() as pw:
     for W,H in ((1280,690),(1000,600),(420,820)):
-        b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'],ignore_default_args=['--hide-scrollbars']); p=b.new_page(viewport={'width':W,'height':H}); p.on('pageerror',lambda e:ERR.append('PAGE '+str(e)[:300])); p.goto(f'http://127.0.0.1:{PORT}/'); p.wait_for_function('window.up',timeout=20000)
+        b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'],ignore_default_args=['--hide-scrollbars']); p=b.new_page(viewport={'width':W,'height':H}); watch(p,False); p.on('pageerror',lambda e:ERR.append('PAGE '+str(e)[:300])); p.goto(f'http://127.0.0.1:{PORT}/'); p.wait_for_function('window.up',timeout=20000)
         for n in ('auto','cfg'):
-            c=json.load(open(f'/tmp/{n}.json')); c=c[0] if isinstance(c,list) else c
-            p.evaluate("(c)=>{H.formatEntityState=s=>'HA:'+s.state;for(const e in H.states)if(/^(light|binary_sensor)/.test(e))H.states[e].state='on';{const F=c.devices.filter(d=>/^(fan|media_player|climate)/.test(d.e)&&d.p);for(const d of F.slice(0,2))H.states[d.e]={entity_id:d.e,attributes:{},...H.states[d.e],state:'unavailable'}}document.body.innerHTML='';const v=document.createElement('home-dashboard-3d');v.style.cssText=`display:block;width:100vw;height:100vh`;window.card=v;v.setConfig(c);v.hass=H;document.body.append(v)}",{**c,'type':'custom:home-dashboard-3d'}); p.wait_for_function('card.v?.up',timeout=120000); p.wait_for_timeout(700); O=[]
+            c=json.load(open(FX+f'{n}.json')); c=c[0] if isinstance(c,list) else c
+            p.evaluate("(c)=>{H.formatEntityState=s=>'HA:'+s.state;for(const e in H.states)if(/^(light|binary_sensor)/.test(e))H.states[e].state='on';{const F=c.devices.filter(d=>/^(fan|media_player|climate)/.test(d.e)&&d.p);for(const d of F.slice(0,2))H.states[d.e]={entity_id:d.e,attributes:{},...H.states[d.e],state:'unavailable'}}document.body.innerHTML='';const v=document.createElement('home-dashboard-3d');v.style.cssText=`display:block;width:100vw;height:100vh`;window.card=v;v.setConfig(c);v.hass=H;document.body.append(v)}",{**c,'type':'custom:home-dashboard-3d'}); p.wait_for_function('card.v?.up',timeout=120000); settle(p,700); O=[]
             for k in p.evaluate("card.v.segB.map(b=>b.k)"):
-                p.evaluate("k=>card.v.segB.find(b=>b.k===k).click()",k); p.wait_for_timeout(350); O+=[k+' '+x for x in p.evaluate(CHK)]
-                for s in p.evaluate("(card.v.sgB||[]).map(b=>b.k)"): p.evaluate("s=>card.v.sgB.find(b=>b.k===s)?.click()",s); p.wait_for_timeout(250); O+=[f'{k}/{s} {x}' for x in p.evaluate(CHK)]
+                p.evaluate("k=>card.v.segB.find(b=>b.k===k).click()",k); settle(p,350); O+=[k+' '+x for x in p.evaluate(CHK)]
+                for s in p.evaluate("(card.v.sgB||[]).map(b=>b.k)"): p.evaluate("s=>card.v.sgB.find(b=>b.k===s)?.click()",s); settle(p,250); O+=[f'{k}/{s} {x}' for x in p.evaluate(CHK)]
             p.evaluate("card.v.segB[0].click()")
-            for r in c['rooms']: p.evaluate("r=>card.v.pick(r)",r['id']); p.wait_for_timeout(200); O+=[str(r['id'])+' '+x for x in p.evaluate(CHK)]
+            for r in c['rooms']: p.evaluate("r=>card.v.pick(r)",r['id']); settle(p,200); O+=[str(r['id'])+' '+x for x in p.evaluate(CHK)]
             sb=p.evaluate("card.v.bd.offsetWidth-card.v.bd.clientWidth"); ok(f'{W}x{H} {n}: 끝이 맞고 틀 안에 있음 (스크롤바 {sb})',not O and sb>0,O[:5])
         if W==1280:
             r=p.evaluate("()=>{const v=card.v,f=s=>v.trS({state:s,attributes:{}});return [f('off'),f('drying'),v.btN('sensor.x')]}"); ok('우리 말이 없으면 HA 번역',r[:2]==['꺼짐','HA:drying'],r)

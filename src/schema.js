@@ -69,6 +69,6 @@ const SC = (() => {
     if (cut && !Object.keys(I).length) delete c.info; /* 처음부터 비어 있던 것은 그대로 둠 */
   };
   /* 물건 하나(가구 FUR, 기기 DEV)의 숫자를 형식이 받는 범위로 맞춤. 편집 화면이 고친 물건에 바로 쓰므로 보이는 것과 저장되는 것이 늘 같음 */
-  const fit = (T, o) => { const F = { FUR, DEV }[T]; for (const k in o) { const v = o[k]; if (!Object.hasOwn(F, k) || !(typeof v === 'number' || (Array.isArray(v) && v.length && v.flat().every((n) => typeof n === 'number')))) continue; const r = F[k](v); if (r !== X && JSON.stringify(r) !== JSON.stringify(v)) o[k] = r; } return o; };
+  const fit = (T, o, keep) => { const F = { FUR, DEV }[T]; for (const k in o) { const v = o[k]; if (!Object.hasOwn(F, k) || !(typeof v === 'number' || (Array.isArray(v) && v.length && v.flat().every((n) => typeof n === 'number')))) continue; const r = F[k](v); if (r !== X && JSON.stringify(r) !== JSON.stringify(v) && !keep?.(k, v)) o[k] = r; } return o; };
   return { norm, risky, keys, dropRooms, fit };
 })();

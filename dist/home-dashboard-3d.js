@@ -152,7 +152,7 @@ const SC = (() => {
     if (cut && !Object.keys(I).length) delete c.info; /* 처음부터 비어 있던 것은 그대로 둠 */
   };
   /* 물건 하나(가구 FUR, 기기 DEV)의 숫자를 형식이 받는 범위로 맞춤. 편집 화면이 고친 물건에 바로 쓰므로 보이는 것과 저장되는 것이 늘 같음 */
-  const fit = (T, o) => { const F = { FUR, DEV }[T]; for (const k in o) { const v = o[k]; if (!Object.hasOwn(F, k) || !(typeof v === 'number' || (Array.isArray(v) && v.length && v.flat().every((n) => typeof n === 'number')))) continue; const r = F[k](v); if (r !== X && JSON.stringify(r) !== JSON.stringify(v)) o[k] = r; } return o; };
+  const fit = (T, o, keep) => { const F = { FUR, DEV }[T]; for (const k in o) { const v = o[k]; if (!Object.hasOwn(F, k) || !(typeof v === 'number' || (Array.isArray(v) && v.length && v.flat().every((n) => typeof n === 'number')))) continue; const r = F[k](v); if (r !== X && JSON.stringify(r) !== JSON.stringify(v) && !keep?.(k, v)) o[k] = r; } return o; };
   return { norm, risky, keys, dropRooms, fit };
 })();
 /* AI가 준 집의 '확인할 것'. 이 탭에서만, 닫을 때까지 */
@@ -163,7 +163,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /* 이름 뒤에 이/가를 받침에 맞춰 붙임. 한글이 아니면 '이(가)' */
 const iga = (s) => { const c = String(s).trim().slice(-1).charCodeAt(0) - 0xac00; return s + (c >= 0 && c < 11172 ? (c % 28 ? '이' : '가') : '이(가)'); };
 /* 화면을 멈추지 않고 나눠 만들기: 잠깐 쉬며 그리기·입력을 먼저 처리 */
-/* HA 로그는 도움을 청할 때 남에게 붙여 넣기 쉬우므로 방·기기 이름, 기기 id, 집 안의 자리를 가림. 무엇이 틀렸는지는 남고, 자세한 것은 화면의 "확인할 것"과 브라우저 콘솔에서 봄 */ const PRV = (m) => m.replace(/(방|기기|가구|정보 탭의|벽 사진|3D 파일)( ?)"[^"]*"/g, '$1$2"…"').replace(/\b([a-z_]{3,30})\.(?!js\b|glb\b|yaml\b|json\b|jpg\b|png\b|webp\b|min\b)[a-z0-9_]{2,}\b/g, '$1.…').replace(/\((x|z) -?[\d.]+, z -?[\d.]+\)/g, '').replace(/\/(local|api)\/[^\s'")]+/g, '/$1/…'); const brk = () => new Promise((r) => { if (!window.scheduler?.yield || document.hidden) return void setTimeout(r); requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 60); /* 창이 가려져 화면이 1초에 한 번만 그려질 때도 계속 만듦 */ });
+/* HA 로그는 도움을 청할 때 남에게 붙여 넣기 쉬우므로 방·기기 이름, 기기 id, 집 안의 자리를 가림. 무엇이 틀렸는지는 남고, 자세한 것은 화면의 "확인할 것"과 브라우저 콘솔에서 봄 */ const PRV = (m) => m.replace(/(방|기기|가구|정보 탭의|벽 사진|3D 파일)( ?)"[^"]*"/g, '$1$2"…"').replace(/\b([a-z_]{3,30})\.(?!js\b|glb\b|yaml\b|json\b|jpg\b|png\b|webp\b|min\b)[a-z0-9_]{2,}\b/g, '$1.…').replace(/\b(light|switch|sensor|binary_sensor|climate|cover|fan|lock|camera|vacuum|media_player|humidifier|water_heater|valve|person|weather|calendar|button|select|number|scene|script|automation|event|input_\w+)\.\w+/g, '$1.…').replace(/\((x|z) -?[\d.]+, z -?[\d.]+\)/g, '').replace(/\/(local|api)\/[^\s'")]+/g, '/$1/…'); const brk = () => new Promise((r) => { if (!window.scheduler?.yield || document.hidden) return void setTimeout(r); requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 60); /* 창이 가려져 화면이 1초에 한 번만 그려질 때도 계속 만듦 */ });
 /* 쉬고 나서 다음에 일할 시간(ms)을 돌려줌. 보통은 12ms씩 나눠 화면이 끊기지 않게 하지만, 다른 일로 바빠 쉬는 데 오래 걸리면 그 절반만큼 일함. 늘 12ms씩이면 한 장이 1초 걸리는 화면에서는 1초에 12ms밖에 못 나아가 끝나지 않음 */
 const rest = async () => { const t = performance.now(); await brk(); return Math.min(250, Math.max(12, (performance.now() - t) / 2)); };
 /* 마지막에 본 완성 화면을 브라우저에 보관(조명 상태별 10장). HTTP에서도 되는 IndexedDB */
@@ -207,10 +207,12 @@ const when = (t) => { const d = new Date(t), n = new Date(), g = Math.round((new
 const dom = (id) => id.split('.')[0];
 const isDead = (s) => !s || s.state === 'unavailable';
 const wtemp = (w) => { const t = isDead(w) ? null : w.attributes?.temperature; return t == null || t === '' || !Number.isFinite(+t) ? null : +t; };
+/* 커튼·문이 열린 정도 0~100. 위치를 알려 주면 그대로, 아니면 상태로. 상태를 모르면 열렸다고 하지 않음 */
+const cvOp = (s) => s?.attributes?.current_position ?? (/^(open|opening|closing)$/.test(s?.state) ? 100 : 0);
 const isOn = (id, s) => {
   if (isDead(s)) return false;
   const d = dom(id);
-  if (d === 'cover') return s.state !== 'closed'; if (d === 'camera') return false; if (d === 'lock') return !['locked', 'locking', 'unknown'].includes(s.state);
+  if (d === 'cover') return s.state === 'unknown' ? cvOp(s) > 0 : s.state !== 'closed'; if (d === 'camera') return false; if (d === 'lock') return !['locked', 'locking', 'unknown'].includes(s.state);
   if (d === 'vacuum') return ['cleaning', 'returning', 'paused'].includes(s.state);
   if (d === 'sensor') return !/^(power_off|off|unknown|end|idle|0|normal|ok|none|ready|standby|sleep|sleeping|complete|completed|finished|running_end|stay|initial|fridge|freezer|kimchi|storage)$/i.test(s.state);
   return !['off', 'standby', 'unknown'].includes(s.state);
@@ -690,7 +692,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   }
   cvMv(e) { return this.rp ? null : this.cvm?.[e]; }
   /* 지금 열림 정도 0~100 */
-  cvAt(e) { const m = this.cvMv(e), s = this.st(e); if (m) return m.from + (m.to - m.from) * clamp((Date.now() - m.t0) / m.T, 0, 1); return s?.attributes.current_position ?? (s?.state === 'closed' ? 0 : 100); }
+  cvAt(e) { const m = this.cvMv(e), s = this.st(e); if (m) return m.from + (m.to - m.from) * clamp((Date.now() - m.t0) / m.T, 0, 1); return cvOp(s); }
   /* rcd: 3D를 그리는 동안 읽은 기기를 기억해, 그 밖의 값이 바뀔 때는 3D를 다시 그리지 않음 */
   st(id) { if (this.rcd) (this.rec ||= new Set()).add(id); return this.rp ? this.rpSt(id) : this.h?.states[id]; }
   on(v) { if (v.onv) return v.onv.includes(this.st(v.e)?.state); return v.any ? Object.values(v.any).some((id) => isOn(id, this.st(id))) : isOn(v.e, this.st(v.e)); }
@@ -732,6 +734,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   }
   teardown() {
     for (const n of ['pointerup', 'pointercancel']) if (this['_' + n]) window.removeEventListener(n, this['_' + n], true); if (this.slp) this.wake(); clearInterval(this.idT); clearInterval(this.cmI); this.cmI = 0; clearTimeout(this.cmT); this.cmE = null; this.cmN = null; for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) window.removeEventListener(n, this.idEv, { capture: true }); this.gwM = null; this.bnE?.remove(); this.bnE = null;
+    if (this.sdg) this.shStop(); /* 끄는 중에 카드가 사라지면 다음에 뜰 때 3D가 쉬는 채로 남지 않게 */
     this.popEnd(true); this.built = this.ready = this.up = false; this.tok = null; this.rec = null; clearTimeout(this.rtT); clearTimeout(this.cdT); this.cdT = 0; clearTimeout(this.scT); clearTimeout(this.snT); this.snT = 0; clearTimeout(this.pbT); clearTimeout(this.ldT); clearTimeout(this.mT); this.po = null; clearInterval(this.tm); clearInterval(this.cvI); this.cvI = 0; this.cvm = {}; clearInterval(this.rpT); this.rp = this.ck = null; this.ro?.disconnect(); cancelAnimationFrame(this.raf); this.raf = 0;
     this.drop(); this.W = 0;
   }
@@ -766,6 +769,8 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     const n = (id) => { const x = this.h.states[id]; if (!x) return '-'; const a = x.attributes, on = isOn(id, x); return on ? [Math.round((a.brightness ?? 255) / 26), dom(id) === 'light' ? lightRGB(x).map((v) => Math.round(v / 24)).join('.') : '', a.current_position ?? ''].join() : '0'; }, sun = this.h.states['sun.sun'], el0 = sun?.attributes.elevation ?? 30;
     return [VER, this.W, this.H, this.dpr, el0 > 9 ? 'd' : el0 > 0 ? 's' : el0 > -7 ? 't' : 'n', this.h.states[this.c.weather]?.state, ...this.devs.filter((v) => ['light', 'cover'].includes(v.d)).map((v) => n(v.e)), ...(this.c.furniture || []).filter((f) => f.e && !/^(fan|vacuum)/.test(f.e)).map((f) => n(f.e))].join('|');
   }
+  /* 손으로 만지고 있거나 막 만진 참. 급하지 않은데 무거운 일(속도 재기, 화면 보관)은 이때 하지 않고 미룸 */
+  busyH() { return !!this.P?.size || !!this.sdg || performance.now() - (this.dT ?? -1e9) < 1000; }
   calmV() { return !this.sel && !this.moved && this.layer === 'room' && !this.rp && !this.ck && !this.slp && this.lv === 1; }
   async poster() {
     try { await new Promise((r) => requestAnimationFrame(r)); if (!this.h || !this.W) return; const k = this.sig(), v = await pic((o) => o.get(k)); if (!v || this.up) return; const im = await createImageBitmap(v.b); if (this.up || !this.calmV() || !this.h || this.sig() !== k) return; this.po = { k, im }; this.dirty(); } catch (e) { /* 저장소를 못 쓰면 도면으로 */ } finally { this.pw = 0; if (!this.up) this.dirty(); }
@@ -776,7 +781,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     if (this.snT) return; /* 팬이 도는 동안에는 매 프레임 불리므로 이미 잡힌 예약을 미루지 않음 */
     this.snT = setTimeout(async () => {
       this.snT = 0; try {
-        if (!this.up || !this.isConnected || document.hidden || this.raf && !this.idle || !this.calmV() || this.mirs.some((m) => !m.key)) return; const k = this.sig(); if (this.snK === k) return; this.snK = k;
+        if (this.up && this.busyH()) return this.snap(); if (!this.up || !this.isConnected || document.hidden || this.raf && !this.idle || !this.calmV() || this.mirs.some((m) => !m.key)) return; const k = this.sig(); if (this.snK === k) return; this.snK = k;
         this.draw(1); const c = document.createElement('canvas'); c.width = this.cv.width; c.height = this.cv.height; c.getContext('2d').drawImage(this.cv, 0, 0); const b = await new Promise((r) => c.toBlob(r, 'image/webp', 0.86)); if (!b) return;
         await pic((o) => { o.put({ b, t: Date.now() }, k); const L = [], q = o.openCursor(); q.onsuccess = () => { const u = q.result; if (u) { L.push([u.value.t, u.key]); u.continue(); } else L.sort((x, y) => y[0] - x[0]).filter((x, i) => i > 9 || Date.now() - x[0] > 12096e5).forEach((x) => o.delete(x[1])); }; return null; }, 'readwrite');
       } catch (e) { /* 보관은 없어도 되는 기능 */ }
@@ -939,7 +944,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   /* 배터리 항목의 이름. Zigbee 주소 그대로면 어떤 기기인지 알 수 있게 모델을 보여 줌 */
   btN(e) { const n = (this.h.states[e]?.attributes.friendly_name || e).replace(/\s*(배터리( 잔량)?|battery)( level)?$/i, ''), d = /^0x[0-9a-f]{16}$/i.test(n) && this.h.devices?.[this.h.entities?.[e]?.device_id]; return d ? `이름 없는 기기 (${d.model || d.manufacturer || '…' + n.slice(-4)})` : n; }
   /* 문·창문·도어락인데 지금 상태를 알 수 없음. '닫힘'으로 보이면 안 됨 */
-  lost(v) { const s = this.st(v.e); return (v.d === 'lock' || (v.d === 'binary_sensor' && !BST[s?.attributes?.device_class])) && (isDead(s) || s.state === 'unknown'); }
+  lost(v) { const s = this.st(v.e); return (v.d === 'lock' || (v.d === 'binary_sensor' && !BST[s?.attributes?.device_class])) && (isDead(s) || s.state === 'unknown') || (v.d === 'cover' && s?.state === 'unknown' && s.attributes?.current_position == null); }
   /* 가습기인지 제습기인지. 통합이 종류를 안 알려 주면 이름으로 봄 */
   hmN(v) { const s = this.st(v.e), c = s?.attributes.device_class, t = `${v.n} ${v.e} ${s?.attributes.friendly_name || ''}`; return c === 'dehumidifier' || (!c && /제습|dehum|jeseub/i.test(t)) ? '제습' : c === 'humidifier' || /가습|humidif|gaseub/i.test(t) ? '가습' : '운전'; }
   look(v) {
@@ -3368,7 +3373,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     const lift = () => { if (this.sdg) { /* 움직이던 카드를 다시 잡음: 지금 보이는 자리에서 이어감 */ clearTimeout(tm); cur = clamp(pn.parentNode.getBoundingClientRect().bottom - parseFloat(getComputedStyle(this.S).getPropertyValue('--bar')) - pn.getBoundingClientRect().top, H()[0], H()[2]); cl.remove('sgo'); } else { base = cur = H()[this.lv]; this.sdg = true; cl.add('sdg'); M = [...this.S.querySelectorAll('.nav,.lk,.na,.bn')]; lay(cur); } put(); };
     const drop = () => { /* 다 움직였거나 화면이 바뀜: 높이를 정하고 3D를 다시 그림 */ clearTimeout(tm); if (!this.sdg) return; this.sdg = false; cl.remove('sgo'); cl.add('sdg'); pn.style.height = pn.style.translate = ''; for (const n of mates()) n.style.translate = ''; this.fitUi(); this.frame(); this.S.offsetHeight; /* 정한 높이로 한 번 배치한 뒤에 전환을 되살림 */ cl.remove('sdg'); };
     const glide = (k) => { const T = H()[k]; this.lv = k; this.foldUpd(); if (T > L) { lay(T); put(); } pn.offsetHeight; cl.add('sgo'); cur = T; put(); tm = setTimeout(drop, 250); };
-    this.shDrop = drop; this.shSet = (k) => { if (!cl.contains('nar') || !H() || !this.up || this.slp || document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) { drop(); return false; } lift(); glide(k); return true; };
+    this.shStop = () => { q = null; cancelAnimationFrame(raf); raf = 0; drop(); }; this.shSet = (k) => { if (!cl.contains('nar') || !H() || !this.up || this.slp || document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches) { drop(); return false; } lift(); glide(k); return true; };
     /* t는 손가락이 움직인 시각. 화면이 느려 늦게 처리돼도 빠르기가 맞음 */ const go = (x, y, t) => { q = { x, y, y0: y, L: [[t, y]], on: false }; }, start = (y) => { q.on = nc = true; q.y = y; this.hdD = true; lift(); q.h = cur; };
     const move = (y, t) => { this.dT = performance.now(); q.L.push([t, y]); if (q.L.length > 8) q.L.shift(); q.to = clamp(q.h + q.y - y, H()[0], H()[2]); raf ||= requestAnimationFrame(() => { raf = 0; if (!q?.on || !this.sdg) return; if (q.to > L) lay(H()[2]); cur = q.to; put(); }); };
     const end = (y, n, ok = true) => {
@@ -3396,7 +3401,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     const mn = !!this.c.mini, wide = mn || (w >= 640 && w > h * 1.1); this.S.classList.toggle('mini', mn); this.S.classList.toggle('wide', wide); this.S.classList.toggle('nar', !wide); this.S.classList.toggle('slow', this.slow() && this.kind() !== 'pc');
     const pi = wide ? clamp(w * 0.34, 288, 360) : 0, big = wide && (mn || !!this.big), pw = big ? 0 : pi, bar = wide ? 0 : this.segE.offsetHeight || 62;
     /* 세로: 집이 폭에 꽉 차는 높이를 3D에 주되 화면의 50~62% */
-    const half = Math.max(170, Math.round(h - bar - clamp(w * 0.68 + 62, h * 0.42, h * 0.62))), shs = (this.shs = wide ? null : [70, half, Math.max(half + 60, h - bar - 62)]), sh = wide ? 0 : shs[this.lv]; if (this.sdg) return; /* 카드가 움직이는 중에는 손가락이 정함. 끝나면 drop()이 다시 부름 */
+    const half = Math.max(170, Math.round(h - bar - clamp(w * 0.68 + 62, h * 0.42, h * 0.62))), was = String(this.shs), shs = (this.shs = wide ? null : [70, half, Math.max(half + 60, h - bar - 62)]), sh = wide ? 0 : shs[this.lv]; /* 카드가 움직이는 중에는 손가락이 정하고, 끝나면 drop()이 다시 부름. 그사이 폰을 돌려 세 높이가 달라졌으면 끌기를 거기서 끝냄 (예전 높이로 끌던 것이라 이어갈 수 없음) */ if (this.sdg) { if (String(shs) !== was) this.shStop(); return; }
     for (const [k, v] of [['--pwi', pi], ['--pw', pw ? pw + 14 : 0], ['--sh', sh], ['--bar', bar]]) this.S.style.setProperty(k, v + 'px');
     this.S.style.setProperty('--sbw', this.bd.offsetWidth - this.bd.clientWidth + 'px'); this.S.classList.toggle('big', big); this.navE.classList.toggle('tx', this.sgB.length > 4 && w < 480); this.foldUpd(); this.navUpd?.(); this.pad = wide ? { l: 10, t: mn ? 14 : big ? 64 : 108, s: 112, r: big ? 10 : pw + 22, b: this.rp ? 76 : 12 } : { l: 10, t: 12, s: 12, r: 10, b: bar + Math.min(sh, half) + 58 + (this.bnE?.isConnected ? this.bnE.offsetHeight + 8 : 0) };
     if (this.slp) this.pad = wide ? { l: Math.round(Math.max(w * 0.27, w * 0.05 + clamp(w * 0.12, 72, 150) * 2.5 + 24)), t: 24, s: 24, r: 24, b: 24 } : { l: 12, t: Math.round(h * 0.34), s: 24, r: 12, b: 40 };
@@ -3465,7 +3470,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
   reSize() { const w = this.W, h = this.H; this.pr = Math.min(devicePixelRatio || 1, Math.sqrt(3.2e6 / (w * h)), 2); this.pr = Math.max(Math.min(1, this.pr), this.pr * this.qty()); this.sc1 = 1; this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); this.kept = false; this.dirty(); }
   /* 버전마다 기기에서 한 번: 전체 그리기 시간을 재고, 느리면 해상도를 낮춰 다시 잼. 나아지지 않으면 되돌림. */
   async probe() {
-    this.qty(); if (this.qd) return; const ok = () => this.up && this.R && this.isConnected && !document.hidden && !this.P.size && !this.rp && !this.ck && !this.cards() && this.goal.r === this.view.r; if (!ok()) { clearTimeout(this.pbT); if (this.up) this.pbT = setTimeout(() => this.probe(), 5000); return; }
+    this.qty(); if (this.qd) return; const ok = () => this.up && this.R && this.isConnected && !document.hidden && !this.busyH() /* 버벅이게 하고, 느린 기기로 잘못 재기도 함 */ && !this.rp && !this.ck && !this.cards() && this.goal.r === this.view.r; if (!ok()) { clearTimeout(this.pbT); if (this.up) this.pbT = setTimeout(() => this.probe(), 5000); return; }
     const gl = this.R.getContext(), px = new Uint8Array(4), run = async (lite) => { const a = []; for (let i = 0; i < 9; i++) { await new Promise((r) => requestAnimationFrame(r)); if (!ok()) return null; if (lite && !this.kept) this.draw(1, true); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t = performance.now(); this.draw(1, lite); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 2) a.push(performance.now() - t); } a.sort((x, y) => x - y); return Math.round(a[3] * 10) / 10; };
     try {
       const pr0 = this.pr, rt = () => { this.pbT = setTimeout(() => this.probe(), 5000); }; let a = await run(false); if (a == null) return rt(); let a0 = a;
