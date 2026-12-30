@@ -1,0 +1,71 @@
+# 코드를 올리거나 풀 리퀘스트를 보내면 시험을 나눠 돌립니다.
+#
+# - 권한을 하나도 주지 않습니다(permissions: {}). 비밀 값도 쓰지 않습니다. 모르는 사람이 보낸 코드가 돌아가도 저장소를 바꿀 수 없습니다.
+# - 그래서 pull_request_target이나 secrets는 넣지 않습니다.
+# - 외부 액션을 쓰지 않습니다. 설치 스크립트는 .npmrc가 막습니다.
+name: 시험
+
+on:
+  push:
+    branches: [main, dev]
+    paths-ignore: ['images/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SOURCE: ${{ github.server_url }}/${{ github.repository }}.git
+  REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.number) || github.sha }}
+
+jobs:
+  test:
+    name: 시험 ${{ matrix.part }}/6
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - &get
+        name: 코드 받고 준비하기
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q .
+          git fetch -q --depth 1 "$SOURCE" "$REF"
+          git checkout -q FETCH_HEAD
+          npm ci --no-audit --no-fund
+          python3 -m venv ~/v
+          ~/v/bin/pip -q install playwright==1.63.0 pillow==13.0.0 pyyaml==6.0.3
+          echo "$HOME/v/bin" >> "$GITHUB_PATH"
+          ~/v/bin/playwright install --with-deps chromium
+      - name: 시험
+        shell: bash
+        env:
+          PART: ${{ matrix.part }}
+          JOBS: 2
+        run: |
+          set -euo pipefail
+          [ "$PART" != 1 ] || bash tests/run.sh quick
+          T=$(cd tests; { ls e*.py th2.py aud.py nan2.py; echo dom.py; } | grep -v '^et' | sed 's/\.py//' | awk -v p="$PART" 'NR % 6 == p % 6' | tr '\n' ' ')
+          echo "이번 몫: $T"
+          bash tests/run.sh e22 e5 $T
+  soak:
+    name: 하루치 연속 시험
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - *get
+      - name: 기기 5,000대로 24시간치
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp tests/fixtures/*.json /tmp/
+          cd tests && python3 -u soak.py 5000 24
