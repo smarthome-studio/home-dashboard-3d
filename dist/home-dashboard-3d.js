@@ -452,7 +452,7 @@ class Pop {
     this.k = k; this.v = v; this.U = []; this.ex = new Set([v.e]); this.wt = {}; this.n = `${k.room(v.r)?.name || ''} ${v.n}`.trim(); this.bk = el('div', 'pk'); this.bk.onclick = () => k.popEnd();
     const E = (this.el = el('section', 'pp')); E.setAttribute('role', 'dialog'); E.setAttribute('aria-label', this.n); E.onkeydown = (e) => { if (e.key === 'Escape') { e.stopPropagation(); k.popEnd(); } };
     const H = el('header', '', $h`<div><small></small><h2></h2></div>`); { const rn = k.room(v.r)?.name || '', hn = this.k.st(v.e)?.attributes?.friendly_name, q = (x) => String(x || '').replace(/\s/g, ''); H.querySelector('small').textContent = hn && /^(lock|cover|switch)$/.test(v.d) && q(hn) !== q(v.n) && q(hn) !== q(rn + v.n) ? `${rn} · HA 이름: ${hn}` : rn; } H.querySelector('h2').textContent = v.n; const x = (this.x = this.btn('', 'ib', () => k.popEnd())); put(x, icon('mdi:close')); x.setAttribute('aria-label', '닫기'); H.append(x); this.B = el('div', 'pb'); this.F = el('footer'); E.append(H, this.B, this.F);
-    { let y = null; H.addEventListener('pointerdown', (e) => { y = e.target.closest('button') ? null : e.clientY; if (y != null) H.setPointerCapture(e.pointerId); }); H.addEventListener('pointerup', (e) => { if (y != null && e.clientY - y > 50 && k.S.classList.contains('nar')) k.popEnd(); y = null; }); H.addEventListener('pointercancel', () => (y = null)); }
+    { let y = null, t0 = 0; H.addEventListener('pointerdown', (e) => { t0 = e.timeStamp; y = e.target.closest('button') ? null : e.clientY; if (y != null) H.setPointerCapture(e.pointerId); }); H.addEventListener('pointerup', (e) => { const d = e.clientY - y; if (y != null && (d > 50 || (d > 20 && d / Math.max(16, e.timeStamp - t0) > 0.35)) && k.S.classList.contains('nar')) k.popEnd(); y = null; }); H.addEventListener('pointercancel', () => (y = null)); }
     this.head(); (this[{ climate: 'climate', fan: 'fan', humidifier: 'humid', vacuum: 'vac', cover: 'cover', light: 'light', media_player: 'media', lock: 'lock', camera: 'cam' }[v.d]] || this.plain).call(this); this.more();
     this.fl = () => { if (document.hidden) this.flush(); }; document.addEventListener('visibilitychange', this.fl); window.addEventListener('pagehide', (this.ph = () => this.flush())); this.iv = setInterval(() => this.upd(), 15000);
   }
@@ -848,6 +848,7 @@ const N = SC.norm(c); this.c = N.c; this.c.info ||= (this.c.devices || []).some(
   /* held: 사람이 끝까지 누르고 있었는지 */
   call(d, s, data = {}, id, held) {
     { const m = !held && this.mustHold(d, s, data, id); if (m) { this.toast(m); return Promise.resolve(false); } }
+    if (this.h?.connected === false && this.h.connection) { this.toast('Home Assistant와 연결이 끊겼습니다. 연결되면 다시 눌러 주세요'); return Promise.resolve(false); }
     if (this.rp) { this.toast('되돌려보기 중에는 조작할 수 없습니다'); return Promise.resolve(); }
     if (id) { const to = /^(cover|vacuum)$/.test(d) ? '' : s === 'turn_on' || (s === 'set_hvac_mode' && data.hvac_mode !== 'off') ? 'on' : s === 'turn_off' || s === 'set_hvac_mode' ? 'off' : '', p = (this.pend[id] = { to: (to === 'on') === isOn(id, this.st(id)) ? '' : to }); setTimeout(() => { if (this.pend[id] !== p) return; delete this.pend[id]; this.sync(); if (p.to) this.toast(`${this.devs.find((v) => v.e === id)?.n || '기기'}: 아직 응답이 없습니다`); }, p.to ? (d === 'light' ? 6000 : 10000) : 4000); this.sync(); }
     if (d === 'cover' && this.cvs?.[id] && !isDead(this.st(id))) { const p = this.cvAt(id), m = this.cvMv(id); if (s === 'stop_cover') { if (m) this.cvGo(id, p, p, Date.now()); } else this.cvGo(id, p, s === 'open_cover' ? 100 : s === 'close_cover' ? 0 : data.position, Date.now() + 500); }
@@ -883,19 +884,19 @@ const N = SC.norm(c); this.c = N.c; this.c.info ||= (this.c.devices || []).some(
   dragged() { return performance.now() - (this.dT || -1e9) < 350; }
   press(b, tap, hold, guard) {
     let t, held, x, y, ms;
-    if (guard) this.hold(b, guard);
-    b.addEventListener('pointerdown', (e) => { held = false; x = e.clientX; y = e.clientY; ms = e.pointerType === 'mouse'; clearTimeout(t); if (!e.button && !b.hd1) t = setTimeout(() => requestAnimationFrame(() => { if (x == null || this.dragged()) return; held = true; navigator.vibrate?.(15); hold(); }), 480); });
+    if (guard) this.hold(b, guard, true);
+    b.addEventListener('pointerdown', (e) => { held = false; x = e.clientX; y = e.clientY; ms = e.pointerType === 'mouse'; clearTimeout(t); if (!e.button && !b.hd1) t = setTimeout(() => requestAnimationFrame(() => { if (x == null || this.dragged()) return; held = this.gh = true; navigator.vibrate?.(15); hold(); }), b.closest('.cl.sp') ? 700 : 480); });
     b.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 6) { clearTimeout(t); x = null; } });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { clearTimeout(t); x = null; });
     b.addEventListener('click', (e) => { clearTimeout(t); if (b.hx) { b.hx = false; return; } if (this.dragged()) return; if (held) { held = false; e.preventDefault(); return; } tap(e); });
-    b.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(t); if (b.hd1 || held || this.dragged()) return; if (ms) return void setTimeout(hold); held = true; hold(); setTimeout(() => (held = false), 400); });
+    b.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(t); if (b.hd1 || held || this.dragged()) return; if (ms) return void setTimeout(hold); held = this.gh = true; hold(); setTimeout(() => (held = false), 400); });
   }
 
   /* guard()가 참일 때 1.3초 누르고 있어야 실행. 떼거나 움직이면 취소 */
-  hold(b, guard) {
+  hold(b, guard, tapOk) {
     let x, y, t0 = 0, raf, F, ts, el, pv; const fin = () => { const f = F; stop(); b.hx = true; this.dT = performance.now(); navigator.vibrate?.(30); f(); }, stop = () => { cancelAnimationFrame(raf); t0 = 0; b.classList.remove('hg'); setTimeout(() => (b.hd1 = false), 30); };
     b.addEventListener('pointerdown', (e) => { b.hx = false; const f = !e.button && guard(); if (!f) return; b.hd1 = true; b.classList.toggle('gn', !!f.on); x = e.clientX; y = e.clientY; t0 = performance.now(); b.classList.add('hg'); b.style.setProperty('--h', 0); const go = () => { if (!t0) return; const nw = performance.now(); el += Math.min(nw - pv, 120); pv = nw; /* 화면이 멈칫한 시간은 누른 시간으로 치지 않음 */ const k = Math.min(1, el / 1300); b.style.setProperty('--h', k * 100); if (k < 1) raf = requestAnimationFrame(go); else fin(); }; F = f; ts = e.timeStamp; el = 0; pv = t0; raf = requestAnimationFrame(go); }, true);
-    b.addEventListener('pointermove', (e) => { if (t0 && Math.hypot(e.clientX - x, e.clientY - y) > 8) stop(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, (e) => { if (!t0) return; const q = e.timeStamp - ts; if (q >= 1300 && n === 'pointerup') return fin(); if (q > 450) b.hx = true; stop(); });
+    b.addEventListener('pointermove', (e) => { if (t0 && Math.hypot(e.clientX - x, e.clientY - y) > 8) stop(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, (e) => { if (!t0) return; const q = e.timeStamp - ts; if (q >= 1300 && n === 'pointerup') return fin(); if (q > 450 && !(tapOk && n === 'pointerup')) b.hx = true; /* 천천히 누른 것은 짧게 누른 것과 같게(팝업) */ stop(); });
   }
   /* 밝기나 색을 조절하는 조명 */
   rich(v) { return v.d === 'light' && (this.st(v.e)?.attributes.supported_color_modes || []).some((m) => m !== 'onoff'); }
@@ -958,7 +959,7 @@ const N = SC.norm(c); this.c = N.c; this.c.info ||= (this.c.devices || []).some(
   }
   /* 조명 막대: 옆으로 확실히(14px 넘게, 위아래보다 두 배 이상) 밀 때만 밝기가 바뀜. 뗄 때 한 번만 보냄 */
   slideBar(v, box, top, bg) {
-    let q = null; const end = (ok) => { const o = q; q = null; if (!o?.on) return; box.sl = false; this.dT = performance.now(); if (ok && Math.abs(o.x - o.from) >= 1) { (this.lvP ||= {})[v.e] = { x: o.x, t: Date.now() }; this.call('light', 'turn_on', { brightness_pct: o.x }, v.e); } this.sync(); };
+    let q = null; const end = (ok) => { const o = q; q = null; if (!o?.on) return; box.sl = false; this.dT = performance.now(); if (ok && (Math.abs(o.x - o.from) >= 3 || (o.x !== o.from && (o.x <= 1 || o.x >= 100)))) { (this.lvP ||= {})[v.e] = { x: o.x, t: Date.now() }; this.call('light', 'turn_on', { brightness_pct: o.x }, v.e); } this.sync(); };
     top.addEventListener('pointerdown', (e) => { q = e.isPrimary && !e.button && !isDead(this.st(v.e)) && !this.rp && !this.ck ? { px: e.clientX, py: e.clientY, from: Math.round(this.val(v) || 0) } : null; });
     top.addEventListener('pointermove', (e) => { if (!q) return; const dx = e.clientX - q.px, dy = e.clientY - q.py; if (!q.on) { if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { q = null; return; } if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 2) return; q.on = box.sl = true; q.px = e.clientX; try { top.setPointerCapture(e.pointerId); } catch (er) {} } q.x = clamp(Math.round(q.from + ((e.clientX - q.px) / (box.offsetWidth || 300)) * 100), 1, 100); setB(box, q.x); bg.textContent = q.x + '%'; this.dT = performance.now(); });
     top.addEventListener('pointerup', () => end(true)); top.addEventListener('pointercancel', () => end(false));
@@ -3333,6 +3334,8 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     hd.addEventListener('pointerdown', (e) => { if (e.button || !nar()) return; un(); this.hdD = false; go(e.clientX, e.clientY, e.timeStamp); q.id = e.pointerId; addEventListener('pointermove', mv, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, up, true); });
     hd.addEventListener('click', (e) => { if (!e.target.closest('button')) this.hdClick(); });
     /* 목록: 맨 위에서 아래로 당기면 작아지고, 다 못 펼친 목록을 위로 밀면 먼저 커짐. 나머지는 목록이 넘어감 */
+    /* 길게 눌러 연 팝업: 손을 떼는 순간의 누르기가 손가락 밑에 새로 뜬 단추나 바깥 막에 들어가지 않게 함 */
+    this.S.addEventListener('pointerdown', () => { this.gh = false; }, true); this.S.addEventListener('click', (e) => { if (this.gh) { this.gh = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true); for (const n of ['pointerup', 'pointercancel', 'touchend']) this.S.addEventListener(n, () => { if (this.gh) setTimeout(() => (this.gh = false), 350); }, true);
     const pn = this.bd.parentNode, t1 = (e) => e.touches[0];
     /* 끌고 나면 브라우저가 그 자리를 누른 것으로도 칠 때가 있음(기기가 켜짐). 다음에 손을 댈 때까지 누르기를 모두 버림 */
     pn.addEventListener('pointerdown', () => { nc = false; }, true); for (const n of ['click', 'contextmenu']) pn.addEventListener(n, (e) => { if (nc) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); /* contextmenu: 끌다가 멈춰 있으면 안드로이드가 길게 누른 것으로 침 */
@@ -3373,7 +3376,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     /* 두 번째 손가락이 닿으면 아이콘 위에 있던 손가락도 함께 화면 조작으로 */
     const both = () => setTimeout(() => { if (od.size && od.size + P.size > 1 && this.tch) { two = true; for (const [id, q] of [...od]) take(id, q); } });
     this.ov.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('.mk'); this.tch = e.pointerType !== 'mouse'; od.set(e.pointerId, [e.clientX, e.clientY, b && !e.button && this.mk.find((m) => m.el === b), e.target.closest?.('button')]); if (this.tch) both(); }, true);
-    this.ov.addEventListener('pointermove', (e) => { const q = od.get(e.pointerId); if (q && e.buttons && Math.hypot(e.clientX - q[0], e.clientY - q[1]) > 7) { const m = q[2]; od.delete(e.pointerId); if (m?.v && this.lev(m.v) && !P.size && !od.size && Math.abs(e.clientY - q[1]) > Math.abs(e.clientX - q[0]) * 1.3) return this.swipe(e, m, q[1]); down(e); mv = 8; this.dT = performance.now(); } });
+    this.ov.addEventListener('pointermove', (e) => { const q = od.get(e.pointerId); const tc = e.pointerType === 'touch'; /* 손가락은 누를 때 조금 흔들림. 목록 칸과 같은 기준 */ if (q && e.buttons && Math.hypot(e.clientX - q[0], e.clientY - q[1]) > (tc ? 14 : 7)) { const m = q[2]; od.delete(e.pointerId); if (m?.v && this.lev(m.v) && !P.size && !od.size && Math.abs(e.clientY - q[1]) > Math.abs(e.clientX - q[0]) * 1.3) return this.swipe(e, m, tc ? e.clientY : q[1]); down(e); mv = 8; this.dT = performance.now(); } });
     for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, (this['_' + n] = (e) => od.delete(e.pointerId)), true);
     this.ov.addEventListener('contextmenu', (e) => e.preventDefault());
     /* 터치: 한 손가락=이동, 두 손가락=모아서 끌면 돌려 보기, 벌리고 오므리면 확대·축소, 비틀면 회전. 손가락마다 따로 오는 신호를 한 장 단위로 모아 판단 */
