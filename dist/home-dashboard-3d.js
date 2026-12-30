@@ -3419,7 +3419,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', (e) => e.preventDefault());
     { let ev, rf = 0; cv.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; if (e.buttons) { if (this.tg?.hv) this.unTag(); this.hvI = -1; return; } ev = e; rf ||= requestAnimationFrame(() => { rf = 0; const q = cv.getBoundingClientRect(); this.hover(((ev.clientX - q.left) / q.width) * this.W, ((ev.clientY - q.top) / q.height) * this.H); }); }); cv.addEventListener('pointerleave', () => { this.hvI = -1; if (!this.tg || this.tg.hv) this.unTag(); }); }
     cv.addEventListener('dblclick', () => { this.moved = false; this.frame(); });
-    cv.addEventListener('wheel', (e) => { if (this.hasAttribute('edm')) return; e.preventDefault(); this.moved = true; g.r = clamp(g.r * Math.exp(clamp(e.deltaY, -120, 120) * 0.0014), 4, 60); clearTimeout(this.wt); this.wt = setTimeout(() => { this.sv = true; this.dirty(); }, 160); this.dirty(); }, { passive: false });
+    cv.addEventListener('wheel', (e) => { if (this.edm) return; e.preventDefault(); this.moved = true; g.r = clamp(g.r * Math.exp(clamp(e.deltaY, -120, 120) * 0.0014), 4, 60); clearTimeout(this.wt); this.wt = setTimeout(() => { this.sv = true; this.dirty(); }, 160); this.dirty(); }, { passive: false });
   }
   /* 팬이 지금 화면 안에 있는지. 안 보이면 돌리지 않아 그리기를 쉼 */
   fanV(f) { const w = (f.w ||= f.H.getWorldPosition(new T.Vector3()).toArray()), p = this.prj(this.view, ...w), r = (0.8 * this.H) / 2 / TF / Math.max(p[2], 0.1); return p[2] > 0 && p[0] > -r && p[0] < this.W + r && p[1] > -r && p[1] < this.H + r; }
@@ -3516,7 +3516,7 @@ if (!customElements.get('home-dashboard-3d-view')) customElements.define('home-d
 const KEEP = new Map();
 class Home3dShell extends HTMLElement {
   /* 대시보드 편집 중: 카드 밑의 '편집' 단추가 화면 안에 들어오게 낮추고, HA의 위쪽 단추를 덮지 않게 함 */
-  set editMode(v) { this.eM = !!v; this.style.isolation = v ? 'isolate' : ''; this.v?.toggleAttribute('edm', this.eM); }
+  set editMode(v) { this.eM = !!v; this.style.isolation = v ? 'isolate' : ''; if (this.v) { this.v.edm = this.eM; this.v.toggleAttribute('edm', this.eM); } }
   get editMode() { return this.eM; }
   setConfig(c) {
     if (!Array.isArray(c.rooms)) throw new Error('rooms 설정이 필요합니다'); const { theme: th, ...c3 } = c, k = JSON.stringify(c3), tk = JSON.stringify(th) || ''; if (this.v && this.k === k) { this.cf = c; if (this.tk !== tk) { this.tk = tk; this.v.setTheme(th); } return; } this.k = k; this.tk = tk; this.cf = c;
@@ -3525,7 +3525,7 @@ class Home3dShell extends HTMLElement {
   }
   take() {
     let v = KEEP.get(this.k); if (!v || v.isConnected) { v = document.createElement('home-dashboard-3d-view'); v.mkT = Date.now(); v.setConfig(this.cf); for (const [q, o] of KEEP) if (!o.isConnected && (o.offT || Date.now() - o.mkT > 6e4)) { clearTimeout(o.dt); if (o.built) o.teardown(); KEEP.delete(q); } KEEP.set(this.k, v); }
-    this.v = v; v.toggleAttribute('edm', !!this.eM); if (this.hs) v.hass = this.hs; if (v.built && JSON.stringify(v.c.theme) !== JSON.stringify(this.cf.theme)) v.setTheme(this.cf.theme); else v.c.theme = this.cf.theme;
+    this.v = v; v.edm = !!this.eM; v.toggleAttribute('edm', !!this.eM); if (this.hs) v.hass = this.hs; if (v.built && JSON.stringify(v.c.theme) !== JSON.stringify(this.cf.theme)) v.setTheme(this.cf.theme); else v.c.theme = this.cf.theme;
   }
   set hass(h) { this.hs = h; if (this.cf?.theme?.preset === 'ha') { const q = [h.themes?.darkMode, h.themes?.theme, h.selectedTheme?.theme, h.selectedTheme?.dark].join(); if (this.hq !== q) { this.hq = q; setTimeout(() => this.v?.setTheme(this.cf?.theme), 400); } } if (this.v) this.v.hass = h; else if (this.bE && this.bg?.isConnected) this.bE.hass = h; if (this.fE) this.fE.hass = h; }
   get hass() { return this.hs; }
