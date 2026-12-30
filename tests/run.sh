@@ -1,12 +1,17 @@
 #!/bin/bash
-# npm ci && pip install playwright pillow pyyaml && playwright install chromium 뒤에: bash tests/run.sh [e1 e20 ...]
-cd "$(dirname "$0")"; export PYTHONDONTWRITEBYTECODE=1; cp fixtures/*.json /tmp/; L=/tmp/h3d-test; rm -rf $L; mkdir -p $L
-T="$*"; [ -z "$T" ] && T=$(ls e*.py th2.py aud.py nan2.py | grep -v '^et' | sed 's/\.py//')
+# npm ci && pip install playwright pillow pyyaml && playwright install chromium 뒤에:
+#   bash tests/run.sh            전부 (브라우저 4개를 함께 띄움. 몇 분 걸림)
+#   bash tests/run.sh quick      브라우저 없이 빠른 검사만: dist, README, 릴리즈, 코드 규칙, 형식 (10초쯤, Python은 release에만 씀)
+#   bash tests/run.sh e3 e20     고른 시험만 (dist가 src와 같은지는 늘 먼저 봄)
+# 환경 변수: JOBS=함께 띄울 브라우저 수(기본 4), H3D_LOG=기록 폴더(기본 /tmp/h3d-test. 여럿이 함께 돌리면 서로 다르게)
+cd "$(dirname "$0")"; export PYTHONDONTWRITEBYTECODE=1; cp fixtures/*.json /tmp/; L=${H3D_LOG:-/tmp/h3d-test}; rm -rf "$L"; mkdir -p "$L"
+Q=; [ "$1" = quick ] && { Q=1; shift; }; T="$*"; [ -z "$T" ] && [ -z "$Q" ] && T=$(ls e*.py th2.py aud.py nan2.py | grep -v '^et' | sed 's/\.py//')
 exec > >(tee $L/all.txt)
 P=$((14000 + RANDOM % 20000)); run() { PORT=$2 timeout 580 python3 $1.py > $3/$1.log 2>&1; r=$?; if [ $r != 0 ] || grep -qE '실패 \[.+\]|^실패 [^[]' $3/$1.log; then echo "실패: $1 ($r)"; grep -hE '실패|Error' $3/$1.log | cut -c1-300 | head -4; fi; }; export -f run
-[ -z "$*" ] && { cp -r ../dist $L/dist0; node ../src/build.mjs > /dev/null; diff -rq $L/dist0 ../dist > /dev/null || echo "실패: dist가 src와 다릅니다. 다시 빌드한 것을 함께 저장하세요"
-  node ../tools/readme.mjs --check || echo "실패: README"
+# 고른 시험만 돌릴 때도 dist는 늘 src로 다시 만들어 맞춰 봄 (안 그러면 예전 dist를 시험하게 됨)
+cp -r ../dist $L/dist0; node ../src/build.mjs > /dev/null || echo "실패: 빌드"; diff -rq $L/dist0 ../dist > /dev/null || echo "실패: dist가 src와 달랐습니다. 방금 다시 만들었으니 dist도 함께 저장하세요"
+[ -z "$*" ] && { node ../tools/readme.mjs --check || echo "실패: README"
   python3 release.py > $L/release.log 2>&1 || { echo "실패: release"; grep 실패 $L/release.log; }
-  for c in names guide; do node $c.mjs > $L/$c.log || { echo "실패: $c"; grep 실패 $L/$c.log; }; done; T="$T dom"; }
-if echo "$T" | grep -qw e22; then run e22 $P $L; T=$(echo $T | sed 's/\be22\b//'); fi # 다른 시험이 쓰는 집을 만듦
-i=0; for t in $T; do i=$((i+1)); echo $t $((P+i)) $L; done | xargs -P 4 -L1 bash -c 'run $0 $1 $2'; echo "끝: $L"; grep -q "^실패" $L/all.txt && exit 1; exit 0 # 하나라도 실패하면 실패로 끝남
+  for c in names guide; do node $c.mjs > $L/$c.log || { echo "실패: $c"; grep 실패 $L/$c.log; }; done; [ -z "$Q" ] && T="$T dom"; }
+for f in e22 e5; do if echo "$T" | grep -qw $f; then run $f $P $L; T=$(echo $T | sed "s/\b$f\b//"); fi; done # 다른 시험이 쓰는 집을 만듦 (e22: 기본 평면, e5: made2.json)
+i=0; for t in $T; do i=$((i+1)); echo $t $((P+i)) $L; done | xargs -r -P ${JOBS:-4} -L1 bash -c 'run $0 $1 $2'; echo "끝: $L"; grep -q "^실패" $L/all.txt && exit 1; exit 0 # 하나라도 실패하면 실패로 끝남

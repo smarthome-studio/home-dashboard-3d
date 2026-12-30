@@ -1,0 +1,41 @@
+/* 카드 설정을 HA 없이 검사. 카드가 쓰는 형식표(src/schema.js)를 그대로 씀.
+   npm run check -- 설정.yaml [--prev 예전설정.yaml] [--states states.json]
+   - 설정: 카드 하나(rooms로 시작), 대시보드 전체, .storage/lovelace.* 파일 모두 됨 (YAML·JSON)
+   - --prev: 고치기 전 설정. 방·가구·기기가 많이 줄었으면 알림 (편집 화면의 확인과 같은 기준)
+   - --states: HA의 GET /api/states 결과. 없는 엔티티와, 이름을 바꾼 도어락·차고문을 알림
+   끝나는 값: 0 통과(알림만 있을 수 있음), 1 적용하면 안 됨. 아무것도 보내거나 고치지 않음 */
+import fs from 'node:fs'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
+const R = fileURLToPath(new URL('../', import.meta.url));
+vm.runInThisContext(fs.readFileSync(R + 'src/schema.js', 'utf8') + ';globalThis.SC=SC');
+const E = fs.readFileSync(R + 'src/engine.js', 'utf8');
+const KINDS = new Set([...E.slice(E.indexOf('  furn(f, mesh) {')).matchAll(/case '([a-zA-Z0-9]+)'/g)].map((m) => m[1]).concat('glb'));
+const VER = JSON.parse(fs.readFileSync(R + 'package.json', 'utf8')).version, TYPE = 'custom:home-dashboard-3d';
+
+const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; };
+const prevF = opt('--prev'), statesF = opt('--states'), file = args[0];
+if (!file) { console.log('쓰는 법: npm run check -- 설정.yaml [--prev 예전.yaml] [--states states.json]'); process.exit(1); }
+const read = async (f) => { const t = fs.readFileSync(f === '-' ? 0 : f, 'utf8'); try { return JSON.parse(t); } catch { return (await import('js-yaml')).load(t); } };
+/* 대시보드 안에서 이 카드만 찾음. 카드 하나를 그대로 줘도 됨 */
+const cards = (o, out = []) => { if (Array.isArray(o)) o.forEach((q) => cards(q, out)); else if (o && typeof o === 'object') { if (o.type === TYPE || (Array.isArray(o.rooms) && !o.views && !o.cards)) out.push(o); else Object.values(o).forEach((q) => cards(q, out)); } return out; };
+const n = (c, k) => (Array.isArray(c?.[k]) ? c[k].length : 0), same = (a, b) => String(a).replace(/\s/g, '') === String(b).replace(/\s/g, '');
+
+const L = cards(await read(file)), P = prevF ? cards(await read(prevF)) : [];
+const S = statesF ? Object.fromEntries((await read(statesF)).map((s) => [s.entity_id, s])) : null;
+if (!L.length) { console.log(`실패: ${TYPE} 카드가 없습니다`); process.exit(1); }
+let bad = 0; console.log(`home-dashboard-3d ${VER} 형식으로 검사, 카드 ${L.length}개`);
+L.forEach((c, i) => {
+  const er = [], wa = [], r = SC.norm(structuredClone(c)); er.push(...r.er); wa.push(...r.wa);
+  if (c.type !== TYPE) er.push(`type이 ${TYPE}가 아닙니다`);
+  const o = r.c || {};
+  for (const f of o.furniture || []) if (!f.o && !KINDS.has(f.k)) wa.push(`모르는 가구 ${f.k}: 카드에서 아무것도 그려지지 않습니다. AI-GUIDE.md의 표에 있는 것을 쓰세요`);
+  if (P[i]) for (const [k, t] of [['rooms', '방'], ['walls', '벽'], ['windows', '창문'], ['furniture', '가구'], ['devices', '기기']]) if (n(o, k) < n(P[i], k) * (k === 'devices' ? 1 : 0.75)) er.push(`${t} ${n(P[i], k)}개 → ${n(o, k)}개로 줄었습니다. 일부만 쓴 것이 아닌지 사용자에게 확인하세요`);
+  { const pc = new Map((P[i]?.devices || []).map((v) => [v.e, v])); for (const v of o.devices || []) if (pc.get(v.e)?.confirm && !v.confirm) er.push(`${v.e}의 confirm(끌 때 한 번 더 확인)이 풀렸습니다. 사용자에게 확인하세요`); }
+  if (S) {
+    const ids = new Set(); JSON.stringify(o, (k, v) => { if (typeof v === 'string' && /^[a-z_]+\.[a-z0-9_]+$/.test(v) && k !== 'k') ids.add(v); return v; });
+    const no = [...ids].filter((e) => !S[e]); if (no.length) wa.push(`HA에 없는 엔티티 ${no.length}개: ${no.slice(0, 8).join(', ')}`);
+    for (const v of o.devices || []) { const s = S[v.e], nm = s?.attributes?.friendly_name; if (s && SC.risky(v.e, s) && v.n != null && !same(v.n, nm)) er.push(`문을 여는 기기 ${v.e}의 이름 "${v.n}"이 HA의 "${nm}"과 다릅니다. 사용자에게 확인하세요`); }
+  }
+  console.log(`\n카드 ${i + 1}: 방 ${n(o, 'rooms')}, 벽 ${n(o, 'walls')}, 창문 ${n(o, 'windows')}, 가구 ${n(o, 'furniture')}, 기기 ${n(o, 'devices')}`);
+  for (const x of er) console.log('  실패 ' + x); for (const x of wa) console.log('  알림 ' + x); if (!er.length && !wa.length) console.log('  문제 없음'); bad += er.length;
+});
+process.exit(bad ? 1 : 0);
