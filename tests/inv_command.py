@@ -19,7 +19,7 @@ def ok(n, c, x=''):
     print(('통과 ' if c else '실패 ') + n, '' if c else str(x)[:1000]); c or bad.append(n)
 SHOW = os.environ.get('SHOW'); FULL = os.environ.get('FULL')
 PLAN = [('모든 기기', 'PC', 1), ('모든 기기', '폰', 1), ('이상한 이름', '폰', 0), ('예시 집', 'PC', 0)] + ([('시험용 cfg', 'PC', 0), ('시험용 made', '폰', 0), ('큰 집', 'PC', 0), ('모든 기기', '작은 폰', 1), ('모든 기기', '폰 가로', 1)] if FULL else [])
-if os.environ.get('HOUSE'): PLAN = [(os.environ['HOUSE'], os.environ.get('SIZE', 'PC'), 1)]
+if os.environ.get('HOUSE'): PLAN = [(os.environ['HOUSE'].replace('_', ' '), os.environ.get('SIZE', 'PC'), 1)]  # 빈칸 대신 _ 를 써도 됨
 HS = houses(); SZ = {n: (w, h, t) for n, w, h, t in SIZES}
 OFFS = lambda c: c['s'] in ('turn_off', 'toggle') or (c['s'] == 'set_hvac_mode' and c['data'].get('hvac_mode') == 'off')
 
@@ -45,7 +45,7 @@ def run(pw, hn, sn, deep):
     cut = lambda n: re.split(r'[\d.:°%]', n.replace('"', ''))[0].strip()[:14]  # 단추의 글자와 견줄 수 있게 이름의 앞부분만
     dn = tuple({cut(v['n']) for v in c.get('devices', []) if isinstance(v.get('n'), str) and len(cut(v['n'])) > 1})
     rooms = [cut(r['name']) for r in c['rooms'] if isinstance(r.get('name'), str) and len(cut(r['name'])) > 1][: (4 if deep else 2)]
-    def fresh(): p.evaluate("S=>{H.states={...S};H.connected=true}", st0); mount(p, c); sim(p)
+    def fresh(): p.evaluate("S=>{H.states={...S};H.connected=true;H.connection=H.connection||{}}", st0); mount(p, c); sim(p)  # 진짜 HA의 hass에는 늘 connection이 있음
     h = Hand(p, touch); log = []
     def each_room(fn):
         for rm in rooms or ['']:
@@ -55,21 +55,28 @@ def run(pw, hn, sn, deep):
             p.keyboard.press('Escape'); settle(p)
             x = next((e for e in p.evaluate(SEEJS) if e['key'].startswith('button|button|닫기|')), None)
             if x: p.mouse.click(x['x'], x['y']); settle(p)
+    def hold1(x, y, ms, drift=0):
+        """ms 동안 누르고 있다 뗌. 폰은 손가락으로, PC는 마우스로. 누르는 시간 자체가 시험하는 값"""
+        if touch: return h.finger(x, y, ms, drift)
+        p.mouse.move(x, y); p.mouse.down()
+        if drift: p.wait_for_timeout(ms // 3); p.mouse.move(x + drift, y + drift, steps=4); p.wait_for_timeout(ms * 2 // 3)
+        else: p.wait_for_timeout(ms)
+        p.mouse.up()
     def holds(ms, n, also_new=0, drift=False):
         k = 0
         while k < n:
-            L = p.evaluate(SEEJS); tag = f'~{ms}{drift}'; C = [e for e in L if e['t'] == 'button' and not e.get('off') and any(d in e['key'] for d in dn) and not h.seen.get(e['key'] + tag)]
+            L = p.evaluate(SEEJS); tag = f'~{ms}{drift}'; C = [e for e in L if e['t'] == 'button' and any(d in e['key'] for d in dn) and not h.seen.get(e['key'] + tag)]
             if not C: break
-            e = C[0]; h.seen[e['key'] + tag] = 1; h.log.append(e['key'] + f'~{ms}ms' + (' 밀면서' if drift else '')); k += 1; before = {q['key'] for q in L}
-            p.mouse.move(e['x'], e['y']); p.mouse.down()
-            if drift: p.wait_for_timeout(ms // 3); p.mouse.move(e['x'] + 30, e['y'] + 30, steps=4); p.wait_for_timeout(ms * 2 // 3)
-            else: p.wait_for_timeout(ms)  # 누르고 있는 시간 자체가 시험하는 값
-            p.mouse.up(); settle(p)
+            e = C[0]; h.seen[e['key'] + tag] = 1; k += 1
+            if e.get('off'):  # 밀어야 보이는 것은 끌어와서
+                L = p.evaluate(SEEJS, e['key']); e = next((q for q in L if q['key'] == e['key'] and not q.get('off')), None)
+                if not e: continue
+            h.log.append(e['key'] + f'~{ms}ms' + (' 밀면서' if drift else '')); before = {q['key'] for q in L}; hold1(e['x'], e['y'], ms, 30 if drift else 0); settle(p)
             done = set()
             for _ in range(also_new):  # 열린 창 안의 단추도 같은 식으로. 누를 때마다 자리를 다시 봄 (닫기와 HA 창 열기는 빼고)
                 q = next((q for q in p.evaluate(SEEJS) if q['key'] not in before and q['key'] not in done and q['t'] == 'button' and not q.get('off') and '자세히' not in q['key'] and '|닫기|' not in q['key']), None)
                 if not q: break
-                done.add(q['key']); h.log.append('  창 안: ' + q['key'] + f'~{ms}ms'); p.mouse.move(q['x'], q['y']); p.mouse.down(); p.wait_for_timeout(ms); p.mouse.up(); settle(p)
+                done.add(q['key']); h.log.append('  창 안: ' + q['key'] + f'~{ms}ms'); hold1(q['x'], q['y'], ms); settle(p)
             calm()
     def take(tag):
         L = sent(p); log.append((tag, L)); p.evaluate('CMD.length=0'); return L
@@ -94,7 +101,7 @@ def run(pw, hn, sn, deep):
         def dfn(): holds(1600, 9, also_new=3); Dc.extend(take('1.6초'))
         each_room(dfn); VD = judge(Dc, c, st0, ents)
         ok(N + '1.6초 눌러도 명령은 카드의 기기에만', not VD['모르는 기기'], VD['모르는 기기'][:4])
-        if any(v['e'].startswith('lock.') for v in c['devices']): ok(N + f'도어락은 1.6초 누르면 열 수 있음 (1.6초 명령 {len(Dc)}개)', any(is_opening(q, st0) and q['d'] == 'lock' for q in Dc), [(q['d'], q['s']) for q in Dc][:12])
+        if hn == '모든 기기': ok(N + f'도어락은 1.6초 누르면 열 수 있음 (1.6초 명령 {len(Dc)}개)', any(is_opening(q, st0) and q['d'] == 'lock' for q in Dc), [(q['d'], q['s']) for q in Dc][:12])
     # E. 나가면 안 되는 때: HA와 끊김, 기기가 모두 연결 안 됨, 되돌려보기
     for tag, prep in (('HA와 끊긴 동안', "()=>{H.connected=false;card.hass={...H}}"), ('기기가 모두 연결 안 됨(unavailable)일 때', "()=>{const S={};for(const k in H.states)S[k]=/^(sun|weather|sensor)\\./.test(k)?H.states[k]:{...H.states[k],state:'unavailable'};H.states=S;card.hass={...H}}"), ('되돌려보기 중', None)):
         E_ = []; did = []

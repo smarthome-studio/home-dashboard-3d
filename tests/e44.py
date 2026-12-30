@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     p.evaluate("()=>{window.fr=0}"); p.evaluate(MK,[C,None])
     try: p.wait_for_function(UP,timeout=60000); up=True
     except Exception: up=False
-    n=p.evaluate("()=>{window.busy=false;return fr}"); print('   걸린 장수',n); ok('화면이 바빠도(한 장에 0.4초) 60장 안에 3D가 뜸',up and n<60,[up,n,p.evaluate('cw.v?.pg')])
+    n=p.evaluate("()=>{window.busy=false;return fr}"); print('   걸린 장수',n); ok('화면이 바빠도(한 장에 0.4초) 45장 안에 3D가 뜸',up and n<45,[up,n,p.evaluate('cw.v?.pg')])
     # 2) 대시보드 편집 중에는 카드 밑의 단추가 화면 안에 들어오게 낮아지고, 휠은 페이지를 움직임
     p.evaluate("(c)=>{document.documentElement.style.setProperty('--header-height','56px')}",C)
     p.evaluate("()=>{cw.style.height=''}"); H0=p.evaluate("cw.v.shadowRoot.querySelector('.st').offsetHeight"); p.evaluate("cw.editMode=true"); H1=p.evaluate("cw.v.shadowRoot.querySelector('.st').offsetHeight"); vh=p.evaluate("innerHeight")
@@ -48,4 +48,10 @@ with sync_playwright() as pw:
     b.close(); src=open(ROOT+'src/engine.js').read(); i=src.index('const when = '); w=re.sub(r'\bh\$|\bel\b','0',src[i:src.index('\n',i)]); hm=re.search(r'const hm = .*',src); w=(hm.group(0) if hm else '')+'\n'+w
     import subprocess
     r=subprocess.run(['node','-e',w+";const R=Date;const at=(n,d)=>{globalThis.Date=class extends R{constructor(...a){a.length?super(...a):super(n)}static now(){return n}};const o=when(d);globalThis.Date=R;return o};const D=(...a)=>new R(...a).getTime();console.log(JSON.stringify([at(D(2027,2,15,0,30),D(2027,2,14,1,0)),at(D(2027,10,8,0,30),D(2027,10,7,0,10)),at(D(2027,2,14,23,30),D(2027,2,14,0,10))]))"],capture_output=True,text=True,env={**os.environ,'TZ':'America/New_York'}); ok('서머타임이 바뀌는 날에도 오늘·어제가 맞음',r.returncode==0 and [x[:2] for x in json.loads(r.stdout)]==['어제','어제','오늘'],[r.stdout,r.stderr[-300:]])
+# 9) HA 로그: 이름·기기 id·주소·자리는 가리고, 원인을 찾을 오류 글과 파일 이름은 남김
+s=open(ROOT+'src/engine.js').read(); i=s.index('const PRV = '); src=s[i:s.index('const brk = ',i)]
+T=[('팝업 light.bed: TypeError: config.rooms is not iterable @ home-dashboard-3d.js?v=1:200:33','팝업 light.…: TypeError: config.rooms is not iterable @ home-dashboard-3d.js?v=1:200:33'),("undefined is not an object (evaluating 'this.sc.children')","undefined is not an object (evaluating 'this.sc.children')"),
+   ('기기 "거실등"(switch.a)은 image.door','기기 "…"(switch.…)은 image.…'),('벽 사진 /local/우리집/a.jpg 을 불러오지 못함','벽 사진 /local/… 을 불러오지 못함'),('가구 sofa (x 3.2, z -1.5): bad','가구 sofa : bad'),('설정: 방 "안방"의 foo은(는) 쓰지 않는 속성이라','설정: 방 "…"의 foo은(는) 쓰지 않는 속성이라')]
+r=subprocess.run(['node','-e',src+';console.log(JSON.stringify(JSON.parse(process.argv[1]).map((t)=>PRV(t,{"image.door":1}))))',json.dumps([t for t,_ in T])],capture_output=True,text=True); O=json.loads(r.stdout or '[]')
+ok('로그에서 가릴 것만 가림',O==[w for _,w in T],[x for x in zip(O,[w for _,w in T]) if x[0]!=x[1]] or r.stderr[-300:])
 print('실패',bad); sys.exit(bool(bad))

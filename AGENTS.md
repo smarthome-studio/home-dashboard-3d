@@ -48,8 +48,10 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | 편집 화면 | `e34 e35 e36 e37 e40 e1` |
 | 손가락 조작 | `e39 e40` |
 | 가구 | `e30`, 그리고 `python3 tools/look.py 이름표 종류`로 그림을 직접 봄 |
-| 정보 탭, 전력 | `e32 e33` (`e12`는 `e5` 뒤에) |
+| 정보 탭, 전력 | `e32 e33` |
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |
+| 기기 명령, 저장, 개인정보, 설정 형식의 약속 | `cd tests && python3 inv_command.py` (`inv_save` `inv_privacy` `inv_schema`) |
+| 시험 자체 | 관련 번호로 `python3 tests/mutate.py M35` (`--list`로 봄). 일부러 심은 버그를 시험이 잡는지 확인 |
 | 릴리즈 작업 | `python3 tests/release.py` |
 
 ## 가구 모델 하나 더하기
@@ -71,6 +73,13 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 ## 버전
 
 `package.json`의 `version`만 바꾸고 `npm run build`. 본체에 버전이 들어가므로 `dist`가 바뀝니다. 릴리즈 태그는 `v` + 그 버전입니다.
+
+## 시험을 쓸 때
+
+- 정한 시간(`wait_for_timeout`)을 기다리지 않습니다. `tests/et.py`의 `settle`(화면이 멈출 때까지), `sent`(명령이 나갈 때까지)를 씁니다. 까닭은 `et.py` 머리말에 있습니다
+- `SLOW=1 python3 eNN.py`(느린 컴퓨터 흉내)에서도 통과해야 합니다
+- 시험이 가끔 실패하면 시간을 늘리지 말고, 무엇을 기다리지 않았는지 찾습니다. 제품이 정말 그 순서에서 틀리는지도 봅니다
+- 버그를 고치면 그 버그를 되살린 코드에서 새 시험이 실패하는지 확인합니다
 
 ## 지킬 것
 

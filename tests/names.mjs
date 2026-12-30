@@ -1,5 +1,5 @@
 /* 코드 규칙 검사. node tests/names.mjs [dist 폴더]
-   1) 선언하지 않은 이름, 상수에 대입, 없는 this.메서드() 2) 태그가 든 글자는 $h로만, innerHTML은 put 안에서만 */
+   1) 선언하지 않은 이름, 상수에 대입, 없는 this.메서드() 2) 태그가 든 글자는 $h로만, innerHTML은 put 안에서만 3) on... 처리기가 false를 돌려주지 않음 */
 import ts from 'typescript'; import { fileURLToPath } from 'url';
 const D = process.argv[2] || fileURLToPath(new URL('../dist/', import.meta.url)), F = ['home-dashboard-3d.js', 'home-dashboard-3d-editor.js'].map((f) => D + f).filter((f) => ts.sys.fileExists(f)), K = ts.SyntaxKind;
 const P = ts.createProgram(F, { allowJs: true, checkJs: true, noEmit: true, noResolve: true, skipLibCheck: true, types: [], target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, lib: ['lib.es2023.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'] });
@@ -10,6 +10,8 @@ for (const f of F) {
     if (ts.isVariableDeclaration(n) && n.name.getText() === 'put') inPut = true;
     if (ts.isPropertyAccessExpression(n) && /^(innerHTML|outerHTML|insertAdjacentHTML)$/.test(n.name.text) && !inPut) say(s, n, `${n.name.text}은 put()으로만 씁니다`);
     if (ts.isClassLike(n)) { const M = new Set(), nm = (m) => m.name?.getText(); for (const m of n.members) if (ts.isMethodDeclaration(m)) { if (M.has(nm(m))) say(s, m, `메서드 ${nm(m)}이 두 번 있어 앞엣것이 사라집니다`); M.add(nm(m)); } ts.forEachChild(n, function f(q) { if (ts.isClassLike(q)) return; if (ts.isBinaryExpression(q) && q.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(q.left) && q.left.expression.kind === ts.SyntaxKind.ThisKeyword && M.has(q.left.name.text)) say(s, q, `this.${q.left.name.text}에 값을 넣어 같은 이름의 메서드가 가려집니다`); ts.forEachChild(q, f); }); }
+    /* x.onkeydown = (e) => e.key === 'Enter' && ... 처럼 false를 돌려주면 브라우저가 그 입력을 버림 (글자가 안 들어감) */
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === K.EqualsToken && ts.isPropertyAccessExpression(n.left) && /^on[a-z]+$/.test(n.left.name.text) && ts.isArrowFunction(n.right) && !ts.isBlock(n.right.body)) { let q = n.right.body; while (ts.isParenthesizedExpression(q)) q = q.expression; if ((ts.isPrefixUnaryExpression(q) && q.operator === K.ExclamationToken) || (ts.isBinaryExpression(q) && [K.AmpersandAmpersandToken, K.EqualsEqualsEqualsToken, K.ExclamationEqualsEqualsToken, K.LessThanToken, K.GreaterThanToken, K.LessThanEqualsToken, K.GreaterThanEqualsToken].includes(q.operatorToken.kind))) say(s, n, `${n.left.name.text}이 false를 돌려줄 수 있어 입력이 버려집니다. { if (...) ...; }로 쓰세요`); }
     /* 태그처럼 생긴 글자는 어떤 모양이든(중간에 값이 끼어 끊겨도) $h 안에만 있어야 함 */
     if ((ts.isTemplateExpression(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isStringLiteral(n)) && /<\/?(div|span|i|b|u|p|s|q|em|small|h[1-6]|button|section|svg|path|ha-icon|img|input|time|header|canvas|circle|rect|g|text)(?=[\s>/]|$)/i.test(ts.isTemplateExpression(n) ? [n.head, ...n.templateSpans.map((q) => q.literal)].map((q) => q.text).join('\u0001') : n.text) && !(ts.isTaggedTemplateExpression(n.parent) && n.parent.tag.getText() === '$h')) say(s, n, '태그가 든 글자에 $h가 없습니다: ' + n.getText().slice(0, 60));
     if (ts.isTaggedTemplateExpression(n) && /<(style|script)\b/i.test(n.getText())) say(s, n, '<style>은 el()로 만들어 textContent로 넣습니다 ($h 안에서는 >가 깨짐)');

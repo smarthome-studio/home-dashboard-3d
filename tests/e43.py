@@ -56,6 +56,7 @@ with sync_playwright() as pw:
     ok('이름만 고치면 열 때부터 있던 이상한 크기·높이는 그대로',r==[-40,[73,1,1],'내 소파',[2,2,99],2],r)
     r=p.evaluate("()=>{ed.edit(()=>{ed.d.furniture[0].gy=-50});return ed.d.furniture[0].gy}"); ok('그 값을 직접 고치면 범위 안으로',r==-5,r)
     r=p.evaluate("""()=>{ed.undo(ed.und,ed.red);const J=()=>[ed.und.length,ed.red.length,JSON.stringify(ed.d)];const a=J();ed.edit(()=>{});const b=J();let t='';try{ed.edit((d)=>{d.furniture.length=0;throw new Error('x')})}catch(e){t=e.message}return [JSON.stringify(a)===JSON.stringify(b),t,JSON.stringify(J())===JSON.stringify(a),a[1]]}""")
+    q=p.evaluate("()=>{const n=ed.red.length;ed.edit((d)=>{d.furniture[1].x=3.3});const k=ed.red.length;ed.undo(ed.und,ed.red);return [n,k,ed.red.length]}"); ok('되돌린 뒤 새로 고치면 예전 다시 하기는 사라짐',q==[1,0,1],q)
     ok('안 바뀐 고치기는 되돌리기도 다시 하기도 안 건드림',r[0] and r[3]==1,r); ok('고치다 오류가 나면 집도 목록도 고치기 전 그대로',r[1]=='x' and r[2],r)
     r=p.evaluate("""()=>{for(let i=0;i<100;i++)ed.edit((d)=>{d.furniture[1].x=1+i/100});const a=ed.und[0],n=ed.und.length;for(let i=0;i<5;i++)ed.edit(()=>{});return [n,ed.und.length,ed.und[0]===a]}"""); ok('칸이 다 차도(80) 안 바뀐 고치기가 오래된 칸을 지우지 않음',r==[80,80,True],r)
     r=p.evaluate("""async()=>{const n=ed.und.length,a=ed.und.at(-1);ed.arPut&&0;const q=ed.arPut;ed.arPut=function(...x){const g=q.apply(this,x);return typeof g==='function'?()=>null:g};try{await ed.fill(ed.d.rooms)}catch(e){return ['오류',String(e)]}finally{delete ed.arPut}return [ed.und.length>=n,ed.und.includes(a)]}""") if p.evaluate("typeof ed.fill==='function'") else [True,True]
