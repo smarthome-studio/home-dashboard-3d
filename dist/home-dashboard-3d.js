@@ -89,7 +89,7 @@ const SC = (() => {
   const num = (a, b) => (v) => { const x = typeof v === 'string' && v.trim() ? +v : v; return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : X; }, pos = num(-500, 500);
   const bool = (v) => (typeof v === 'boolean' ? v : X), one = (...L) => (v) => (L.includes(v) ? v : X), re = (r, n = 200) => (v) => (typeof v === 'string' && v.length <= n && r.test(v) ? v : X), ent = (...D) => (v) => (typeof v === 'string' && ID.test(v) && (!D.length || D.includes(v.split('.')[0])) ? v : X);
   const list = (f, n = 500) => (v) => (Array.isArray(v) ? v.slice(0, n).map((q) => f(q)).filter((q) => q !== X) : X), tup = (...F) => (v) => { if (!Array.isArray(v) || v.length < F.length) return X; const r = F.map((f, i) => f(v[i])); return r.includes(X) ? X : r; };
-  const icon = re(/^[a-z0-9-]+:[a-z0-9-]+$/i, 60), id = (v) => { const s = str(60)(v); return s && !NO.test(s) ? s : X; }, color = re(/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i, 20), many = (f) => (v) => (Array.isArray(v) ? list(f, 20)(v) : f(v));
+  const icon = re(/^[a-z0-9-]+:[a-z0-9-]+$/i, 60), id = (v) => { const s = str(60)(v); return s && !(s in {}) ? s : X; /* toString 같은 내장 이름도 안 됨 */ }, color = re(/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i, 20), many = (f) => (v) => (Array.isArray(v) ? list(f, 20)(v) : f(v));
   const map = (f, n = 200) => (v) => (ob(v) ? Object.fromEntries(Object.entries(v).slice(0, n).map(([k, q]) => [id(k), f(q)]).filter(([k, q]) => k && q !== X)) : X);
   /* 가구마다 다른 잔 속성: 이름은 자유, 값은 작은 수·짧은 글·참거짓과 그 묶음만 */
   const any = (v, d = 0) => (typeof v === 'number' || typeof v === 'boolean' ? (v === true || v === false ? v : num(-50, 50)(v)) : typeof v === 'string' ? str(200)(v) : d > 2 ? X : Array.isArray(v) ? v.slice(0, 40).map((q) => (q === null ? null : any(q, d + 1))).filter((q) => q !== X) : ob(v) ? map((q) => any(q, d + 1), 40)(v) : X);
@@ -841,8 +841,8 @@ const N = SC.norm(c); this.c = N.c; this.c.info ||= (this.c.devices || []).some(
   /* ---------- 서비스 호출 ---------- */
   /* 길게 눌러야 하는 명령이면 안내 문구. 모든 기기 명령이 call()을 지나므로, 어느 화면의 어느 단추든 여기 하나로 정해짐 */
   mustHold(d, s, data, id) {
-    const S = this.st(id); if (SC.risky(id, S)) return (d === 'lock' ? s !== 'lock' : s === 'open_cover' || s === 'toggle' || (s === 'set_cover_position' && data.position > (S?.attributes.current_position ?? 0))) ? '실수로 열리지 않도록, 길게 눌러야 열립니다' : '';
-    return this.devs.find((v) => v.e === id)?.confirm && (s === 'turn_off' || s === 'toggle' || (d === 'climate' && data.hvac_mode === 'off') || (d === 'cover' && s !== 'stop_cover')) ? (d === 'cover' ? '실수로 움직이지 않도록, 길게 눌러야 합니다' : '실수로 끄지 않도록, 길게 눌러야 꺼집니다') : '';
+    const S = this.st(id); if (SC.risky(id, S)) return /* 안전한 것만 골라 허용: 잠그기, 닫기, 멈추기, 지금보다 닫는 쪽 */ (d === 'lock' ? s !== 'lock' : !(s === 'close_cover' || s === 'stop_cover' || (s === 'set_cover_position' && data.position <= (S?.attributes.current_position ?? 0)))) ? '실수로 열리지 않도록, 길게 눌러야 열립니다' : '';
+    return this.devs.find((v) => v.e === id)?.confirm && (s === 'turn_off' || s === 'toggle' || ['percentage', 'brightness', 'brightness_pct'].some((k) => data[k] != null && data[k] <= 0) || (d === 'climate' && data.hvac_mode === 'off') || (d === 'cover' && s !== 'stop_cover')) ? (d === 'cover' ? '실수로 움직이지 않도록, 길게 눌러야 합니다' : '실수로 끄지 않도록, 길게 눌러야 꺼집니다') : '';
   }
   /* held: 사람이 끝까지 누르고 있었는지 */
   call(d, s, data = {}, id, held) {
@@ -1324,7 +1324,7 @@ const N = SC.norm(c); this.c = N.c; this.c.info ||= (this.c.devices || []).some(
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(1200 * 3), 3)); g.setDrawRange(0, 0); this.trl = new T.Points(g, new T.PointsMaterial({ color: '#0c8a62', size: 0.34, transparent: true, opacity: 0.95, depthWrite: false })); this.trl.frustumCulled = false; this.trl.userData.dyn = true; this.trl.visible = false; sc.add(this.trl); this.anim.push(this.trl);
       this.hlt = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: '#4fd6a4', transparent: true, opacity: 0.42, depthWrite: false })); this.hlt.renderOrder = -4; this.hlt.frustumCulled = false; this.hlt.userData.dyn = true; this.hlt.visible = false; sc.add(this.hlt);
     }
-    this.tints = []; const A = this.c.info?.air; if (!A) return; const by = {}; for (const r of this.c.rooms) (by[r.group || r.id] ||= []).push(r);
+    this.tints = []; const A = this.c.info?.air; if (!A) return; const by = Object.create(null); for (const r of this.c.rooms) (by[r.group || r.id] ||= []).push(r);
     for (const L of Object.values(by)) {
       const S = L.filter((r) => A[r.id]).slice(0, 4); if (!S.length) continue; const P = [], I = []; for (const q of L.flatMap((r) => r.rects)) { fanQ(q, P, I, 0.03); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I);
@@ -1463,7 +1463,7 @@ const N = SC.norm(c); this.c = N.c; this.c.info ||= (this.c.devices || []).some(
     const R = this.rp; if (id === 'sun.sun') return this.sunAt(R.t); const L = R.D?.[id]; if (!L || !L.length) return undefined; let a = 0, b = L.length - 1; if (L[0].t > R.t) return L[0].t - R.t0 < 6e4 ? L[0].s : undefined; while (a < b) { const m = (a + b + 1) >> 1; if (L[m].t <= R.t) a = m; else b = m - 1; } return L[a].s;
   }
   sunAt(ms) {
-    const D = Math.PI / 180, d = ms / 864e5 - 10957.5, la = (this.h.config?.latitude ?? 37.3) * D, lo = this.h.config?.longitude ?? 127.1, g = (357.529 + 0.98560028 * d) * D, L = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * D, e = 23.439 * D, ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dc = Math.asin(Math.sin(e) * Math.sin(L)), H = ((18.697374558 + 24.06570982441908 * d) * 15 + lo) * D - ra;
+    const D = Math.PI / 180, d = ms / 864e5 - 10957.5, la = (this.h.config?.latitude ?? 37.57) * D, lo = this.h.config?.longitude ?? 126.98, g = (357.529 + 0.98560028 * d) * D, L = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * D, e = 23.439 * D, ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dc = Math.asin(Math.sin(e) * Math.sin(L)), H = ((18.697374558 + 24.06570982441908 * d) * 15 + lo) * D - ra;
     const el0 = Math.asin(Math.sin(la) * Math.sin(dc) + Math.cos(la) * Math.cos(dc) * Math.cos(H)) / D, az = (Math.atan2(-Math.sin(H), Math.tan(dc) * Math.cos(la) - Math.sin(la) * Math.cos(H)) / D + 360) % 360; return { state: el0 > -0.83 ? 'above_horizon' : 'below_horizon', attributes: { elevation: el0, azimuth: az } };
   }
   async rpOpen(off) {
