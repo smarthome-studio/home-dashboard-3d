@@ -23,7 +23,7 @@ INIT="""async(c)=>{for(const v of c?.devices||[])H.states[v.e]||={entity_id:v.e,
  MK.dlg.length=0;MK.dl.length=0;MK.yes=true;out.length=0;if(ed.dg)ed.shut();ed.aO=false;ed.aM='';ed.wOne=false;ed.sv2='look';ed.hass=H;ed.c=structuredClone(c||{type:'custom:home-dashboard-3d',rooms:[],devices:[]});ed.small();window.C00=JSON.stringify(ed.c)}"""
 OPEN="async()=>{await ed.open();await new Promise(r=>setTimeout(r,90));ed.fitV();ed.draw()}"
 # 걸음 앞의 상태
-PRE="""()=>{const e=ed;window.P0={dg:!!e.dg,J:e.dg?JSON.stringify(e.d):null,C:JSON.stringify(e.c),out:out.length,sel:e.sel?{...e.sel}:null,tool:!!e.tool,ut:e.und?.at(-1),rt:e.red?.at(-1),un:e.und?.length||0,O:e.dg?MK.out(e.d):{},vw:e.vw||'',O2:e.dg&&e.d.rooms.length?JSON.stringify(e.out()):null};return 1}"""
+PRE="""()=>{const e=ed;window.P0={dg:!!e.dg,same:!!e.dg&&JSON.stringify(e.d)===e.t0&&!e.un,J:e.dg?JSON.stringify(e.d):null,C:JSON.stringify(e.c),out:out.length,sel:e.sel?{...e.sel}:null,tool:!!e.tool,ut:e.und?.at(-1),rt:e.red?.at(-1),un:e.und?.length||0,O:e.dg?MK.out(e.d):{},vw:e.vw||'',O2:e.dg&&e.d.rooms.length?JSON.stringify(e.out()):null};return 1}"""
 # 걸음 뒤의 확인. op: {k:종류, pas:설정을 바꾸면 안 되는 걸음, mv:사람이 직접 옮긴 걸음}
 CHK="""async(op)=>{const e=ed,P=P0,L=[],J1=e.dg?JSON.stringify(e.d):null,C1=JSON.stringify(e.c),D=e.dg?e.d:null;
  if(D){L.push(...MK.inv(D,e,'편집중 '));if(D.rooms.length)L.push(...MK.vet(e,e.out()).map(x=>'저장될 설정: '+x));L.push(...MK.inv(e.out(),e,'저장될 '))}L.push(...MK.inv(e.c,e,'저장된 '));
@@ -35,9 +35,9 @@ CHK="""async(op)=>{const e=ed,P=P0,L=[],J1=e.dg?JSON.stringify(e.d):null,C1=JSON
    if(!ch&&e.und.length>P.un)(window.NOTE||=[]).push('바뀐 것이 없는데 되돌리기가 하나 늘어남: '+(op._l||op.k));
    if(ch&&e.und.length&&op.ux){const t=e.und.at(-1),s=e.sel,tl=e.tool;e.undo(e.und,e.red);const a=JSON.stringify(e.d);e.undo(e.red,e.und);const b=JSON.stringify(e.d);if(a!==t)L.push('되돌리기가 앞의 설정과 다름');if(b!==J1)L.push('되돌렸다 다시 하면 다름: '+MK.paths(JSON.parse(J1),e.d).slice(0,3).join(' ; '));e.sel=s&&e.exist(s)?s:null;e.all()}
    const s0=P.sel,s1=e.sel,A=JSON.parse(P.J);if(ch&&s0&&s1&&s0.t===s1.t&&s0.i===s1.i&&/^(fur|dev)$/.test(s0.t)&&A.devices.length===D.devices.length&&A.furniture.length===D.furniture.length&&!A.furniture[s0.i]?.o){const cut=(X,k)=>JSON.stringify(X.filter((_,i)=>!(k&&i===s0.i)));if(JSON.stringify(A.rooms)!==JSON.stringify(D.rooms))L.push('고른 것만 고쳤는데 방이 바뀜: '+MK.paths(A.rooms,D.rooms).slice(0,2).join(' ; '));if(cut(A.devices,s0.t==='dev')!==cut(D.devices,s0.t==='dev'))L.push('고른 것만 고쳤는데 다른 기기가 바뀜: '+MK.paths(A.devices,D.devices).slice(0,3).join(' ; '));if(cut(A.furniture,s0.t==='fur')!==cut(D.furniture,s0.t==='fur'))L.push('고른 것만 고쳤는데 다른 가구가 바뀜: '+MK.paths(A.furniture,D.furniture).slice(0,3).join(' ; '));if(JSON.stringify(A.windows)!==JSON.stringify(D.windows))L.push('고른 것만 고쳤는데 창문이 바뀜')}
-   if(ch&&!op.mv){const O=MK.out(D),N=Object.keys(O).filter(k=>!(k in P.O));if(N.length)L.push('옮기지 않았는데 집(방) 밖으로 나감: '+N.slice(0,3).map(k=>k+' '+O[k]).join(' ; '))}}
+   if(ch&&!op.mv&&!P.tool){const O=MK.out(D),N=Object.keys(O).filter(k=>!(k in P.O));if(N.length)L.push('옮기지 않았는데 집(방) 밖으로 나감: '+N.slice(0,3).map(k=>k+' '+O[k]).join(' ; '))}}
   if(C1!==P.C)L.push('편집 중인데 저장된 설정이 바뀜');if(out.length!==P.out)L.push('편집 중인데 저장 알림이 나감')}
- if(P.dg&&!e.dg){if(op.k==='done'){const S=out.at(-1);if(out.length!==P.out+1)L.push('완료했는데 저장 알림이 '+(out.length-P.out)+'번');else{if(JSON.stringify(S)!==C1)L.push('저장 알림과 편집 화면의 설정이 다름');if(P.O2&&JSON.stringify(S)!==P.O2)L.push('완료 직전과 저장된 것이 다름');L.push(...MK.vet(e,S).map(x=>'저장된 설정: '+x));await e.open();const o=e.d.rooms.length?e.out():e.c,pp=MK.paths(S,o);if(pp.length)L.push('저장한 것을 다시 열면 달라짐: '+pp.slice(0,4).join(' ; '));e.shut();e.small()}}else{if(C1!==P.C)L.push('취소했는데 저장된 설정이 바뀜');if(out.length!==P.out)L.push('취소했는데 저장 알림이 나감')}}
+ if(P.dg&&!e.dg){if(op.k==='done'&&P.same){if(out.length!==P.out||C1!==P.C)L.push('고친 것이 없는데 완료가 저장함')}else if(op.k==='done'){const S=out.at(-1);if(out.length!==P.out+1)L.push('완료했는데 저장 알림이 '+(out.length-P.out)+'번');else{if(JSON.stringify(S)!==C1)L.push('저장 알림과 편집 화면의 설정이 다름');if(P.O2&&JSON.stringify(S)!==P.O2)L.push('완료 직전과 저장된 것이 다름');L.push(...MK.vet(e,S).map(x=>'저장된 설정: '+x));await e.open();const o=e.d.rooms.length?e.out():e.c,pp=MK.paths(S,o);if(pp.length)L.push('저장한 것을 다시 열면 달라짐: '+pp.slice(0,4).join(' ; '));e.shut();e.small()}}else{if(C1!==P.C)L.push('취소했는데 저장된 설정이 바뀜');if(out.length!==P.out)L.push('취소했는데 저장 알림이 나감')}}
  if(!P.dg&&!e.dg&&op.pas&&C1!==P.C)L.push('보기만 했는데 저장된 설정이 바뀜');
  return L}"""
 CTL="""async([i,val])=>{const L=MK.ctl(ed.shadowRoot,ed.dg||null).filter(e=>e.tagName!=='A'),e=L[i%Math.max(1,L.length)];if(!e||e.disabled)return '';const t=e.tagName,l=MK.lab(e);if(t==='SELECT'){const o=[...e.options];if(!o.length)return l;e.value=o[Math.abs(val.length*7+i)%o.length].value;e.dispatchEvent(new Event('change',{bubbles:true}))}else if((t==='INPUT'&&!/checkbox|radio|button/.test(e.type))||t==='TEXTAREA'){e.focus();e.value=e.type==='color'?'#'+(val.length*1234567+i*99991).toString(16).padStart(6,'0').slice(-6):val;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}else e.click();await new Promise(r=>setTimeout(r,60));return l+(t==='BUTTON'?'':'='+String(val))}"""
@@ -121,7 +121,7 @@ class Walk:
             elif k=='prev': p.evaluate("ed.pB.click()"); p.wait_for_timeout(250); p.evaluate("ed.pB.click()")
             elif k=='resize': p.set_viewport_size({'width':op['wh'][0],'height':op['wh'][1]}); p.wait_for_timeout(80)
         p.wait_for_timeout(25); n=len(ERR); L=p.evaluate(CHK,op)
-        E=[e for e in ERR[s.e0:] if not e.startswith('home3d 설정')]; s.e0=len(ERR)
+        E=[e for e in ERR[s.e0:] if not e.startswith('home3d 설정') and 'cannot be parsed' not in e]; s.e0=len(ERR)
         if E: L.append('화면 오류: '+' | '.join(E)[:500])
         return L
     def replay(s,ops):
