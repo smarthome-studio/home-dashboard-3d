@@ -36,6 +36,18 @@ with sync_playwright() as pw:
       const u=ed.und.length;ed.undo(ed.und,ed.red);return {before,left:left.includes(R)?left:'',out:JSON.stringify(o).includes(R),dev:d.devices.map(v=>v.e),air:d.info?.air,sofa:d.furniture.filter(f=>f.k==='sofa').length,back:JSON.stringify(ed.d).split(R).length}}""")
     ok('방을 지우면 그 방을 가리키던 것이 하나도 남지 않음',r['before'] and not r['left'] and not r['out'],r); ok('다른 방의 것은 그대로',r['dev']==['light.living'] and r['air']=={'a':{'t':'sensor.u'}} and r['sofa']==1,r); ok('되돌리면 모두 돌아옴',r['back']>6,r)
     b.close()
+# 4) 어떤 창 크기에서도 도면 자리가 남고, 벽 정면이 그 안에 그려짐 (폰을 눕히거나 창이 낮을 때 도면이 53px까지 눌려 크기가 음수가 되던 것)
+with sync_playwright() as pw:
+    b,p=page(pw,1280,900); C=json.load(open('fixtures/made.json')); p.evaluate("(c)=>{ed.setConfig(c);ed.sp3=false;return ed.open()}",C); p.wait_for_function("ed.sv&&ed.d&&ed.W")
+    for w,h in ((1280,900),(932,430),(844,390),(760,520),(700,500),(667,375),(640,360),(390,844),(360,640)):
+        p.set_viewport_size({'width':w,'height':h}); p.wait_for_function("([w,h])=>{const r=ed.mp.getBoundingClientRect();return innerWidth===w&&innerHeight===h&&Math.abs(ed.W-r.width)<1&&Math.abs(ed.H-r.height)<1}",arg=[w,h])
+        S=p.evaluate("[ed.W,ed.H]"); ok(f'{w}x{h}: 도면 자리가 가로 260, 세로 200px 이상',S[0]>=260 and S[1]>=200,S)
+    for W,H in ((20,1),(200,30),(600,60),(300,90),(900,700)):
+        r=p.evaluate("""([W,H])=>{ed.tab='open';ed.pick({t:'win',i:0});const s=document.createElementNS('http://www.w3.org/2000/svg','svg');const out=[];for(const big of [true,false]){ed.elev(s,W,H,big);const q=s.querySelector('rect');out.push(q?['x','y','width','height'].map(k=>+q.getAttribute(k)):null)}return out}""",[W,H])
+        ok(f'벽 정면 {W}x{H}: 벽이 자리 안에 그려짐',all(q and q[2]>=0 and q[3]>=0 and q[0]>=-1 and q[1]>=-1 and q[0]+q[2]<=W+1 and q[1]+q[3]<=H+1 for q in r),r)
+    # 5) 가구 크기 칸에 어떤 값을 넣어도, 보이는 크기와 저장되는 크기가 같음
+    r=p.evaluate("""()=>{const bad=[];let n=0;const T=[1e6,99,0.0001,-5,0];ed.d.furniture.forEach((f,i)=>{if(f.o)return;for(const v of T){ed.tab='fur';ed.pick({t:'fur',i});const k=ed.sd.querySelectorAll('input[type=number],input:not([type])').length;for(let a=0;a<k;a++){const q=ed.sd.querySelectorAll('input[type=number],input:not([type])')[a];if(!q)continue;q.value=String(v);q.dispatchEvent(new Event('input',{bubbles:true}));q.dispatchEvent(new Event('change',{bubbles:true}));n++}const o=structuredClone(ed.out()),c=ed.vet(structuredClone(o)).c;const A=JSON.stringify(o.furniture[i]),B=JSON.stringify(c?.furniture?.[i]);if(A!==B)bad.push([f.k,v,A,B])}});return [n,bad.slice(0,4)]}""")
+    ok('가구 칸에 터무니없는 값을 넣어도 보이는 값 그대로 저장됨',r[0]>50 and not r[1],r); ok('작은 창·크기 시험 중 화면 오류 없음',not ERR,ERR[:3]); b.close()
 # 형식표에서 방 id를 담는 자리가 늘면 위 시험의 집에도 넣어야 함
 s=open(ROOT+'src/schema.js').read(); got=sorted(re.findall(r"\b(room|r): id\b",s)); ok('방 id를 담는 자리의 수가 그대로 (늘었으면 dropRooms와 이 시험에 더하세요)',got==['r','r','room'],got)
 print('실패',bad); sys.exit(bool(bad))
