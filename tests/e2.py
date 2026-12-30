@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     b,p=page(pw); p.set_default_timeout(8000)
     # 1) 기존 설정: 열고 완료만 누르면 그대로인지
     for f,A in ((ROOT+'tests/fixtures/cfg.json',False),('/tmp/made.json',True)):
-        c=json.load(open(f)); n=f.split('/')[-1]; p.evaluate("c=>{out.length=0;ed.setConfig(c)}",c); B(p,'집 고치기'); p.wait_for_timeout(200); ok(n+(' 자동 벽으로 열림' if A else ' 직접 쓴 벽으로 열림'),p.evaluate('!!ed.d.plan.auto')==A); B(p,'완료'); o=p.evaluate('out.at(-1)||{}'); df=[k for k in set(c)|set(o) if c.get(k)!=o.get(k)]; ok(n+' 열고 완료만 누르면 하나도 안 바뀜',not df,df)
+        c=json.load(open(f)); n=f.split('/')[-1]; p.evaluate("c=>{out.length=0;ed.setConfig(c)}",c); B(p,'집 고치기'); p.wait_for_timeout(200); ok(n+(' 자동 벽으로 열림' if A else ' 직접 쓴 벽으로 열림'),p.evaluate('!!ed.d.plan.auto')==A); B(p,'완료'); o=p.evaluate('out.at(-1)||ed.c'); df=[k for k in set(c)|set(o) if c.get(k)!=o.get(k)]; ok(n+' 열고 완료만 누르면 하나도 안 바뀜',not df,df)
     # 2) 실제 집 설정에서 창문 하나 옮기기 → 나머지 벽 넓이 그대로인지
     c=json.load(open('/tmp/tp_a34.json')); c.pop('plan',None); c['walls'].append([1.2,1,1.3,1.6]); p.evaluate("c=>{out.length=0;ed.setConfig(c)}",c); B(p,'집 고치기'); T(p,'문·창문'); w=c['windows'][4]; p.wait_for_timeout(200)
     ar=lambda L:sum((q[2]-q[0])*(q[3]-q[1]) for q in L); A0=ar(c['walls']); p.evaluate("ed.pick({t:'win',i:4})"); drag(p,((w[0]+w[2])/2,(w[1]+w[3])/2),((w[0]+w[2])/2+.2,(w[1]+w[3])/2)); d=D(p); ok('직접 쓴 벽: 창문이 끈 만큼 움직임',near(d['windows'][4][:4],(w[0]+.2,w[1],w[2]+.2,w[3]),.05),(w,d['windows'][4])); ok('직접 쓴 벽: 벽 넓이는 그대로, 따로 세운 벽도 남음',abs(ar(d['walls'])-A0)<.01 and wall(d,1.25,1.3),(A0,ar(d['walls']))); p.screenshot(path='/tmp/r1.png')

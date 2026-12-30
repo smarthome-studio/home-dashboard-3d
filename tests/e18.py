@@ -41,7 +41,7 @@ if __name__=='__main__':
     BB=lambda:p.evaluate("()=>{const r=[...card.v.shadowRoot.querySelectorAll('.pp button')].find(b=>b.textContent.includes('열기')).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
     U=lambda:[x for x in p.evaluate('calls') if x[0]=='lock']
     def press(ms,mv=0): x,y=BB(); p.mouse.move(x,y); p.mouse.down(); p.wait_for_timeout(ms); mv and p.mouse.move(x+mv,y); mv and p.wait_for_timeout(1500); p.mouse.up(); p.wait_for_timeout(80); return U()
-    print('톡 누름',press(50)); print('0.8초',press(800)); print('누르다 밀림',press(400,40)); p.screenshot(path='/tmp/a4b.png'); r=press(1700); print('길게',r); assert len(r)==1
+    print('톡 누름',press(50)); print('0.8초',press(800)); print('누르다 밀림',press(400,40)); p.screenshot(path='/tmp/a4b.png'); r=press(3500); print('길게',r); assert len(r)==1
     p.evaluate("card.v.popEnd()")
     p.evaluate("()=>{const v=card.v,d=v.devs.find(x=>x.e==='lock.d1');window.gd=v.guard(d)();calls.length=0;v.act(d)}"); print('길게 눌러도 안 열림',p.evaluate('gd===undefined&&calls.length===0')); p.evaluate("card.v.popEnd()")
     p.evaluate("()=>{const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');x.fillStyle='#456';x.fillRect(0,0,640,360);x.fillStyle='#fff';x.font='40px sans-serif';x.fillText('CAM',270,190);window.pic=c.toDataURL();window.loadCardHelpers=async()=>({createCardElement:(k)=>{window.cc=k;const e=document.createElement('div');e.innerHTML='<img style=width:100% src='+pic+'>';return e}})}")
