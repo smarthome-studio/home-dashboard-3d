@@ -1,0 +1,44 @@
+"""AI 검토로 찾은 것(1.6.2): 지운 기기에 등 자리 찍기, 여러 등 옮기기, 정보 탭 카드 순서, 늦게 끝난 사진·도면, 음수 칸의 키보드,
+두 목표 온도, 이름 없는 기기, 전력 가전 두 대, 기울기 블라인드, 전원 한쪽만 되는 TV, 숨긴 카드, 떠난 사이 잃은 그래픽"""
+from et import *
+bad=[]
+def ok(n,c,x=''): print('통과' if c else '실패',n,'' if c else str(x)[:700]); c or bad.append(n)
+T_='custom:home-dashboard-3d'; R=[{'id':'a','name':'거실','rects':[[0,0,5,4]]}]
+st=lambda e,s,**a:{'entity_id':e,'state':s,'attributes':{'friendly_name':'이름 '+e.split('.')[1],**a},'last_changed':'2026-12-28T10:00:00Z','last_updated':'2026-12-28T10:00:00Z'}
+O="async(c)=>{ed.dg&&ed.shut();ed.setConfig(c);ed.sp3=false;await ed.open();await __h3d.wait(200)}"
+IMG="(c)=>new Promise(r=>{const v=document.createElement('canvas');v.width=c[1];v.height=c[2];v.getContext('2d').fillRect(0,0,9,9);v.toBlob(b=>r(new File([b],'a.png',{type:'image/png'})))})"
+MK="""([c,S])=>{for(const s of S)H.states[s.entity_id]=s;window.cw?.remove();const v=document.createElement('home-dashboard-3d');v.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;display:block';window.cw=v;v.setConfig(structuredClone(c));v.hass=H;document.body.append(v)}"""
+CNT="(ms)=>new Promise(r=>{const x=cw.v,q=x.draw;let n=0;x.draw=(...a)=>{n++;return q.apply(x,a)};setTimeout(()=>{delete x.draw;r(n)},ms)})" # 그린 장 수 (한 장이 여러 번에 나뉘어 그려지므로 render가 아니라 draw를 셈)
+PE=lambda:[e for e in ERR if 'PAGE' in e]
+C={'type':T_,'rooms':R,'devices':[{'e':'light.living','r':'a','n':'등','p':[1,1,2.3],'pts':[[1,1],[2,1]]},{'e':'fan.ceil','r':'a','n':'팬','p':[3,3,2]}],'furniture':[{'k':'photo','x':2,'z':2,'w':.6,'h':.4}],'info':{'tab':['wx','ppl','elec','bat']}}
+with sync_playwright() as pw:
+    b,p=page(pw,1280,900,draw=False); p.on('dialog',lambda d:d.accept()); btn=lambda t:p.evaluate("(t)=>{const b=[...ed.dg.querySelectorAll('button')].find(b=>b.textContent.trim()===t&&b.offsetWidth);b?.click();return !!b}",t)
+    p.evaluate(O,C); p.evaluate("()=>{ed.tab='dev';ed.pick({t:'dev',i:0,n:0})}"); settle(p,100); a=btn('등 자리 더 찍기'); q=btn('기기 빼기'); settle(p,100); tap(p,4,3.4); settle(p,100); r=p.evaluate("ed.d.devices"); ok('등 자리를 찍다가 기기를 빼면 다른 기기에 찍히지 않음',a and q and len(r)==1 and 'pts' not in r[0],r)
+    p.evaluate(O,C); p.evaluate("()=>{ed.tab='dev';ed.pick({t:'dev',i:0,n:0})}"); settle(p,100); p.keyboard.press('ArrowRight'); settle(p,100); v=p.evaluate("ed.d.devices[0]"); d=round(v['p'][0]-1,3); ok('등이 여러 개인 조명을 옮기면 모두 함께 움직임',d>0 and v['pts']==[[round(1+d,3),1],[round(2+d,3),1]],v)
+    p.evaluate("()=>{for(const e in H.states)if(/^(person|sensor)\\./.test(e))delete H.states[e];ed.hass={...H}}"); p.evaluate(O,C); p.evaluate("()=>{ed.tab='view';ed.pick(null)}"); settle(p,100); btn('정보 탭'); settle(p,100); r=p.evaluate("()=>{const b=[...ed.dg.querySelectorAll('button')].find(b=>/날씨 아래로/.test(b.getAttribute('aria-label')||''));b?.click();return [!!b,ed.d.info.tab]}"); ok('지금 센서가 없어 안 보이는 카드도 순서를 바꿀 때 남음',r[0] and sorted(r[1])==['bat','elec','ppl','wx'],r)
+    p.evaluate(O,C); p.evaluate("()=>{ed.tab='room';ed.pick({t:'room',i:0,n:0})}"); settle(p,100); r=p.evaluate("[...ed.sd.querySelectorAll('input[type=number]')].map(i=>[+i.min,i.inputMode])"); ok('음수를 받는 칸은 빼기가 있는 키보드',any(m<0 for m,_ in r) and all((k=='') if m<0 else (k=='decimal') for m,k in r),r)
+    p.evaluate("()=>{H.fetchWithAuth=()=>new Promise(r=>{window.GO=()=>r(new Response(JSON.stringify({id:'abc'}),{status:200}))});ed.hass=H}"); p.evaluate(O,C); p.evaluate("()=>{ed.tab='fur';ed.pick({t:'fur',i:0})}"); settle(p,100)
+    r=p.evaluate("async()=>{const f=await (%s)(['x',60,40]);const i=[...ed.dg.querySelectorAll('input[type=file]')].find(i=>i.accept==='image/*'&&i.closest('.sd,aside,section,div'));const t=new DataTransfer();t.items.add(f);i.files=t.files;i.dispatchEvent(new Event('change'));while(!window.GO)await new Promise(r=>setTimeout(r,20));const c=ed.c;ed.shut();ed.setConfig(c);await ed.open();GO();await __h3d.wait(500);return [ed.d.furniture[0].img||null,ed.und.length]}"%IMG); ok('닫은 편집에서 올리던 사진이 새 편집에 들어가지 않음',r==[None,0],r)
+    r=p.evaluate("async()=>{await ed.load(await (%s)(['x',300,200]));await __h3d.wait(300);const a=ed.img?.w;ed.turn();ed.img=null;await __h3d.wait(400);return [a,ed.img]}"%IMG); ok('도면을 돌리다 빼면 되살아나지 않음',r==[300,None],r); ok('편집 시험 중 오류 없음',not PE(),PE()[:2])
+    p.evaluate("()=>{for(const [e,n] of [['switch.a','벽 스위치'],['switch.b','플러그']])H.states[e]={entity_id:e,state:'off',attributes:{friendly_name:n}};ed.dg&&ed.shut();ed.setConfig({type:'%s',rooms:[],devices:[]});ed.hass=H;ed.small?.()}"%T_); settle(p,200); p.evaluate("()=>[...ed.shadowRoot.querySelectorAll('button')].find(b=>/자동으로 만들기/.test(b.textContent)).click()"); settle(p,500); t=p.evaluate("ed.shadowRoot.textContent"); ok('자동 만들기가 스위치를 뺀 것을 알려 줌',re.search(r'스위치 \d+개는',t) is not None,t[-300:]); b.close()
+    # 카드
+    b,p=page(pw,1200,800); ERR.clear()
+    D=[st('climate.two','heat_cool',hvac_modes=['off','heat_cool'],target_temp_low=20,target_temp_high=24,min_temp=7,max_temp=35),st('cover.tilt','closed',supported_features=240),st('cover.cur','closed',supported_features=11),st('media_player.on','on',supported_features=128),st('media_player.off','on',supported_features=256),st('fan.pre','on',supported_features=8,preset_mode='natural',preset_modes=['sleep','natural']),st('binary_sensor.net','on',device_class='connectivity'),st('binary_sensor.door','on',device_class='door'),st('sensor.w1','50'),st('sensor.w2','0')]
+    c={'type':T_,'rooms':R+[{'id':'e','name':'빈 방','rects':[]}],'devices':[{'e':s['entity_id'],'r':'a','p':[.5+i*.5,1+i%3]} for i,s in enumerate(D[:8])],'info':{'air':{'e':{'t':'sensor.w1','h':'sensor.w1'}},'jobs':[{'k':'plug','e':'sensor.w1','w':'sensor.w1','n':'세탁기','est':60},{'k':'plug','e':'sensor.w2','w':'sensor.w2','n':'건조기','est':60}]}}
+    p.evaluate(MK,[c,D]); p.wait_for_function("cw.v?.up"); settle(p,400); L=[]
+    for i in range(p.evaluate("cw.v.segB.length")): p.evaluate("(i)=>cw.v.segB[i].click()",i); settle(p,250); L+=re.findall('.{0,12}undefined.{0,8}',p.evaluate("cw.v.S.textContent+[...cw.v.S.querySelectorAll('[aria-label]')].map(e=>e.getAttribute('aria-label')).join('|')"))
+    ok('이름을 안 적은 기기는 HA의 이름으로 보임',not L and p.evaluate("cw.v.devs[0].n")=='이름 two',L[:4]); ok('네모가 없는 방이 있어도 화면 오류가 없음',not PE(),PE()[:2]); r=p.evaluate("cw.v.c.info.jobs.map(j=>cw.v.job(j).act)"); ok('전력으로 보는 가전 두 대를 따로 봄',r==[True,False],r)
+    def pop(e): p.evaluate("cw.v.popEnd?.(true)"); p.evaluate("(e)=>{const v=cw.v.devs.find(v=>v.e===e);cw.v.more(e,v)}",e); settle(p,250); return p.evaluate("[cw.v.pop.el.innerText,[...cw.v.pop.el.querySelectorAll('button')].filter(b=>b.offsetWidth).map(b=>b.getAttribute('aria-label')||b.textContent.trim())]")
+    pop('climate.two'); p.evaluate("calls.length=0"); p.evaluate("()=>{const B=[...cw.v.pop.el.querySelectorAll('button')],f=n=>B.find(b=>b.getAttribute('aria-label')===n);f('최저 온도 올리기').click();f('최고 온도 올리기').click()}"); r=[json.loads(x)[2] for x in sent(p,2)]; ok('두 목표 온도를 연달아 바꿔도 먼저 바꾼 것이 남음',r[-1]['target_temp_low']==21 and r[-1]['target_temp_high']==25,r)
+    for e,w in (('cover.tilt','open_cover_tilt'),('cover.cur','open_cover')):
+        pop(e); p.evaluate("()=>{calls.length=0;[...cw.v.pop.el.querySelectorAll('button')].find(b=>b.textContent.includes('열기')).click()}"); r=json.loads(sent(p)[0])[1]; ok(f'{e} 열기는 {w}',r==w,r)
+    a,z=pop('media_player.on')[1],pop('media_player.off')[1]; ok('전원 한쪽만 되는 기기는 되는 단추만','켜기' in a and '끄기' not in a and '끄기' in z and '켜기' not in z,(a,z))
+    a=pop('fan.pre')[0]; ok('바람 종류만 있는 선풍기는 지금 종류를 보임','켜짐 ·' in a,a[:80]); a=[p.evaluate("(e)=>cw.v.look(cw.v.devs.find(v=>v.e===e)).t",e) for e in ('binary_sensor.net','binary_sensor.door')]; ok('연결 센서는 연결됨, 문 센서는 열림',a==['연결됨','열림'],a); p.evaluate("cw.v.popEnd(true)")
+    # 숨긴 카드는 그리지 않고, 다시 보이면 이어서 그림
+    p.evaluate(MK,[{'type':T_,'rooms':R,'devices':[{'e':'fan.ceil','r':'a','n':'팬','p':[2,2]}],'furniture':[{'k':'fan','x':2,'z':2,'e':'fan.ceil'}]},[st('fan.ceil','on')]]); p.wait_for_function("cw.v?.up"); p.wait_for_function("cw.v.idle",timeout=20000); a=p.evaluate(CNT,1500); p.evaluate("cw.style.display='none'"); p.wait_for_function("cw.v.hz",timeout=10000); z=p.evaluate(CNT,1500); p.evaluate("cw.style.display='block'"); p.wait_for_function("!cw.v.hz",timeout=10000); r=p.evaluate(CNT,1500); ok('숨긴 카드는 그리지 않고, 다시 보이면 이어서 그림',a>0 and z<=2 and r>0,(a,z,r))
+    # 그래픽을 잃은 채 다른 화면에 갔다 와도 다시 만듦
+    p.evaluate("()=>{window.R1=cw.v.R0;R1.getContext().getExtension('WEBGL_lose_context').loseContext()}"); p.wait_for_function("R1.getContext().isContextLost()"); p.evaluate("cw.remove()"); real(p,4600,'잃은 뒤 다시 만드는 4초가 떠나 있는 동안 지나가게'); p.evaluate("document.body.append(cw)")
+    try: p.wait_for_function("cw.v.up&&cw.v.R0&&cw.v.R0!==R1&&!cw.v.R0.getContext().isContextLost()",timeout=60000); r=True
+    except Exception: r=False
+    ok('떠난 사이 그래픽을 잃었어도 돌아오면 3D가 다시 나옴',r); ok('카드 시험 중 오류 없음',not PE(),PE()[:2]); b.close()
+print('실패',bad); sys.exit(bool(bad))
