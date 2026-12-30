@@ -17,8 +17,9 @@ for (const [t, L] of Object.entries(SC.keys)) for (const k of L) { n++; if (!new
 const { ITEMS } = await import('../src/assets.js'); for (const it of ITEMS) if (!it[7]) { n++; if (!GD.includes(`| ${it[2]} | \`{k: ${it[1].split('#')[0]}`)) fail(`가구 ${it[2]}가 AI-GUIDE.md의 표에 없음`); }
 /* 표의 설정이 형식표를 그대로 통과하는지 */
 for (const [, y] of GD.matchAll(/^\| [^|]+ \| `(\{k: [^`]+\})` \|/gm)) { let f; try { f = yaml.load(y); } catch { fail('표를 읽을 수 없음 ' + y); continue; } chk('표 ' + y, { ...base, furniture: [{ x: 1, z: 1, ...f }] }); }
-/* tests/guide.mjs 의 마지막 console.log 앞에 넣음.
-   AI가 지시로 읽는 글에 주소, 숨은 글자, 보이지 않는 주석이 들어오면 실패 (포크·풀 리퀘스트로 지시를 심는 것을 막음) */
+/* 형식표가 받는 기기 종류는 카드의 종류 표(KIND)에도 있어야 함. 한쪽만 더하면 카드가 안 뜸 */
+{ const src = (f) => fs.readFileSync(R + f, 'utf8'), D = [.../const DOM = \[([^\]]+)\]/.exec(src('src/schema.js'))[1].matchAll(/'(\w+)'/g)].map((m) => m[1]), K = src('src/engine.js'), i = K.indexOf('const KIND = {'), T = K.slice(i, K.indexOf('\n};', i)); for (const k of D) { n++; if (!new RegExp('\\b' + k + ':').test(T)) fail(`기기 종류 ${k}가 engine.js의 KIND에 없음`); } }
+/* AI가 지시로 읽는 글에 주소, 숨은 글자, 보이지 않는 주석이 들어오면 실패 (포크·풀 리퀘스트로 지시를 심는 것을 막음) */
 for (const f of ['AI-GUIDE.md', 'example.yaml', 'AGENTS.md', 'CLAUDE.md', 'src/README.md']) { if (!fs.existsSync(R + f)) continue; const t = fs.readFileSync(R + f, 'utf8'); n++;
   if (/https?:\/\/|<!--|\bcurl\b|\bwget\b|[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]|[\u{E0000}-\u{E007F}]/u.test(t)) fail(`${f}: 주소, 주석, 숨은 글자, 내려받기 명령은 넣지 않습니다`); }
 console.log(`형식 검사 ${n}개, 실패 ${bad}`); process.exit(bad ? 1 : 0);

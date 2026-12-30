@@ -6,7 +6,8 @@
   "license": "MIT",
   "scripts": {
     "build": "node src/build.mjs",
-    "test": "bash tests/run.sh"
+    "test": "bash tests/run.sh",
+    "check": "node tools/check.mjs"
   },
   "devDependencies": {
     "@mdi/js": "7.4.47",

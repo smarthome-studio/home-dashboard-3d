@@ -113,7 +113,6 @@ furniture:
   x: 2.7
   z: 4.9
   e: fan.living
-  c: '#f2f2ef'
 - k: counter
   x: 2.7
   z: 0.52
@@ -188,7 +187,7 @@ devices:
 - e: light.living_main
   r: living
   n: 거실 메인등
-  p: [2.7, 4.9, 2.27]
+  p: [2.7, 4.9]
   pts: [[1.6, 4.9], [3.8, 4.9]]
 - e: light.living_stand
   r: living
@@ -206,19 +205,19 @@ devices:
 - e: light.kitchen_main
   r: kitchen
   n: 주방등
-  p: [2.7, 1.6, 2.27]
+  p: [2.7, 1.6]
 - e: light.bedroom_main
   r: bedroom
   n: 침실등
-  p: [7, 5.2, 2.27]
+  p: [7, 5.2]
 - e: light.study_main
   r: study
   n: 작은방등
-  p: [7.9, 1.9, 2.27]
+  p: [7.9, 1.9]
 - e: light.bath_main
   r: bath
   n: 욕실등
-  p: [6.15, 1.3, 2.27]
+  p: [6.15, 1.3]
 - e: climate.living
   r: living
   n: 보일러
