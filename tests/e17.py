@@ -1,6 +1,6 @@
 from et import *
 import time
-APPLY="""async(c)=>{ed.setConfig({type:'custom:home-dashboard-3d',rooms:[],devices:[]});window.confirm=()=>true;const d=ed.shadowRoot.querySelector('details.ai');d.open=true;d.querySelector('textarea').value=JSON.stringify(c);[...d.querySelectorAll('button')].at(-1).click();await new Promise(r=>setTimeout(r,500));return [ed.c.rooms.length,ed.shadowRoot.querySelector('details.ai p[role=status]').textContent]}"""
+APPLY="""async(c)=>{ed.setConfig({type:'custom:home-dashboard-3d',rooms:[],devices:[]});window.confirm=()=>true;const d=ed.shadowRoot.querySelector('details.ai');d.open=true;d.querySelector('textarea').value=JSON.stringify(c);d.querySelector('button.ap').click();await new Promise(r=>setTimeout(r,500));return [ed.c.rooms.length,ed.shadowRoot.querySelector('details.ai p[role=status]').textContent]}"""
 MK="c=>{const e=document.createElement('home-dashboard-3d');document.body.innerHTML='';e.style.height='800px';e.setConfig(c);e.hass=window.h2||H;document.body.append(e);window.cd=e}"
 c=json.load(open('/tmp/made.json')); H9=1e8
 with sync_playwright() as pw:
