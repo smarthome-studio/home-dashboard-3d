@@ -24,13 +24,13 @@ env:
 
 jobs:
   test:
-    name: 시험 ${{ matrix.part }}/6
+    name: 시험 ${{ matrix.part }}/12
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - &get
         name: 코드 받고 준비하기
@@ -49,11 +49,11 @@ jobs:
         shell: bash
         env:
           PART: ${{ matrix.part }}
-          JOBS: 2
+          JOBS: 1
         run: |
           set -euo pipefail
           [ "$PART" != 1 ] || bash tests/run.sh quick
-          T=$(cd tests; { ls e*.py th2.py aud.py nan2.py; echo dom.py; } | grep -v '^et' | sed 's/\.py//' | awk -v p="$PART" 'NR % 6 == p % 6' | tr '\n' ' ')
+          T=$(cd tests; { ls e*.py th2.py aud.py nan2.py; echo dom.py; } | grep -v '^et' | sed 's/\.py//' | awk -v p="$PART" 'NR % 12 == p % 12' | tr '\n' ' ')
           echo "이번 몫: $T"
           bash tests/run.sh e22 e5 $T
   soak:

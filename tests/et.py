@@ -31,6 +31,8 @@ ERR=[]
 def page(pw,w=1280,h=800,touch=False):
     b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);x=b.new_context(viewport={'width':w,'height':h},has_touch=touch,is_mobile=touch);p=x.new_page()
     p.on('console',lambda m:ERR.append(m.text[:300]) if m.type in('error','warning') and 'GPU stall' not in m.text and '404' not in m.text else None);p.on('pageerror',lambda e:ERR.append('PAGE '+str(getattr(e,'stack',e))[:700]))
+    
+    if os.environ.get('CI'): t0=p.set_default_timeout; p.set_default_timeout=lambda ms: t0(ms*4) # GitHub의 컴퓨터는 그래픽이 느림
     p.goto(f'http://127.0.0.1:{PORT}/');p.wait_for_function('window.up',timeout=20000);return b,p
 def xy(p,x,z): return p.evaluate("([x,z])=>{const r=ed.mp.getBoundingClientRect();return [r.left+(x-ed.v.x)*ed.v.s,r.top+(z-ed.v.z)*ed.v.s]}",[x,z])
 def drag(p,a,b):

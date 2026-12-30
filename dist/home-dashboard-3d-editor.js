@@ -328,7 +328,11 @@ class Home3dEditor extends HTMLElement {
   shut() { this.prev(false); this.ro?.disconnect(); { const g = this.dg; this.dg = null; /* 여기서 닫은 것만 닫힘으로 침 */ g?.close?.(); g?.remove(); } this.dispatchEvent(new Event('h3d-close')); }
   quit() { if (JSON.stringify(this.d) !== this.t0 && !confirm('바꾼 내용을 버리고 닫을까요?')) return; this.shut(); this.small(); }
   esc() { if (this.v3 && !this.sp3) this.pB.click(); else if (this.vw === 'el') { this.vw = ''; this.all(); } else if (this.tool) this.setTool(null); else if (this.sel) this.pick(null); else this.quit(); }
-  done() { this.c = this.out(); this.busy = true; this.shut(); this.small(); this.fire(); }
+  done() {
+    /* 고친 것이 없으면 저장하지 않음: 열어 보기만 해서는 아무것도 바뀌지 않음 */ if (JSON.stringify(this.d) === this.t0) { this.shut(); this.small(); return; }
+    const o = this.out(), D = (d) => d.furniture.filter((f) => f.o).length, n = this.d.windows.length - o.windows.length, m = D(this.d) - D(o), p = this.d.plan.pass.length - (o.plan?.pass?.length || 0), L = [n && `창문 ${n}개`, m && `문 ${m}개`, p && `통로 ${p}개`].filter(Boolean);
+    if (L.length && !confirm(`${L.join(', ')}가 벽에서 떨어져 있어 저장하면 없어집니다. 그대로 저장할까요?\n\n취소를 누르면 돌아가서 빨간색으로 보이는 것을 벽으로 옮길 수 있습니다.`)) return;
+    this.c = o; this.busy = true; this.shut(); this.small(); this.fire(); }
   /* 벽의 바탕. 방에서 자동으로 만든 벽이면 auto, 손이나 AI로 쓴 벽이면 그대로 두고 문·창문 자리만 메워 둠 */
   base() {
     const d = this.d; d.plan ||= { auto: !d.walls.length }; d.plan.pass ||= []; if (d.plan.auto && d.walls.length) { const a = carve(roomWalls(d.rooms), this.holes(roomWalls(d.rooms))); if (JSON.stringify(a) !== JSON.stringify(d.walls)) d.plan.auto = false; }
@@ -342,8 +346,11 @@ class Home3dEditor extends HTMLElement {
   setO(o, b) { const d = this.d; if (o.t === 'win') d.windows[o.i].splice(0, 4, ...b); else if (o.t === 'pass') d.plan.pass[o.i].splice(0, 4, ...b); else { const f = d.furniture[o.i]; f.o = b; f.x = r3((b[0] + b[2]) / 2); f.z = r3((b[1] + b[3]) / 2); } }
   out() {
     const c = clone(this.d), S = this.solid(); if (this.wd) { const bad = new Set(this.opens().filter((o) => !fit(S, o.b)).map((o) => o.t + o.i)); c.windows = c.windows.filter((_, i) => !bad.has('win' + i)); c.furniture = c.furniture.filter((_, i) => !bad.has('door' + i)); c.plan.pass = c.plan.pass.filter((_, i) => !bad.has('pass' + i)); }
-    c.rooms = c.rooms.filter((r) => r.rects.length); const L = Object.create(null); for (const r of c.rooms) if (r.group) (L[r.group] ||= []).push(r); for (const k in L) if (L[k].length < 2) delete L[k][0].group; c.devices = c.devices.filter((v) => c.rooms.some((r) => r.id === v.r)); if (c.info?.air) { for (const k in c.info.air) if (!c.rooms.some((r) => r.id === k)) delete c.info.air[k]; if (!Object.keys(c.info.air).length) delete c.info.air; if (!Object.keys(c.info).length) delete c.info; }
-    delete c.plan.base; if (!c.plan.pass.length) delete c.plan.pass; if (!c.plan.auto && !c.plan.pass) delete c.plan; return c;
+    /* 이번에 고쳐서 필요 없어진 것만 정리함. 처음부터 어긋나 있던 것(빈 방, 없는 방의 기기 등)은 사용자의 것이니 그대로 둠 */
+    const o = this.c || {}, O = o.rooms || [], had = new Set(O.map((r) => r.id)), emp = new Set(O.filter((r) => !r.rects?.length).map((r) => r.id)), G = (R) => { const m = Object.create(null); for (const r of R) if (r.group) (m[r.group] ||= []).push(r); return m; }, G0 = G(O);
+    c.rooms = c.rooms.filter((r) => r.rects.length || emp.has(r.id)); const L = G(c.rooms); for (const k in L) if (L[k].length < 2 && !(G0[k]?.length < 2)) delete L[k][0].group;
+    const now = new Set(c.rooms.map((r) => r.id)), gone = (id) => had.has(id) && !now.has(id); c.devices = c.devices.filter((v) => !gone(v.r)); if (c.info?.air) { let n = 0; for (const k in c.info.air) if (gone(k)) { delete c.info.air[k]; n++; } if (n && !Object.keys(c.info.air).length) delete c.info.air; if (n && !Object.keys(c.info).length) delete c.info; }
+    delete c.plan.base; if (!c.plan.pass.length && !o.plan?.pass) delete c.plan.pass; if (!c.plan.auto && !c.plan.pass && !o.plan) delete c.plan; return c;
   }
   mark() { this.und.push(JSON.stringify(this.d)); if (this.und.length > 80) this.und.shift(); this.red.length = 0; }
   edit(fn, w) { this.mark(); fn(this.d); if (w) this.sync(); this.all(); }
