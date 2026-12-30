@@ -18,29 +18,29 @@ def norm(s): return re.sub(r'\bhg\b|\bpf\b| {2,}|(?<=class="na gl [lr]) show|(?<
 def run():
     out={}
     with sync_playwright() as pw:
-        b,p=page(pw,1300,900); p.set_default_timeout(90000); p.clock.set_fixed_time('2026-12-29T03:00:00Z')
+        b,p=page(pw,1300,900,draw=False); p.set_default_timeout(90000); fixed_time(p,'2026-12-29T03:00:00Z')
         for n,c in homes().items():
-            c.setdefault('weather','weather.home'); S=p.evaluate(ST,c); p.evaluate(CARD,[c,S]); p.wait_for_function("card.v?.up"); p.wait_for_timeout(900)
+            c.setdefault('weather','weather.home'); S=p.evaluate(ST,c); p.evaluate(CARD,[c,S]); p.wait_for_function("card.v?.up"); settle(p,900)
             def snap(k):
                 out[f'{n}/{k}']=norm(p.evaluate(DUMP))
                 if k.startswith('탭 ') : out[f'{n}/{k} 배치']=norm('\n'.join(p.evaluate(STY)))
             N=p.evaluate("card.v.segB.map(b=>b.k)")
             for k in N:
-                p.evaluate("(k)=>card.v.segB.find(b=>b.k===k).click()",k); p.wait_for_timeout(500); snap('탭 '+k)
-                for q in p.evaluate("()=>(card.v.sgB||[]).map(b=>b.k)"): p.evaluate("(q)=>card.v.sgB.find(b=>b.k===q)?.click()",q); p.wait_for_timeout(350); snap(f'탭 {k} {q}')
-            p.evaluate("card.v.segB[0].click()"); p.wait_for_timeout(300)
-            for r in c['rooms']: p.evaluate("(r)=>card.v.pick(r)",r['id']); p.wait_for_timeout(250); snap('방 '+str(r['id']))
+                p.evaluate("(k)=>card.v.segB.find(b=>b.k===k).click()",k); settle(p,500); snap('탭 '+k)
+                for q in p.evaluate("()=>(card.v.sgB||[]).map(b=>b.k)"): p.evaluate("(q)=>card.v.sgB.find(b=>b.k===q)?.click()",q); settle(p,350); snap(f'탭 {k} {q}')
+            p.evaluate("card.v.segB[0].click()"); settle(p,300)
+            for r in c['rooms']: p.evaluate("(r)=>card.v.pick(r)",r['id']); settle(p,250); snap('방 '+str(r['id']))
             p.evaluate("card.v.pick(null)")
-            for e in p.evaluate("card.v.devs.map(d=>d.e)"): p.evaluate("(e)=>card.v.more(e)",e); p.wait_for_timeout(160); out[f'{n}/팝업 {e}']=norm(p.evaluate("()=>{const r=card.v.pop?.el;return r?(%s)():'없음'}"%DUMP.replace('[...card.v.shadowRoot.childNodes].map(W)','[card.v.pop.el].map(W)'))); p.evaluate("card.v.popEnd()")
+            for e in p.evaluate("card.v.devs.map(d=>d.e)"): p.evaluate("(e)=>card.v.more(e)",e); settle(p,160); out[f'{n}/팝업 {e}']=norm(p.evaluate("()=>{const r=card.v.pop?.el;return r?(%s)():'없음'}"%DUMP.replace('[...card.v.shadowRoot.childNodes].map(W)','[card.v.pop.el].map(W)'))); p.evaluate("card.v.popEnd()")
             if n=='auto':
-                p.evaluate("card.v.ckStart()"); p.wait_for_timeout(300); snap('하나씩 확인'); p.evaluate("card.v.pick(null)"); p.evaluate("card.v.rpOpen(0)"); p.wait_for_timeout(700); snap('되돌려보기'); p.evaluate("card.v.rpClose()"); p.evaluate("card.v.sleep()"); p.wait_for_timeout(400); snap('대기 화면')
+                p.evaluate("card.v.ckStart()"); settle(p,300); snap('하나씩 확인'); p.evaluate("card.v.pick(null)"); p.evaluate("card.v.rpOpen(0)"); settle(p,700); snap('되돌려보기'); p.evaluate("card.v.rpClose()"); p.evaluate("card.v.sleep()"); settle(p,400); snap('대기 화면')
         for n in ('made','auto'):
-            b.close(); b,p=page(pw,1300,900); p.set_default_timeout(60000); c=homes()[n]; p.evaluate("(c)=>{ed.setConfig(c);ed.sp3=false;return ed.open()}",c); p.wait_for_function("ed.sv&&ed.d"); p.wait_for_timeout(1500)
+            b.close(); b,p=page(pw,1300,900,draw=False); p.set_default_timeout(60000); c=homes()[n]; p.evaluate("(c)=>{ed.setConfig(c);ed.sp3=false;return ed.open()}",c); p.wait_for_function("ed.sv&&ed.d"); settle(p,1500)
             for v in ('평면','입체','벽 정면'):
-                p.evaluate("(v)=>[...ed.dg.querySelectorAll('button')].find(b=>b.textContent.trim()===v)?.click()",v); p.wait_for_timeout(200)
+                p.evaluate("(v)=>[...ed.dg.querySelectorAll('button')].find(b=>b.textContent.trim()===v)?.click()",v); settle(p,200)
                 for t in ('room','win','dev','fur'):
                     m=p.evaluate("(t)=>({room:ed.d.rooms,win:ed.d.windows,dev:ed.d.devices,fur:ed.d.furniture})[t].length",t)
-                    for i in range(0,m,max(1,m//5)): p.evaluate("([t,i])=>{ed.tab=t;ed.sel=t==='room'?{t,i,n:0}:t==='dev'?{t,i,n:0}:{t,i};ed.all()}",[t,i]); p.wait_for_timeout(60); out[f'편집 {n}/{v} {t}{i}']=p.evaluate("()=>{const W=n=>n.nodeType===3?n.data:`<${n.nodeName} ${[...n.attributes||[]].map(a=>a.name+'='+a.value).sort().join(' ')}>${[...n.childNodes].map(W).join('')}</>`;return [...ed.dg.querySelectorAll('svg')].map(W).join('\\n')}")
+                    for i in range(0,m,max(1,m//5)): p.evaluate("([t,i])=>{ed.tab=t;ed.sel=t==='room'?{t,i,n:0}:t==='dev'?{t,i,n:0}:{t,i};ed.all()}",[t,i]); settle(p,60); out[f'편집 {n}/{v} {t}{i}']=p.evaluate("()=>{const W=n=>n.nodeType===3?n.data:`<${n.nodeName} ${[...n.attributes||[]].map(a=>a.name+'='+a.value).sort().join(' ')}>${[...n.childNodes].map(W).join('')}</>`;return [...ed.dg.querySelectorAll('svg')].map(W).join('\\n')}")
         bad=[e for e in ERR if not re.search('404|parallel_shader',e)]; b.close()
     return out,bad
 if __name__=='__main__':

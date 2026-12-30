@@ -4,7 +4,7 @@ bad=[]
 def ok(n,c,x=''): print(('통과 ' if c else '실패 ')+n,'' if c else str(x)[:600]); c or bad.append(n)
 with sync_playwright() as pw:
     for nm,w,h,t in (('PC',1280,860,False),('폰',390,844,True)):
-        b,p=page(pw,w,h,t); p.set_default_timeout(15000); tap_=(lambda x,z:p.touchscreen.tap(*xy(p,x,z))) if t else (lambda x,z:tap(p,x,z)); st=lambda: p.evaluate("()=>[ed.tab,ed.sel&&[ed.sel.t,ed.sel.i]]")
+        b,p=page(pw,w,h,t,draw=False); p.set_default_timeout(15000); tap_=(lambda x,z:p.touchscreen.tap(*xy(p,x,z))) if t else (lambda x,z:tap(p,x,z)); st=lambda: p.evaluate("()=>[ed.tab,ed.sel&&[ed.sel.t,ed.sel.i]]")
         nx=lambda: p.evaluate("()=>{const b=ed.sd.querySelector('.nx button');if(!b)return null;const r=b.getBoundingClientRect();return [b.textContent,r.bottom<=innerHeight+1&&r.top>0&&r.height>=40]}")
         # 1) 처음 만드는 집: 방을 그리면 다음 단추가 화면 안에 보이고, 누르기만 해도 3D 확인까지 감
         p.evaluate("()=>{ed.setConfig({type:'custom:home-dashboard-3d',rooms:[],devices:[]});return ed.open()}"); p.wait_for_function("!!ed.mp&&ed.tab==='room'"); ok(nm+': 방이 없으면 다음 단추가 없음',nx() is None,nx())
@@ -30,7 +30,7 @@ with sync_playwright() as pw:
         ok(nm+': 단추가 화면 밖으로 넘치지 않음',p.evaluate("()=>[...ed.dg.querySelectorAll('.tp button,.tb button')].filter(b=>b.offsetWidth).every(b=>{const r=b.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})"))
         ok(nm+': 화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3]); ERR.clear(); b.close()
     # 3) 형식표에 있는, 방 id를 담는 모든 자리에 방을 적고 지움. 새 속성을 더하고 dropRooms에 빠뜨리면 여기서 걸림
-    b,p=page(pw); r=p.evaluate("""()=>{const R='roomX',H0=window.H;const c={type:'custom:home-dashboard-3d',rooms:[{id:'a',name:'거실',rects:[[0,0,5,4]]},{id:R,name:'지울 방',rects:[[5,0,9,4]]}],furniture:[{k:'sofa',x:2,z:2,room:R},{k:'bed',x:7,z:2,room:R}],devices:[{e:'light.living',r:'a',n:'등',p:[1,1]},{e:'light.bed',r:R,n:'등2',p:[7,1]}],info:{air:{[R]:{t:'sensor.t'},a:{t:'sensor.u'}},with:{[R]:['light.living']},alert:{doors:[{e:'binary_sensor.d',r:R,n:'문',min:5}]}}};
+    b,p=page(pw,draw=False); r=p.evaluate("""()=>{const R='roomX',H0=window.H;const c={type:'custom:home-dashboard-3d',rooms:[{id:'a',name:'거실',rects:[[0,0,5,4]]},{id:R,name:'지울 방',rects:[[5,0,9,4]]}],furniture:[{k:'sofa',x:2,z:2,room:R},{k:'bed',x:7,z:2,room:R}],devices:[{e:'light.living',r:'a',n:'등',p:[1,1]},{e:'light.bed',r:R,n:'등2',p:[7,1]}],info:{air:{[R]:{t:'sensor.t'},a:{t:'sensor.u'}},with:{[R]:['light.living']},alert:{doors:[{e:'binary_sensor.d',r:R,n:'문',min:5}]}}};
       // 형식 검사가 방 id로 받는 속성 이름을 모두 모음: 임의의 표식이 그대로 통과하는 자리
       ed.setConfig(c);ed.open();const has=(o)=>JSON.stringify(o).includes(R);const before=has(ed.d);ed.pick({t:'room',i:1,n:0});ed.del();const d=ed.d,left=JSON.stringify(d),o=ed.out();
       const u=ed.und.length;ed.undo(ed.und,ed.red);return {before,left:left.includes(R)?left:'',out:JSON.stringify(o).includes(R),dev:d.devices.map(v=>v.e),air:d.info?.air,sofa:d.furniture.filter(f=>f.k==='sofa').length,back:JSON.stringify(ed.d).split(R).length}}""")
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     b.close()
 # 4) 어떤 창 크기에서도 도면 자리가 남고, 벽 정면이 그 안에 그려짐 (폰을 눕히거나 창이 낮을 때 도면이 53px까지 눌려 크기가 음수가 되던 것)
 with sync_playwright() as pw:
-    b,p=page(pw,1280,900); C=json.load(open('fixtures/made.json')); p.evaluate("(c)=>{ed.setConfig(c);ed.sp3=false;return ed.open()}",C); p.wait_for_function("ed.sv&&ed.d&&ed.W")
+    b,p=page(pw,1280,900,draw=False); C=json.load(open('fixtures/made.json')); p.evaluate("(c)=>{ed.setConfig(c);ed.sp3=false;return ed.open()}",C); p.wait_for_function("ed.sv&&ed.d&&ed.W")
     for w,h in ((1280,900),(932,430),(844,390),(760,520),(700,500),(667,375),(640,360),(390,844),(360,640)):
         p.set_viewport_size({'width':w,'height':h}); p.wait_for_function("([w,h])=>{const r=ed.mp.getBoundingClientRect();return innerWidth===w&&innerHeight===h&&Math.abs(ed.W-r.width)<1&&Math.abs(ed.H-r.height)<1}",arg=[w,h])
         S=p.evaluate("[ed.W,ed.H]"); ok(f'{w}x{h}: 도면 자리가 가로 260, 세로 200px 이상',S[0]>=260 and S[1]>=200,S)
@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     ok('가구 칸에 터무니없는 값을 넣어도 보이는 값 그대로 저장됨',r[0]>50 and not r[1],r); ok('작은 창·크기 시험 중 화면 오류 없음',not ERR,ERR[:3]); b.close()
 # 6) 되돌리기: 고친 것만 한 칸, 안 바뀌면 칸도 다시 하기도 그대로, 고치다 오류가 나면 고치기 전으로. 열 때부터 범위를 벗어나 있던 값은 다른 것을 고쳐도 그대로
 with sync_playwright() as pw:
-    b,p=page(pw,1280,900); C={'type':'custom:home-dashboard-3d','rooms':[{'id':'a','name':'거실','rects':[[0,0,5,4]]}],'plan':{'auto':True},'devices':[{'e':'light.living','r':'a','n':'등','p':[2,2,99]}],'furniture':[{'k':'sofa','x':2,'z':2,'gy':-40,'sc':[73,1,1]},{'k':'bed','x':3,'z':2}]}
+    b,p=page(pw,1280,900,draw=False); C={'type':'custom:home-dashboard-3d','rooms':[{'id':'a','name':'거실','rects':[[0,0,5,4]]}],'plan':{'auto':True},'devices':[{'e':'light.living','r':'a','n':'등','p':[2,2,99]}],'furniture':[{'k':'sofa','x':2,'z':2,'gy':-40,'sc':[73,1,1]},{'k':'bed','x':3,'z':2}]}
     p.evaluate("(c)=>{ed.setConfig(c);ed.sp3=false;return ed.open()}",C); p.wait_for_function("ed.sv&&ed.d&&ed.W")
     r=p.evaluate("""()=>{const f=ed.d.furniture[0];ed.edit(()=>{f.nm='내 소파'});ed.edit(()=>{ed.d.devices[0].n='큰 등'});const o=ed.d.furniture[0];return [o.gy,o.sc,o.nm,ed.d.devices[0].p,ed.und.length]}""")
     ok('이름만 고치면 열 때부터 있던 이상한 크기·높이는 그대로',r==[-40,[73,1,1],'내 소파',[2,2,99],2],r)

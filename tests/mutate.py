@@ -1,0 +1,165 @@
+"""심은 버그를 시험이 잡는지 확인 (뮤테이션). 저장소만 있으면 어디서나 돎. 저장소의 파일은 건드리지 않음(임시 폴더에 복사해서 심음)
+
+   python3 tests/mutate.py --list                 번호와 설명
+   python3 tests/mutate.py --check                시험 없이, 모든 버그가 지금 코드에 심어지는지만 확인 (--root 다른저장소 로 다른 사본을 봄)
+   python3 tests/mutate.py M35 M39                고른 버그만. 버그마다 관련 시험을 순서대로 돌려 첫 실패에서 멈춤
+   python3 tests/mutate.py ALL                    전부 (브라우저 시험이라 몇 시간 걸림. 나눠 돌리세요)
+   python3 tests/mutate.py M00                    아무것도 안 심고 관련 시험 전부를 돌림 (기준. 여기서 실패하면 시험이나 환경이 문제)
+   고르기: --tests "e41 inv_schema" 로 돌릴 시험을 바꿈, --all 은 잡힌 뒤에도 남은 시험을 다 돌림, --out 결과.json
+
+   끝에 버그마다 '잡음 / 놓침 / 심지 못함'을 한 줄씩 찍고, 놓쳤거나 심지 못한 것이 있으면 1로 끝남.
+   '심지 못함'은 코드가 바뀌어 원래 조각이 없어졌다는 뜻이니 아래 목록을 지금 코드에 맞게 고칠 것.
+   버그를 더하려면 M에 (번호, 파일, 원래 조각(파일에 꼭 한 번만 나와야 함), 바꾼 조각, 설명, 관련 시험)을 넣음. 시험 이름 뒤에 @이름=값,이름=값 을 붙이면 그 환경 변수로 돎"""
+import sys, os, re, json, time, shutil, subprocess, tempfile, random
+HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; ROOT = os.path.dirname(HERE[:-1]) + '/'
+E = 'src/engine.js'; S = 'src/schema.js'; U = 'src/editor/ui.js'; U2 = 'src/editor/ui2.js'; A = 'src/editor/auto.js'; G = 'src/editor/geo.js'; H = 'src/html.js'
+# 관련 시험 묶음. 잡을 것 같은 것, 빨리 끝나는 것을 앞에
+CARD = 'inv_command@HOUSE=모든 기기,SIZE=PC e20 e40 e18 e42 e11 e39'
+SCH = 'inv_schema e26 e38 e9 e7 e31 e20 e42 e21'
+ED = 'e41 e42 e2 e1 e35 e34 e37 e17'
+AU = 'e40 e18 e20 e22 e1 e27'
+ST = 'names.mjs aud guide.mjs e8 e26 e7'
+M = [
+    ('M01', E, '{ const m = !held && this.mustHold(d, s, data, id);', '{ const m = false && this.mustHold(d, s, data, id);', '길게 누르기 검사 자체를 건너뜀', CARD),
+    ('M02', E, "(d === 'lock' ? s !== 'lock' :", "(d === 'lock' ? s === 'lock' :", '도어락: 열기는 그냥 되고 잠그기에 길게 누르기', CARD),
+    ('M03', E, 'if (this.h?.connected === false && this.h.connection) {', 'if (false && this.h.connection) {', '끊긴 동안에도 명령을 보냄', CARD),
+    ('M04', E, "if (this.rp) { this.toast('되돌려보기 중에는 조작할 수 없습니다'); return Promise.resolve(); }", '', '되돌려보기 중에도 명령을 보냄', CARD),
+    ('M05', E, 'const k = Math.min(1, el / 1300);', 'const k = Math.min(1, el / 300);', '길게 누르기가 0.3초로 줄어듦', CARD),
+    ('M06', E, "if (q >= 1300 && n === 'pointerup') return fin();", "if (q >= 100 && n === 'pointerup') return fin();", '0.1초만 눌렀다 떼도 길게 누른 것으로 침', CARD),
+    ('M07', E, 'if (t0 && Math.hypot(e.clientX - x, e.clientY - y) > 8) stop();', 'if (t0 && Math.hypot(e.clientX - x, e.clientY - y) > 8000) stop();', '누르다 손가락이 밀려도 취소되지 않음', CARD),
+    ('M08', S, '/^(garage|gate|door)$/', '/^(garage)$/', '대문·문 커버가 위험한 기기에서 빠짐', CARD + ' e38 e26'),
+    ('M09', E, 'data.position <= (S?.attributes.current_position ?? 0)', 'data.position >= (S?.attributes.current_position ?? 0)', '차고문: 더 여는 쪽이 길게 누르기 없이 됨', CARD),
+    ('M10', E, "?.confirm && (s === 'turn_off' || s === 'toggle' ||", "?.confirm && (s === 'toggle' ||", '한 번 더 확인하는 기기가 그냥 꺼짐', CARD + ' e1 e5'),
+    ('M11', E, "s.state === 'cleaning' ? 'pause' : 'start', {}, v.e, held)", "s.state === 'cleaning' ? 'start' : 'pause', {}, v.e, held)", '청소기 시작/멈춤이 뒤바뀜', CARD),
+    ('M12', E, "if (on && v.d !== 'cover') return this.off(v, held);", "if (!on && v.d !== 'cover') return this.off(v, held);", '켜진 것을 누르면 켜고 꺼진 것을 누르면 끔', CARD),
+    ('M13', E, 'this.rp || isDead(s) || SC.risky(v.e, s)) return;', 'this.rp || SC.risky(v.e, s)) return;', '끊긴 기기도 길게 누르면 명령', CARD),
+    ('M14', E, 'if (held) { held = false; e.preventDefault(); return; } tap(e);', 'if (held) { held = false; } tap(e);', '길게 눌러 팝업이 뜬 뒤 떼면 기기도 켜짐', CARD),
+    ('M15', E, 'if (T && x != null && e.timeStamp - d0 >= T && !this.dragged()) { clearTimeout(t); go(); }', '', '화면이 바쁠 때 길게 누르면 짧게 누른 것으로 침', CARD),
+    ('M16', E, "return this.call(v.d, 'turn_off', {}, v.e, held); }", "return this.call(v.d, 'turn_on', {}, v.e, held); }", '끄기가 켜기 명령으로 나감', CARD),
+    ('M17', E, "!['locked', 'locking', 'unknown'].includes(s.state)", "!['locking', 'unknown'].includes(s.state)", '잠긴 도어락을 열린 것으로 봄', CARD),
+    ('M18', E, 'return this.h.callService(d, s, { entity_id: id, ...data })', 'return this.h.callService(d, s, { entity_id: id })', '명령의 값(밝기·온도·위치)이 빠진 채 나감', CARD),
+    ('M19', E, "if (this.c?.preview || !this.h?.callService) return; m = PRV(", "if (!this.h?.callService) return; m = PRV(", '미리보기도 HA 로그에 씀', CARD + ' e1 e21'),
+    ('M20', E, "const isDead = (s) => !s || s.state === 'unavailable';", 'const isDead = (s) => !s;', '끊긴(unavailable) 기기를 살아 있다고 봄', CARD),
+    ('M21', U2, 'callService: async (d, s, q, t) => (this.sim(d, s, { ...q, ...t }), {})', 'callService: async (d, s, q, t) => h.callService(d, s, q, t)', '편집 화면의 3D로 보기가 실제 기기를 움직임', 'e1 e20 e35 e37 e42 e17 e34'),
+    ('M22', S, 'NO = /^(__proto__|constructor|prototype)$/', 'NO = /^(constructor|prototype)$/', '__proto__ 속성이 걸러지지 않음', SCH),
+    ('M23', S, 'if (!ids.has(d.r)) return void bad(', 'if (false) return void bad(', '없는 방의 기기가 검사를 통과', SCH),
+    ('M24', S, 'if (f.room && !ids.has(f.room)) delete f.room;', '', '없는 방을 가리키는 가구가 그대로 통과', SCH),
+    ('M25', S, '&& !/\\/\\.{1,2}(\\/|$)/.test(v) ? v : X)', '? v : X)', '주소의 ../ 가 걸러지지 않음', SCH + ' e6 e15 e17'),
+    ('M26', S, 'ID = /^[a-z_]+\\.[a-z0-9_]+$/', 'ID = /^[a-z_]+\\.[a-z0-9_]+/', '엔티티 이름 끝에 아무 글자나 붙어도 통과', SCH + ' e8'),
+    ('M27', S, '!q.includes(X) && q[2] > q[0] && q[3] > q[1] ? q : X', '!q.includes(X) ? q : X', '크기가 0이거나 뒤집힌 네모가 통과', SCH),
+    ('M28', S, 'Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : X', 'Number.isFinite(x) ? x : X', '수의 범위를 자르지 않음', SCH + ' e17'),
+    ('M29', S, 'if (!r.id || ids.has(r.id)) return void bad(', 'if (!r.id) return void bad(', '방 id가 겹쳐도 통과', SCH),
+    ('M30', S, 'if (!f && !free) { say(', 'if (false) { say(', '표에 없는 속성이 통과', SCH),
+    ('M31', S, "String(v).replace(/[\\p{C}\\p{Zl}\\p{Zp}]+/gu, ' ').trim().slice(0, n)", 'String(v).trim().slice(0, n)', '글자의 제어 문자와 줄바꿈을 지우지 않음', SCH),
+    ('M32', S, 'return v.slice(0, n).map((q, i) => f(q, i))', 'return v.map((q, i) => f(q, i))', '목록 개수 한도를 넘어도 다 받음', SCH),
+    ('M33', S, "const bool = (v) => (typeof v === 'boolean' ? v : X)", 'const bool = (v) => (v != null ? !!v : X)', '참거짓 자리에 아무 값이나 통과', SCH),
+    ('M34', E, "if (!Array.isArray(c.rooms)) throw new Error('rooms 설정이 필요합니다');\nconst { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c;", "if (!Array.isArray(c.rooms)) throw new Error('rooms 설정이 필요합니다');\nconst { mini, ...c1 } = c, N = SC.norm(c1); this.c = structuredClone(c1);", '카드가 형식 검사를 거치지 않은 설정을 그대로 씀', SCH + ' e10'),
+    ('M35', U, 'if (JSON.stringify(this.d) === this.t0 && !this.un) { this.shut(); this.small(); return; }', '', '고친 것이 없어도 완료가 저장함', ED),
+    ('M36', S, 'c.devices = (c.devices || []).filter((v) => !gone(v.r)); for', 'for', '방을 지워도 그 방의 기기가 남음(없는 방을 가리킴)', ED + ' e43'),
+    ('M37', S, 'for (const f of c.furniture || []) if (gone(f.room)) delete f.room;', '', '방을 지워도 가구의 방 표시가 남음', ED + ' e43'),
+    ('M38', S, "for (const k of ['air', 'with']) if (I[k])", "for (const k of ['with']) if (I[k])", '방을 지워도 그 방의 공기 센서 설정이 남음', ED + ' e12 e43'),
+    ('M61', S, 'for (const q of I.alert?.doors || []) if (gone(q.r)) delete q.r;', '', '방을 지워도 문 알림의 방 표시가 남음', ED + ' e43'),
+    ('M62', U, 'if ([...had].some((id) => !now.has(id))) SC.dropRooms(c, gone);', '', '저장할 때 사라진 방의 기기·센서를 정리하지 않음', ED + ' e43'),
+    ('M63', E, "m = PRV(String(m).replace(/[\\r\\n\\t]+/g, ' ')).slice(0, 400);", "m = String(m).replace(/[\\r\\n\\t]+/g, ' ').slice(0, 400);", 'HA 로그에 방·기기 이름, 엔티티, /local 주소를 가리지 않고 씀', 'inv_privacy@SIZES=PC e23 e21'),
+    ('M39', U, "this.say = ''; b.push(JSON.stringify(this.d));", "this.say = '';", '되돌리면 다시 하기가 쌓이지 않음', ED),
+    ('M40', U, "if (JSON.stringify(this.d) !== was) this.mark(was); this.all(); }", "this.mark(was); this.all(); }", '바뀐 것이 없어도 되돌리기 칸이 늘고 다시 하기가 지워짐', ED),
+    ('M41', U, 'if (this.und.length > 80) this.und.shift(); this.red.length = 0;', 'if (this.und.length > 80) this.und.shift();', '새로 고친 뒤에도 예전 다시 하기가 남음', ED),
+    ('M42', U, 'if (this.dg?.open || (this.c && this.isConnected', 'if ((this.c && this.isConnected', '고치는 중에 밖에서 온 설정이 덮어씀', ED + ' e27'),
+    ('M43', U, "if (JSON.stringify(this.d) !== this.t0 && !confirm('바꾼 내용을 버리고 닫을까요?')) return;", '', '고친 것을 묻지 않고 버림', ED + ' e27'),
+    ('M44', U, '그대로 저장할까요?\\n\\n취소를 누르면 돌아가서 빨간색으로 보이는 것을 벽으로 옮길 수 있습니다.`)) return;', '그대로 저장할까요?\\n\\n취소를 누르면 돌아가서 빨간색으로 보이는 것을 벽으로 옮길 수 있습니다.`)) {}', '문이 없어진다고 물은 뒤 아니요를 눌러도 저장', ED),
+    ('M45', U, 'c.rooms = c.rooms.filter((r) => r.rects.length || emp.has(r.id));', 'c.rooms = c.rooms.filter((r) => r.rects.length);', '처음부터 비어 있던 방이 저장 때 사라짐', ED),
+    ('M46', U, 'else if (SC.risky(v.e, S[v.e])) { if (!same(v.n, this.nm(v.e)))', 'else if (SC.risky(v.e, S[v.e])) { if (false)', '도어락 이름이 바뀌어도 적용 전에 알리지 않음', SCH),
+    ('M47', U, "n(o, k) < n(this.c, k) * (k === 'devices' ? 1 : 0.75)", 'n(o, k) < 0', '붙여 넣은 설정이 줄어도 알리지 않음', SCH),
+    ('M48', U, 'P.get(v.e)?.confirm && !v.confirm && !SC.risky', 'P.get(v.e)?.confirm && false && !SC.risky', '한 번 더 확인이 풀려도 알리지 않음', SCH),
+    ('M49', U, 'if (this.c.info?.idle) (o.info ||= {}).idle = clone(this.c.info.idle);', '', 'AI 답을 적용하면 대기 화면 설정이 사라짐', SCH + ' e41 e12'),
+    ('M50', U, 'const { idle, ...i } = info;', 'const { ...i } = info;', 'AI에게 주는 자료에 태블릿 기기 ID가 들어감', SCH),
+    ('M51', U, "if (D === 'switch') v.confirm = true; return v;", 'return v;', '스위치(냉장고 플러그)에 한 번 더 확인이 안 붙음', AU + ' e5'),
+    ('M52', U, 'else { v.boiler = true; v.confirm = true; } }', 'else { v.boiler = true; } }', '보일러에 한 번 더 확인이 안 붙음', AU),
+    ('M53', A, 'if (!A || r.hidden || r.entity_category) continue;', 'if (!A) continue;', '숨긴 엔티티와 진단용 엔티티도 자동으로 넣음', AU),
+    ('M54', A, 'nz(q.name) === nz(r.name)); if (x)', 'nz(q.name) !== nz(r.name)); if (x)', '기기 한꺼번에 넣기가 이름이 다른 방에 넣음', AU),
+    ('M55', G, 'tol = 0.35', 'tol = 3.5', '벽에서 3.5m 떨어진 문·창문도 벽에 붙은 것으로 침', 'e1 e2 e3 e41 e42 e36 e25'),
+    ('M56', H, 'replace(/[&<>"\']/g,', "replace(/[&<>']/g,", '속성 안의 따옴표를 바꾸지 않음', ST),
+    ('M57', H, "else e.textContent = v ?? '';", "else e.innerHTML = v ?? '';", 'put이 글자를 태그로 넣음', ST + ' e21 e20'),
+    ('M58', U, 'this.c = o; this.busy = true; this.shut(); this.small(); this.fire(); }', 'this.c = o; this.busy = true; this.shut(); this.small(); this.fire(); this.fire(); }', '완료가 두 번 저장', ED),
+    ('M59', U, 'delete c.plan.base; if (!c.plan.pass.length && !o.plan?.pass) delete c.plan.pass;', 'if (!c.plan.pass.length && !o.plan?.pass) delete c.plan.pass;', '편집용 임시 값(plan.base)이 저장됨', ED),
+    ('M60', E, "if (id) { const to = /^(cover|vacuum)$/.test(d) ? ''", "if (false) { const to = /^(cover|vacuum)$/.test(d) ? ''", '명령 뒤 응답 기다림 표시가 없어짐(응답 없음 알림도)', CARD),
+]
+
+def sh(c, **k): return subprocess.run(c, shell=True, capture_output=True, text=True, **k)
+def plant_check(root):
+    """버그마다 원래 조각이 몇 곳에 있는지. 한 곳이어야 심을 수 있음"""
+    src = {}; out = {}
+    for id, f, a, b, d, t in M:
+        if f not in src: src[f] = open(root + f).read() if os.path.exists(root + f) else ''
+        out[id] = src[f].count(a)
+    return out
+def run_test(tmp, spec, log):
+    """시험 하나를 임시 사본에서 돌림. (실패했는가, 초, 까닭)"""
+    name, _, envs = spec.partition('@'); env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', PORT=str(random.randint(20000, 29000)))
+    for kv in filter(None, envs.split(',')): k, _, v = kv.partition('='); env[k] = v
+    c = ['node', name] if name.endswith('.mjs') else [sys.executable, name + '.py']; t0 = time.time()
+    try: r = subprocess.run(c, cwd=tmp + 'tests', env=env, capture_output=True, text=True, timeout=int(os.environ.get('LIMIT', '900'))); s = r.stdout + r.stderr; code = r.returncode
+    except subprocess.TimeoutExpired as e: s = str(e.stdout or '') + '\n시간 넘김'; code = 124
+    open(log, 'w').write(s); f = code != 0 or bool(re.search(r'실패 \[.+\]|^실패 [^\[]', s, re.M)); why = ''
+    if f: m = re.findall(r'^실패 ?[^\[\n].*|.*Error.*|.*시간 넘김.*', s, re.M); why = (m[0] if m else f'exit {code}')[:200]
+    return f, round(time.time() - t0), why
+def main():
+    a = sys.argv[1:]; opt = lambda n: (a.pop(a.index(n)), True)[1] if n in a else False
+    def val(n):
+        if n in a: i = a.index(n); v = a[i + 1]; del a[i:i + 2]; return v
+    root = val('--root'); root = (os.path.abspath(root) + '/') if root else ROOT; over = val('--tests'); out = val('--out'); every = opt('--all')
+    if opt('--list'):
+        for id, f, x, y, d, t in M: print(id, f, d, '|', t)
+        return 0
+    if opt('--check'):
+        n = plant_check(root); badp = {k: v for k, v in n.items() if v != 1}
+        for k, v in badp.items(): print(f'심지 못함 {k}: 원래 조각이 {v}곳 ({[m for m in M if m[0] == k][0][1]}) {[m for m in M if m[0] == k][0][4]}')
+        print(f'{root}: 버그 {len(M)}개 가운데 {len(M) - len(badp)}개를 심을 수 있음'); return 1 if badp else 0
+    if not a: print(__doc__); return 2
+    ids = [m[0] for m in M] if 'ALL' in a else a; unknown = [i for i in ids if i != 'M00' and i not in [m[0] for m in M]]
+    if unknown: print('모르는 번호', unknown); return 2
+    tmp = tempfile.mkdtemp(prefix='h3d-mut-') + '/'; logs = tmp + 'logs/'; res = {}
+    try:
+        for n in os.listdir(root):
+            if n in ('.git', 'node_modules') or n.startswith('.sbx'): continue
+            (shutil.copytree if os.path.isdir(root + n) else shutil.copy)(root + n, tmp + n)
+        for f in os.listdir(HERE):  # 시험은 이 파일이 있는 저장소의 것을 씀 (--root로 다른 코드를 볼 때도)
+            if os.path.isfile(HERE + f): shutil.copy(HERE + f, tmp + 'tests/' + f)
+        os.symlink(ROOT + 'node_modules', tmp + 'node_modules'); os.makedirs(logs)
+        for f in os.listdir(tmp + 'tests/fixtures'):  # 시험들이 /tmp에서 읽음 (tests/run.sh와 같음)
+            if f.endswith('.json'): shutil.copy(tmp + 'tests/fixtures/' + f, tempfile.gettempdir() + '/' + f)
+        build = lambda: sh('node src/build.mjs', cwd=tmp)
+        if build().returncode: print('안 심은 코드가 빌드되지 않음'); return 2
+        need = ' '.join(over.split() if over else [t for m in M if m[0] in ids for t in m[5].split()])
+        for pre, made in (('e22', 'tp_a34.json'), ('e5', 'made2.json')):  # 다른 시험이 쓰는 집을 만드는 시험 (run.sh와 같음)
+            if re.search(r'\b(e2|e3|e6|e12|e16|e20|e23|e24|e25|e41)\b', need) and not os.path.exists(tempfile.gettempdir() + '/' + made): print(f'준비: {pre}', flush=True); run_test(tmp, pre, logs + f'pre-{pre}.log')
+        for id in ids:
+            if id == 'M00': f = x = y = None; d = '아무것도 안 심음 (기준)'; tests = sorted({t for m in M for t in m[5].split()})
+            else: _, f, x, y, d, tests = [m for m in M if m[0] == id][0]; tests = tests.split()
+            tests = over.split() if over else tests; row = res[id] = {'d': d, 'state': None, 'ran': []}
+            if f:
+                src = open(tmp + f).read()
+                if src.count(x) != 1: row['state'] = '심지 못함'; row['why'] = f'원래 조각이 {src.count(x)}곳'; print(f'심지 못함 {id} {d}: {row["why"]}', flush=True); continue
+                open(tmp + f, 'w').write(src.replace(x, y))
+            try:
+                if f and build().returncode: row['state'] = '잡음'; row['by'] = '빌드'
+                else:
+                    for t in tests:
+                        fl, sec, why = run_test(tmp, t, f'{logs}{id}-{t.split("@")[0]}.log'); row['ran'].append([t, fl, sec, why])
+                        if fl and not row.get('by'): row['by'] = t
+                        if fl and not every: break
+                    row['state'] = '잡음' if row.get('by') else '놓침'
+            finally:
+                if f: open(tmp + f, 'w').write(src); build()
+            print(f'{row["state"]} {id} {d}' + (f' ← {row["by"]}' if row.get('by') else '') + '  [' + ', '.join(f'{t.split("@")[0]} {"X" if fl else "o"} {sec}초' for t, fl, sec, _ in row['ran']) + ']', flush=True)
+            if out: json.dump(res, open(out, 'w'), ensure_ascii=False, indent=1)
+    finally:
+        if not os.environ.get('KEEP'): shutil.rmtree(tmp, ignore_errors=True)
+        else: print('임시 폴더', tmp)
+    print('\n── 결과 ──')
+    for id, r in res.items(): print(f'{r["state"]} {id} {r["d"]}' + (f' ← {r["by"]}' if r.get('by') else '') + (f' ({r["why"]})' if r.get('why') else ''))
+    n = lambda s: sum(1 for r in res.values() if r['state'] == s); base = 'M00' in res
+    print(f'잡음 {n("잡음")}, 놓침 {n("놓침")}, 심지 못함 {n("심지 못함")}')
+    if base: return 1 if res['M00']['state'] == '잡음' else 0  # 기준은 아무것도 실패하지 않아야 함
+    return 1 if n('놓침') or n('심지 못함') else 0
+if __name__ == '__main__': sys.exit(main())

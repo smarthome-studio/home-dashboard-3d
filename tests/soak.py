@@ -17,7 +17,7 @@ SET="""([c,N])=>{window.S={...H.states};window.R={...H.entities};window.iso=()=>
 PUSH="""(n)=>{for(let k=0;k<n;k++){const own=k%5===0,e=own?card.v.devs[(Math.random()*card.v.devs.length)|0].e:k%5===1?'sensor.p'+((Math.random()*40)|0):KS[(Math.random()*KS.length)|0],o=S[e];if(!o)continue;let s=o.state;s=['on','off'].includes(s)?(Math.random()<.5?'on':'off'):isNaN(s)?s:String(+(Math.random()*100).toFixed(1));S={...S,[e]:{...o,state:s,last_updated:iso(),...(s!==o.state?{last_changed:iso()}:{})}};const t=RP();card.hass={...HB,states:S};const d=RP()-t;T+=d;C++;mx=Math.max(mx,d)}}"""
 with sync_playwright() as pw:
     b,p=page(pw,640,420); p.evaluate("()=>{const q=performance.now.bind(performance);window.RP=q}")
-    p.evaluate(SET,[c,N]); p.wait_for_function("card.v?.up",timeout=120000); p.wait_for_timeout(1500)
+    p.evaluate(SET,[c,N]); p.wait_for_function("card.v?.up",timeout=120000); settle(p,1500)
     # 시계는 직접 넘김: Date만 앞으로 밀고, 카드가 거는 긴 타이머는 짧게 줄임. 실제 그리기와 rAF는 그대로 둠
     p.evaluate("()=>{const D0=Date.now.bind(Date),OD=Date;window.off=0;window.Date=class extends OD{constructor(...a){a.length?super(...a):super(D0()+off)}static now(){return D0()+off}}}")
     cd=p.context.new_cdp_session(p); cd.send('Performance.enable'); cd.send('HeapProfiler.enable')
@@ -36,11 +36,11 @@ with sync_playwright() as pw:
             if m==30: p.evaluate("()=>{const q=card;q.remove();document.body.append(q)}")          # 다른 화면에 갔다 옴
             if m==40: p.evaluate("()=>{window.OFF=true;const u={...S};for(const d of card.v.devs)u[d.e]={...u[d.e],state:'unavailable'};window.S1=S;S=u;card.hass={...HB,states:S,connected:false}}")
             if m==42: p.evaluate("()=>{window.OFF=false;S=S1;card.hass={...HB,states:S}}")          # HA 재시작
-            if m%10==0: p.wait_for_timeout(60)
+            if m%10==0: settle(p,60)
         if h%8==7: p.evaluate("()=>{card.v.teardown();card.v.start()}"); p.wait_for_function("card.v.up",timeout=120000)   # 오래 떠났다 다시 옴
-        p.evaluate("()=>card.v.goTab('room','')"); p.wait_for_timeout(500); x=mem(); r=p.evaluate("()=>[+(T/C).toFixed(2),+mx.toFixed(1)]"); L.append(x); print(f'{h+1:2}시간  메모리 {x[0]}MB  DOM {x[1]}  리스너 {x[2]}  모양 {x[3]} 그림 {x[4]} 셰이더 {x[5]}  갱신 평균 {r[0]}ms 최대 {r[1]}ms',flush=True)
+        p.evaluate("()=>card.v.goTab('room','')"); settle(p,500); x=mem(); r=p.evaluate("()=>[+(T/C).toFixed(2),+mx.toFixed(1)]"); L.append(x); print(f'{h+1:2}시간  메모리 {x[0]}MB  DOM {x[1]}  리스너 {x[2]}  모양 {x[3]} 그림 {x[4]} 셰이더 {x[5]}  갱신 평균 {r[0]}ms 최대 {r[1]}ms',flush=True)
     a,z=L[min(2,len(L)-1)],L[-1]; print('걸린 시간',int(time.time()-t0),'초, HA에 물은 횟수',p.evaluate('WS'))
     ok('메모리가 늘지 않음',z[0]<a[0]*1.15+1,(a[0],z[0])); ok('화면 요소·리스너가 늘지 않음',z[1]<a[1]*1.2+200 and z[2]<a[2]*1.2+100,(a[1:3],z[1:3])); ok('그래픽 자원이 늘지 않음',z[3]<=a[3]*1.05+5 and z[4]<=a[4]+5,(a[3:],z[3:]))
-    ok('에너지 설정은 5분에 한 번을 넘지 않게 물음',p.evaluate("WS['energy/get_prefs']||0")<=HR*13+5); p.evaluate("()=>card.v.goTab('info')"); p.wait_for_timeout(1500); t=p.evaluate("card.v.icC.elec?.innerText.replace(/\\s+/g,' ')||''"); ok('하루 뒤에도 전력 카드가 보임','W' in t,t[:120])
+    ok('에너지 설정은 5분에 한 번을 넘지 않게 물음',p.evaluate("WS['energy/get_prefs']||0")<=HR*13+5); p.evaluate("()=>card.v.goTab('info')"); settle(p,1500); t=p.evaluate("card.v.icC.elec?.innerText.replace(/\\s+/g,' ')||''"); ok('하루 뒤에도 전력 카드가 보임','W' in t,t[:120])
     ok('화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3]); b.close()
 print('실패',bad); sys.exit(bool(bad))

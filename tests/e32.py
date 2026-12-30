@@ -8,11 +8,11 @@ CARD="""async([P,D,extra,S2])=>{document.body.innerHTML='';window.Q=[];const S={
  const c={type:'custom:home-dashboard-3d',rooms:[{id:'a',name:'거실'+(window.NN=(window.NN||0)+1),rects:[[0,0,4,4]]}],info:{tab:['elec'],...(extra?{elec:extra}:{})}};const h={...H,states:S,entities:E,config:{...H.config,time_zone:'Asia/Seoul'},callWS:async(q)=>{Q.push(q);if(q.type==='energy/get_prefs'){if(!P)throw {code:'not_found'};return P}if(q.type.startsWith('recorder'))return Object.fromEntries(q.statistic_ids.filter(i=>D[i]!=null).map(i=>[i,[{change:D[i]/2},{change:D[i]/2}]]));return {}}};
  const v=document.createElement('home-dashboard-3d');v.style.cssText='display:block;width:1280px;height:860px';v.setConfig(c);v.hass=h;document.body.append(v);window.card=v;}"""
 def run(p,P=None,D={},E=None,S=None):
-    p.evaluate(CARD,[P,D,E,S]); p.wait_for_function("card.v?.up",timeout=60000); p.evaluate("()=>card.v.goTab('info')"); p.wait_for_timeout(500)
+    p.evaluate(CARD,[P,D,E,S]); p.wait_for_function("card.v?.up",timeout=60000); p.evaluate("()=>card.v.goTab('info')"); settle(p,500)
     return p.evaluate("()=>card.v.icC.elec?.isConnected?card.v.icC.elec.innerText.replace(/\\s+/g,' '):''")
 G={'type':'grid','stat_energy_from':'x:in','stat_energy_to':'x:out','stat_rate':'sensor.grid'}; PV={'type':'solar','stat_energy_from':'x:pv','stat_rate':'sensor.pv'}; DV=[{'stat_consumption':'x:strip','stat_rate':'sensor.strip_p','name':'멀티탭'},{'stat_consumption':'x:pc','stat_rate':'sensor.pc_p','name':'컴퓨터','included_in_stat':'x:strip'}]
 with sync_playwright() as pw:
-    b,p=page(pw,1300,900)
+    b,p=page(pw,1300,900,draw=False)
     r=run(p,{'energy_sources':[{'type':'home','stat_energy_to':'x:home','stat_rate':'sensor.house'},G,PV],'device_consumption':DV},{'x:home':8.4,'x:strip':2,'x:pc':1.5}); ok('집 전체 계량기가 있으면 그것을 씀',all(x in r for x in ['집 전체','1.50 kW','오늘 8.40 kWh','멀티탭 오늘 2.00 kWh 330 W','컴퓨터 오늘 1.50 kWh 300 W','그 밖 따로 재지 않는 것 1.17 kW']),r)
     q=p.evaluate("Q.find(q=>q.type.startsWith('recorder'))"); import datetime; t=datetime.datetime.fromisoformat(q['start_time'].replace('Z','+00:00'))+datetime.timedelta(hours=9,seconds=1); ok('오늘은 집이 있는 곳의 자정부터',t.hour==0 and t.minute==0,q['start_time'])
     r=run(p,{'energy_sources':[G,PV],'device_consumption':[]},{'x:in':5,'x:out':1,'x:pv':3}); ok('태양광 집은 계통과 더하고 판 전기를 뺌','1.30 kW' in r and '오늘 7.00 kWh' in r,r)

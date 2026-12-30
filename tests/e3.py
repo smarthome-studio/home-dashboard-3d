@@ -10,7 +10,7 @@ def union(L):
 bad=[]
 def ok(n,c,x=''): print(('통과 ' if c else '실패 ')+n,'' if c else str(x)[:500]); c or bad.append(n)
 with sync_playwright() as pw:
-    b,p=page(pw); p.set_default_timeout(8000); c=json.load(open('/tmp/tp_a34.json')); p.evaluate("c=>{out.length=0;ed.setConfig(c)}",c); B(p,'집 고치기'); T(p,'문·창문'); w=c['windows'][4]; p.wait_for_timeout(200)
+    b,p=page(pw,draw=False); p.set_default_timeout(8000); c=json.load(open(art('tp_a34.json'))); p.evaluate("c=>{out.length=0;ed.setConfig(c)}",c); B(p,'집 고치기'); T(p,'문·창문'); w=c['windows'][4]; settle(p,200)
     U=union(c['walls']); p.evaluate("ed.pick({t:'win',i:4})"); drag(p,((w[0]+w[2])/2,(w[1]+w[3])/2),((w[0]+w[2])/2+.2,(w[1]+w[3])/2)); d=D(p); n=d['windows'][4]
     ok('창문이 벽을 따라 20cm 움직이고 크기와 높이는 그대로',abs(n[0]-w[0]-.2)<.05 and abs((n[2]-n[0])-(w[2]-w[0]))<.002 and n[1]==w[1] and n[3]==w[3] and n[4:]==w[4:],(w,n)); ok('벽을 겹치지 않게 다시 나눠도 넓이가 그대로',U>5 and abs(union(d['walls'])-U)<.01 and abs(sum((q[2]-q[0])*(q[3]-q[1]) for q in d['walls'])-U)<.01,(U,union(d['walls'])))
     H=lambda x: any(q[0]<x<q[2] and q[1]<(w[1]+w[3])/2<q[3] for q in d['walls']); ok('창문 자리는 뚫리고 떠난 자리는 메워짐',H(w[0]+.05) and not H(w[2]+.05),(w,n))

@@ -4,7 +4,7 @@
 import sys,os,time,json,random
 sys.dont_write_bytecode=True
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
-sys.path.insert(0,os.environ.get('TESTS') or (HERE if os.path.exists(HERE+'et.py') else '/tmp/rv7/tests'))
+sys.path.insert(0,os.environ.get('TESTS') or HERE)
 from et import *
 SEED=int(os.environ.get('SEED','1')); STEPS=int(os.environ.get('STEPS','180')); T0=time.time(); LIMIT=float(os.environ.get('LIMIT','72'))
 bad=[]
@@ -21,7 +21,7 @@ def big():
     return {'type':'custom:home-dashboard-3d','rooms':R,'devices':D,'furniture':F}
 INIT="""async(c)=>{for(const v of c?.devices||[])H.states[v.e]||={entity_id:v.e,state:'on',attributes:{friendly_name:v.n||v.e,supported_color_modes:['onoff']},last_changed:'2026-12-28T10:00:00Z',last_updated:'2026-12-28T10:00:00Z'};
  MK.dlg.length=0;MK.dl.length=0;MK.yes=true;out.length=0;if(ed.dg)ed.shut();ed.aO=false;ed.aM='';ed.wOne=false;ed.sv2='look';ed.hass=H;ed.c=structuredClone(c||{type:'custom:home-dashboard-3d',rooms:[],devices:[]});ed.small();window.C00=JSON.stringify(ed.c)}"""
-OPEN="async()=>{await ed.open();await new Promise(r=>setTimeout(r,90));ed.fitV();ed.draw()}"
+OPEN="async()=>{await ed.open();await __h3d.wait(90);ed.fitV();ed.draw()}"
 # 걸음 앞의 상태
 PRE="""()=>{const e=ed;window.P0={dg:!!e.dg,same:!!e.dg&&JSON.stringify(e.d)===e.t0&&!e.un,J:e.dg?JSON.stringify(e.d):null,C:JSON.stringify(e.c),out:out.length,sel:e.sel?{...e.sel}:null,tool:!!e.tool,ut:e.und?.at(-1),rt:e.red?.at(-1),un:e.und?.length||0,O:e.dg?MK.out(e.d):{},vw:e.vw||'',O2:e.dg&&e.d.rooms.length?JSON.stringify(e.out()):null};return 1}"""
 # 걸음 뒤의 확인. op: {k:종류, pas:설정을 바꾸면 안 되는 걸음, mv:사람이 직접 옮긴 걸음}
@@ -40,19 +40,19 @@ CHK="""async(op)=>{const e=ed,P=P0,L=[],J1=e.dg?JSON.stringify(e.d):null,C1=JSON
  if(P.dg&&!e.dg){if(op.k==='done'&&P.same){if(out.length!==P.out||C1!==P.C)L.push('고친 것이 없는데 완료가 저장함')}else if(op.k==='done'){const S=out.at(-1);if(out.length!==P.out+1)L.push('완료했는데 저장 알림이 '+(out.length-P.out)+'번');else{if(JSON.stringify(S)!==C1)L.push('저장 알림과 편집 화면의 설정이 다름');if(P.O2&&JSON.stringify(S)!==P.O2)L.push('완료 직전과 저장된 것이 다름');L.push(...MK.vet(e,S).map(x=>'저장된 설정: '+x));await e.open();const o=e.d.rooms.length?e.out():e.c,pp=MK.paths(S,o);if(pp.length)L.push('저장한 것을 다시 열면 달라짐: '+pp.slice(0,4).join(' ; '));e.shut();e.small()}}else{if(C1!==P.C)L.push('취소했는데 저장된 설정이 바뀜');if(out.length!==P.out)L.push('취소했는데 저장 알림이 나감')}}
  if(!P.dg&&!e.dg&&op.pas&&C1!==P.C)L.push('보기만 했는데 저장된 설정이 바뀜');
  return L}"""
-CTL="""async([i,val])=>{const L=MK.ctl(ed.shadowRoot,ed.dg||null).filter(e=>e.tagName!=='A'),e=L[i%Math.max(1,L.length)];if(!e||e.disabled)return '';const t=e.tagName,l=MK.lab(e);if(t==='SELECT'){const o=[...e.options];if(!o.length)return l;e.value=o[Math.abs(val.length*7+i)%o.length].value;e.dispatchEvent(new Event('change',{bubbles:true}))}else if((t==='INPUT'&&!/checkbox|radio|button/.test(e.type))||t==='TEXTAREA'){e.focus();e.value=e.type==='color'?'#'+(val.length*1234567+i*99991).toString(16).padStart(6,'0').slice(-6):val;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}else e.click();await new Promise(r=>setTimeout(r,60));return l+(t==='BUTTON'?'':'='+String(val))}"""
+CTL="""async([i,val])=>{const L=MK.ctl(ed.shadowRoot,ed.dg||null).filter(e=>e.tagName!=='A'),e=L[i%Math.max(1,L.length)];if(!e||e.disabled)return '';const t=e.tagName,l=MK.lab(e);if(t==='SELECT'){const o=[...e.options];if(!o.length)return l;e.value=o[Math.abs(val.length*7+i)%o.length].value;e.dispatchEvent(new Event('change',{bubbles:true}))}else if((t==='INPUT'&&!/checkbox|radio|button/.test(e.type))||t==='TEXTAREA'){e.focus();e.value=e.type==='color'?'#'+(val.length*1234567+i*99991).toString(16).padStart(6,'0').slice(-6):val;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}else e.click();await __h3d.wait(60);return l+(t==='BUTTON'?'':'='+String(val))}"""
 VALS=['','-5','1e9','0','0.001','2.5','abc','1,5','999999999999','-0','Infinity','NaN','7',' ','#12g','거실<img>']
 KEYS=['Delete','Escape','r','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Shift+ArrowRight','Control+d','Backspace']
 class Walk:
     def __init__(s,pw,size,house,cfg=None):
         s.size=size; s.house=house; w,h,t=(1280,900,False) if size=='pc' else (390,844,True)
-        s.b,s.p=page(pw,w,h,t); s.p.set_default_timeout(20000); s.p.add_script_tag(content=MKJS); s.cfg=cfg; s.e0=len(ERR)
+        s.b,s.p=page(pw,w,h,t,draw=False); s.p.set_default_timeout(20000); s.p.add_script_tag(content=MKJS); s.cfg=cfg; s.e0=len(ERR)
     def start(s):
         p=s.p
         if s.house.startswith('tpl:'):
-            p.evaluate(INIT,None); B(p,'자동으로 만들기'); p.wait_for_timeout(250)
+            p.evaluate(INIT,None); B(p,'자동으로 만들기'); settle(p,250)
             if not p.get_by_role('button',name=re.compile('^'+re.escape(s.house[4:]))).count(): p.get_by_role('button',name=re.compile('다른 구조 더 보기')).click()
-            p.get_by_role('button',name=re.compile('^'+re.escape(s.house[4:]))).first.click(); p.get_by_role('button',name=re.compile('집 만들기$')).click(); p.wait_for_function('out.length>0'); p.wait_for_timeout(200); s.cfg=p.evaluate('ed.c')
+            p.get_by_role('button',name=re.compile('^'+re.escape(s.house[4:]))).first.click(); p.get_by_role('button',name=re.compile('집 만들기$')).click(); p.wait_for_function('out.length>0'); settle(p,200); s.cfg=p.evaluate('ed.c')
         p.evaluate(INIT,s.cfg); p.evaluate(OPEN)
         if not s.house.startswith('tpl:'): s.cfg=p.evaluate('()=>{ed.sync();return ed.out()}'); p.evaluate(INIT,s.cfg); p.evaluate(OPEN)  # 벽까지 갖춘 집에서 시작
     def pt(s,x,z): return xy(s.p,x,z)
@@ -85,12 +85,12 @@ class Walk:
             if k=='open': p.evaluate(OPEN)
             elif k=='ctl': op['_l']=p.evaluate(CTL,[op['i'],op['v']]); op['pas']=False
             elif k=='backup':
-                t=p.evaluate("JSON.stringify(ed.c,null,1)"); p.evaluate("MK.yes=true"); p.locator('input[type=file][aria-label="백업 파일"]').set_input_files({'name':'home-dashboard-3d-backup.json','mimeType':'application/json','buffer':t.encode()}); p.wait_for_timeout(350)
+                t=p.evaluate("JSON.stringify(ed.c,null,1)"); p.evaluate("MK.yes=true"); p.locator('input[type=file][aria-label="백업 파일"]').set_input_files({'name':'home-dashboard-3d-backup.json','mimeType':'application/json','buffer':t.encode()}); settle(p,350)
                 r=p.evaluate("(t)=>{const a=JSON.parse(t),b=ed.c;return [MK.paths(a,b).filter(x=>!/^\\/(walls|plan)/.test(x)).slice(0,5),ed.shadowRoot.querySelector('details.ai p[role=status]')?.textContent||'',MK.dlg.slice(-1)]}",t)
                 if r[0] or not r[2]: return ['백업을 받아 그대로 불러오면 달라지거나 아무 일도 없음: '+json.dumps(r,ensure_ascii=False)[:500]]
             elif k in('aipaste','aibad'):
                 t=p.evaluate("JSON.stringify(ed.c)") if k=='aipaste' else random.Random(op['i']).choice(['rooms: [','{"rooms":[]}','rooms:\n - id: a\n   name: x\n   rects: [[0,0,NaN,3]]','{"views":[]}','- a\n- b','{"rooms":[{"id":"a","name":"x","rects":[[0,0,3,3]]}],"devices":[{"e":"light.living","r":"nope"}]}','{"rooms":[{"id":"__proto__","rects":[[0,0,1,1]]}]}',''])
-                r=p.evaluate("async([t,yes])=>{MK.yes=yes;const D=ed.shadowRoot.querySelector('details.ai');D.open=true;D.parentNode.closest?.('details')?.setAttribute('open','');D.querySelector('textarea').value=t;const c0=JSON.stringify(ed.c);D.querySelector('button.ap').click();await new Promise(r=>setTimeout(r,350));for(let i=0;i<400&&/준비하고/.test(ed.shadowRoot.querySelector('details.ai p[role=status]')?.textContent||'');i++)await new Promise(r=>setTimeout(r,50));MK.yes=true;return [c0===JSON.stringify(ed.c),ed.shadowRoot.querySelector('details.ai p[role=status]')?.textContent||'']}",[t,k=='aipaste'])
+                r=p.evaluate("async([t,yes])=>{MK.yes=yes;const D=ed.shadowRoot.querySelector('details.ai');D.open=true;D.parentNode.closest?.('details')?.setAttribute('open','');D.querySelector('textarea').value=t;const c0=JSON.stringify(ed.c);D.querySelector('button.ap').click();await __h3d.wait(350);for(let i=0;i<400&&/준비하고/.test(ed.shadowRoot.querySelector('details.ai p[role=status]')?.textContent||'');i++)await __h3d.wait(50);MK.yes=true;return [c0===JSON.stringify(ed.c),ed.shadowRoot.querySelector('details.ai p[role=status]')?.textContent||'']}",[t,k=='aipaste'])
                 if k=='aibad' and not r[0]: return ['틀린 설정을 붙여 넣고 거절했는데 집이 바뀜: '+r[1]]
                 if not r[1]: return ['붙여 넣고 눌렀는데 아무 말이 없음']
         else:
@@ -121,9 +121,9 @@ class Walk:
             elif k=='done': p.get_by_role('button',name='완료',exact=True).click()
             elif k=='quit': p.evaluate("(y)=>{MK.yes=y}",op['yes']); p.get_by_role('button',name='취소',exact=True).click(); p.evaluate("MK.yes=true")
             elif k=='img': p.evaluate("async()=>{const c=document.createElement('canvas');c.width=40;c.height=30;c.getContext('2d').fillRect(0,0,20,20);const b=await new Promise(r=>c.toBlob(r,'image/png'));await ed.load(new File([b],'a.png',{type:'image/png'}))}")
-            elif k=='prev': p.evaluate("ed.pB.click()"); p.wait_for_timeout(250); p.evaluate("ed.pB.click()")
-            elif k=='resize': p.set_viewport_size({'width':op['wh'][0],'height':op['wh'][1]}); p.wait_for_timeout(80)
-        p.wait_for_timeout(25); n=len(ERR); L=p.evaluate(CHK,op)
+            elif k=='prev': p.evaluate("ed.pB.click()"); settle(p,250); p.evaluate("ed.pB.click()")
+            elif k=='resize': p.set_viewport_size({'width':op['wh'][0],'height':op['wh'][1]}); settle(p,80)
+        settle(p,25); n=len(ERR); L=p.evaluate(CHK,op)
         E=[e for e in ERR[s.e0:] if not e.startswith('home3d 설정') and 'cannot be parsed' not in e]; s.e0=len(ERR)
         if E: L.append('화면 오류: '+' | '.join(E)[:500])
         return L
@@ -153,7 +153,7 @@ class Walk:
             now=p.evaluate("[cw.v?.pg,cw.v?.R?.info.render.frame,cw.v?.R?.info.programs?.length]")
             if now!=was: was,t=now,time.time()
             if time.time()-t>45: return ['저장한 집으로 카드가 뜨지 않음 %s'%now]
-            p.wait_for_timeout(250)
+            real(p,250,'나아가는지 다시 보는 간격 (상태를 묻는 사이의 쉼)')
         L=[]; x=p.evaluate("cwE")
         if x: L.append('저장한 집으로 카드가 오류: '+x)
         n=p.evaluate("()=>{const a=[cw.v.c.rooms.length,(cw.v.c.devices||[]).length,(cw.v.c.furniture||[]).length],b=[ed.c.rooms.length,(ed.c.devices||[]).length,(ed.c.furniture||[]).length];cw.remove();return [a,b]}")
@@ -180,12 +180,12 @@ def run_editor(pw,size,house,cfg,n,seed):
     w.b.close(); return fails,C,i+1
 # 카드: 마구 누르고 끌고 상태를 바꿔도 누르지 않은 명령이 나가지 않는지
 def run_card(pw,n,seed,phone):
-    R=random.Random(seed); b,p=page(pw,*( (390,844,True) if phone else (1100,760,False))); p.set_default_timeout(20000); c=json.load(open(ROOT+'tests/fixtures/auto.json')); L=[]
+    R=random.Random(seed); b,p=page(pw,*( (390,844,True) if phone else (1100,760,False)),draw=False); p.set_default_timeout(20000); c=json.load(open(ROOT+'tests/fixtures/auto.json')); L=[]
     p.evaluate("""(c)=>{const add=(e,s,a,r)=>{H.states[e]={entity_id:e,state:s,attributes:{friendly_name:e,...a},last_changed:'2026-12-28T10:00:00Z',last_updated:'2026-12-28T10:00:00Z'};c.devices.push({e,r:c.rooms[r%c.rooms.length].id,n:e,p:[c.rooms[r%c.rooms.length].rects[0][0]+.6,c.rooms[r%c.rooms.length].rects[0][1]+.6],...(a.cf?{confirm:true}:{})})};
       for(const v of c.devices)H.states[v.e]||={entity_id:v.e,state:'on',attributes:{friendly_name:v.n||v.e},last_changed:'2026-12-28T10:00:00Z',last_updated:'2026-12-28T10:00:00Z'};
       add('lock.mk','locked',{},0);add('cover.mkgarage','closed',{device_class:'garage',supported_features:3},1);add('cover.mkgate','closed',{device_class:'gate',supported_features:15,current_position:0},2);add('switch.mkheater','on',{cf:1},3);add('light.mkdim','on',{supported_color_modes:['brightness'],brightness:100},3);
       window.CC=c;document.body.innerHTML='';const v=document.createElement('home-dashboard-3d');v.style.cssText='position:fixed;inset:0;display:block';v.setConfig(c);v.hass=H;document.body.append(v);window.card=v;window.toasts=[];v.addEventListener('hass-notification',e=>toasts.push(e.detail.message))}""",c)
-    p.wait_for_function("card.v?.up",timeout=60000); p.wait_for_timeout(400); p.evaluate("()=>{card.v.R.render=()=>{}}")
+    p.wait_for_function("card.v?.up",timeout=60000); settle(p,400); p.evaluate("()=>{card.v.R.render=()=>{}}")
     CL="()=>calls.map(c=>JSON.stringify(c)).filter(c=>!/forecast|system_log/.test(c))"; W,Hh=(390,844) if phone else (1100,760); e0=len(ERR); log=[]; cd=p.context.new_cdp_session(p) if phone else None; done=0
     def risky(c): return ('unlock' in c or 'open_cover' in c or ('set_cover_position' in c and 'mkg' in c) or '"open"' in c) and ('lock.mk' in c or 'cover.mkg' in c)
     for i in range(n):
@@ -200,14 +200,14 @@ def run_card(pw,n,seed,phone):
                 if k=='ctl': (p.touchscreen.tap(q[0],q[1]) if phone else p.mouse.click(q[0],q[1])); taps=1
                 else:
                     held=True
-                    if phone: cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':q[0],'y':q[1]}]}); p.wait_for_timeout(R.choice([300,900,1600])); cd.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
-                    else: p.mouse.move(q[0],q[1]); p.mouse.down(); p.wait_for_timeout(R.choice([300,900,1600])); p.mouse.up()
+                    if phone: cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':q[0],'y':q[1]}]}); real(p,R.choice([300,900,1600]),'누르고 있는 시간'); cd.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+                    else: p.mouse.move(q[0],q[1]); p.mouse.down(); real(p,R.choice([300,900,1600]),'누르고 있는 시간'); p.mouse.up()
                     taps=1
             elif k=='drag':
                 x,y=R.randrange(W),R.randrange(Hh); dx,dy=R.randint(-200,200),R.randint(-200,200); op['at']=[x,y,dx,dy]; p.mouse.move(x,y); p.mouse.down(); p.mouse.move(x+dx/2,y+dy/2,steps=3); p.mouse.move(x+dx,y+dy,steps=3); p.mouse.up(); taps=1; op['drag']=1
             elif k=='wheel': p.mouse.move(R.randrange(W),R.randrange(Hh)); p.mouse.wheel(0,R.choice([-400,400]))
             elif k=='state': p.evaluate("(r)=>{const K=Object.keys(H.states),e=K[r%K.length],s=H.states[e];const v=['on','off','unavailable','unknown','locked','unlocked','open','closed','','heat',null][r%11];card.hass={...H,states:{...H.states,[e]:{...s,state:v,attributes:r%3?s.attributes:{}}}}}",R.randrange(10000))
-            elif k=='cfg': p.evaluate("(r)=>{const c=structuredClone(CC);if(r%3===0)c.theme={preset:['gray','black','light','ha'][r%4]};if(r%3===1)c.devices=c.devices.slice(0,-1-(r%4));card.setConfig(c);card.hass=H}",R.randrange(1000)); p.wait_for_function("card.v?.up||card.v?.S",timeout=40000); p.wait_for_timeout(300); p.evaluate("()=>{if(card.v.R)card.v.R.render=()=>{};card.v.addEventListener('hass-notification',e=>toasts.push(e.detail.message))}")
+            elif k=='cfg': p.evaluate("(r)=>{const c=structuredClone(CC);if(r%3===0)c.theme={preset:['gray','black','light','ha'][r%4]};if(r%3===1)c.devices=c.devices.slice(0,-1-(r%4));card.setConfig(c);card.hass=H}",R.randrange(1000)); p.wait_for_function("card.v?.up||card.v?.S",timeout=40000); settle(p,300); p.evaluate("()=>{if(card.v.R)card.v.R.render=()=>{};card.v.addEventListener('hass-notification',e=>toasts.push(e.detail.message))}")
             elif k=='size': W,Hh=R.choice([(390,844),(844,390),(1100,760),(320,560)]); p.set_viewport_size({'width':W,'height':Hh})
             elif k=='theme': p.evaluate("(r)=>{card.hass={...H,themes:{darkMode:!!(r%2),theme:'t'+r}}}",R.randrange(9))
             elif k=='off': p.evaluate("()=>{card.v.h.connected=false;card.v.h.connection={}}"); op['off']=1
@@ -215,7 +215,7 @@ def run_card(pw,n,seed,phone):
             elif k=='seg': p.evaluate("(r)=>{const B=card.v.segB;B[r%B.length].click()}",R.randrange(99))
             elif k=='key': p.keyboard.press(R.choice(['Escape','Enter','Tab',' ']))
         except Exception as e: L.append(('시험 도구 오류',str(e)[:200],log[-4:]+[op])); break
-        p.wait_for_timeout(260 if taps else 60); C=p.evaluate(CL); off=p.evaluate("card.v?.h?.connected===false"); log.append(op); done+=1; V=[]
+        settle(p,260 if taps else 60); C=p.evaluate(CL); off=p.evaluate("card.v?.h?.connected===false"); log.append(op); done+=1; V=[]
         if not taps and C and k!='key': V.append('누르지 않았는데 명령이 나감')
         if len(C)>1: V.append('한 번 눌렀는데 명령이 %d번 나감'%len(C))
         if op.get('drag') and C: V.append('끌었는데 명령이 나감')
