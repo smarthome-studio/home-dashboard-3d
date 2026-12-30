@@ -68,7 +68,7 @@ class Walk:
         if k=='click': a=item() if R.random()<.8 else rp(); return {'k':k,'a':a}
         if k=='drag': return {'k':k,'a':rp(),'b':rp(),'mv':1,'ux':ux}
         if k=='dragitem': a=item(); return {'k':'drag','a':a,'b':[round(a[0]+R.uniform(-2,2),2),round(a[1]+R.uniform(-2,2),2)],'sel1':1,'mv':1,'ux':ux}
-        if k=='handle': return {'k':k,'h':R.randrange(8),'d':[R.randint(-150,150),R.randint(-150,150)],'ux':ux} if st['h'] else {'k':'click','a':item()}
+        if k=='handle': return {'k':k,'h':R.randrange(8),'d':[R.randint(-150,150),R.randint(-150,150)],'mv':1,'ux':ux} if st['h'] else {'k':'click','a':item()}
         if k=='draw': return {'k':k,'a':rp(3),'b':rp(3),'ux':ux}
         if k=='key': q=R.choice(KEYS); return {'k':k,'key':q,'mv':q.endswith(('Left','Right','Up','Down')),'pas':q=='Escape','ux':ux}
         if k in('undo','redo'): return {'k':k,'how':R.choice(['key','btn'])}
@@ -94,6 +94,9 @@ class Walk:
                 if k=='aibad' and not r[0]: return ['틀린 설정을 붙여 넣고 거절했는데 집이 바뀜: '+r[1]]
                 if not r[1]: return ['붙여 넣고 눌렀는데 아무 말이 없음']
         else:
+            # 도면 밖(위쪽 단추줄, 옆 칸)에 떨어지는 자리는 도면을 누른 것이 아님: "완료"나 체크 상자를 누르고 "보기만 했는데 바뀌었다"고 하게 됨
+            for q in ('a','b'):
+                if k in('click','drag','draw') and q in op and not p.evaluate("([x,y])=>!!ed.shadowRoot.elementFromPoint(x,y)?.closest?.('.mp')",list(s.pt(*op[q]))): op['skip']=1; return []
             if k=='click': p.mouse.click(*s.pt(*op['a'])); op['pas']=not p.evaluate('P0.tool')
             elif k=='drag':
                 A=s.pt(*op['a']);Bq=s.pt(*op['b'])
