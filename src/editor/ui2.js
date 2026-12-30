@@ -322,7 +322,7 @@
   }
   async saveI() { const o = this.img; if ((await idb('readwrite', (s) => s.put(o, this.ik))) == null && this.dg && this.img === o && o) { this.say = '도면 사진을 이 브라우저에 저장하지 못했습니다. 지금은 쓸 수 있지만, 닫았다 열면 다시 골라야 합니다'; this.all(); } }
   fitI() { if (!this.d.rooms.length) this.fitV(); }
-  turn() { const o = this.img, i = new Image(); i.onload = () => { if (this.img !== o || !this.dg) return; const c = h$('canvas'); c.width = o.h; c.height = o.w; const g = c.getContext('2d'); g.translate(o.h, 0); g.rotate(Math.PI / 2); g.drawImage(i, 0, 0); Object.assign(o, { src: c.toDataURL('image/jpeg', 0.85), w: c.width, h: c.height }); this.saveI(); this.fitI(); this.all(); }; i.src = o.src; }
+  turn() { const o = this.img, g0 = this.dg, i = new Image(); i.onload = () => { if (this.img !== o || !g0 || this.dg !== g0) return; const c = h$('canvas'); c.width = o.h; c.height = o.w; const g = c.getContext('2d'); g.translate(o.h, 0); g.rotate(Math.PI / 2); g.drawImage(i, 0, 0); Object.assign(o, { src: c.toDataURL('image/jpeg', 0.85), w: c.width, h: c.height }); this.saveI(); this.fitI(); this.all(); }; i.src = o.src; }
 
   /* ── 그리기 ── */
   draw() {

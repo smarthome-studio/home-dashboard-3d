@@ -1,5 +1,5 @@
 /* home-dashboard-3d: 도면 기반 3D 홈 컨트롤 카드. 집 구조·가구·기기는 카드 설정(YAML)에 있습니다. */
-const VER = '1.6.1';
+const VER = '1.6.2';
 let T, loading, SKD; /* SKD: 한 번 만든 천·가죽 무늬 */
 /* 한 번 실패한 주소는 브라우저가 실패를 기억하므로 다음에는 주소를 조금 바꿔 다시 받음 */
 let ldN = 0, FCN = 7; /* 지난번에 받은 예보 줄 수 */
@@ -641,7 +641,7 @@ class Pop {
   /* 카메라: HA가 쓰는 실시간 영상 카드를 그대로 넣음. 없으면 사진을 10초마다 새로 받음 */
   cam() {
     this.el.classList.add('cam'); const e = this.v.e, w = this.put(el('div', 'cv0')), t = el('p', '', '카메라에 연결하는 중'); w.append(t); this.stat = () => ['', '']; let C = null, im = null, fail = 0, sq = 0, sn = 0;
-    const still = () => { const u = CAMU(this.st(e)?.attributes.entity_picture); if (this.dead || !u || document.hidden) return; const me = ++sq; camG(u).then((n) => { if (this.dead || me < sn || !this.ok()) return; sn = me; /* 늦게 온 옛 화면이 새 화면이나 끊김 안내를 덮지 않게 */ n.alt = this.n; im?.remove(); w.append((im = n)); t.hidden = true; delete w.dataset.old; fail = 0; }, () => { if (!im) { t.hidden = false; t.textContent = '카메라가 응답하지 않습니다'; } else if (++fail > 2) w.dataset.old = '멈춘 화면입니다. 카메라가 응답하지 않습니다'; }); };
+    const still = () => { const u = CAMU(this.st(e)?.attributes.entity_picture); if (this.dead || !u || document.hidden) return; const me = ++sq; camG(u).then((n) => { if (this.dead || me < sn || !this.ok()) return; sn = me; /* 늦게 온 옛 화면이 새 화면이나 끊김 안내를 덮지 않게 */ n.alt = this.n; im?.remove(); w.append((im = n)); t.hidden = true; delete w.dataset.old; fail = 0; }, () => { if (this.dead || me < sn) return; if (!im) { t.hidden = false; t.textContent = '카메라가 응답하지 않습니다'; } else if (++fail > 2) w.dataset.old = '멈춘 화면입니다. 카메라가 응답하지 않습니다'; }); };
     const only = this.k.c.cam === 'still', snap = () => { if (this.cI || this.dead) return; still(); this.cI = setInterval(still, only && !this.k.camM?.get(e)?.bat ? 3000 : 10000); };
     const go = async () => { if (C || this.cS) return; this.cS = 1; try { if (only || !window.loadCardHelpers) throw 0; const H = await window.loadCardHelpers(); if (this.dead) return; const c = H.createCardElement({ type: 'picture-entity', entity: e, camera_view: 'live', show_name: false, show_state: false, tap_action: { action: 'none' }, hold_action: { action: 'none' }, double_tap_action: { action: 'none' } }); c.hass = this.k.h; C = c; w.append(c); t.hidden = true; } catch (x) { snap(); } };
     this.U.push(() => { const ok = this.ok(); if (!ok) { t.hidden = false; t.textContent = '카메라 연결이 끊겨 있습니다'; if (C) C.hidden = true; if (im) im.hidden = true; return; } if (C) { C.hidden = false; C.hass = this.k.h; t.hidden = true; } else if (im) { im.hidden = false; t.hidden = true; } go(); });
