@@ -325,6 +325,7 @@ input.ct{background:linear-gradient(90deg,#ff9f45,#ffd9a8 45%,#fff 70%,#cfe2ff)}
 .gc .cl,.ckb,.cl{background:rgb(var(--w,255 255 255)/.095)}.gc .tp i{background:rgb(var(--w,255 255 255)/.12);color:var(--tx2,#d9e0f5)}
 .gc .cl.on:not(.bar):not(.id){background:var(--bf,var(--ac))}.gc .cl.on:not(.bar):not(.id) :is(b,small,em,u,q,s),.gc .cl.on:not(.bar):not(.id) .tp>ha-icon{color:var(--ct,#14161f)!important;opacity:1}.gc .cl.on:not(.bar):not(.id) .tp i{background:color-mix(in srgb,var(--ct,#14161f) 16%,transparent);color:var(--ct,#14161f)}.cl.on:not(.bar):not(.id) .tp:before{color:var(--ct,#14161f)}
 .wnb{position:absolute;z-index:60;left:50%;top:14px;transform:translateX(-50%);box-sizing:border-box;width:min(520px,calc(100% - 24px));max-height:calc(100% - 28px);overflow:auto;padding:18px;border-radius:20px;background:#262d47;color:#f3f5fc;font-size:14px;line-height:1.5;box-shadow:0 18px 50px rgba(0,0,0,.5);word-break:keep-all;overflow-wrap:anywhere}.wnb>b{font-size:17px}.wnb ul{margin:10px 0;padding-left:18px}.wnb p{margin:8px 0;color:#c3c9dc}.wnr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.wnr button{flex:1;min-height:48px;padding:0 14px;border:0;border-radius:14px;background:rgb(255 255 255/.14);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+:host([edm]) .st{height:max(360px,calc(100dvh - var(--header-height,56px) - 128px));min-height:0}
 .cl.bar{container-type:inline-size}.gc .cl.bar,.cl.bar{background:linear-gradient(90deg,var(--bf,var(--c)) var(--b),rgb(var(--w,255 255 255)/.095) 0)!important}.cl.bar.on .tp i{background:rgb(var(--w,255 255 255)/.24);color:var(--ct,#14161f)}.cl.bar.on.lo .tp i{color:var(--tx1,#fff);background:rgba(20,24,40,.35)}.cl.bar.on:not(.dead) .tp :is(b,u){color:transparent!important;-webkit-background-clip:text;background-clip:text}.cl.bar.on:not(.dead) .tp b{background-image:linear-gradient(90deg,var(--ct,#14161f) calc(var(--n,0)*1cqw - 48px),var(--tx1,#fff) 0)}.cl.bar.on:not(.dead) .tp u{background-image:linear-gradient(90deg,var(--ct,#14161f) calc(var(--n,0)*1cqw - 100cqw + 26px + 100%),var(--tx1,#fff) 0)}.cl.bar.full100 .tp>ha-icon{color:var(--ct,#14161f)!important}
 .cl.bo .tp i{margin-right:16px}.gc .cl.bo.on.id{background:color-mix(in srgb,var(--c) 26%,rgb(var(--p2,52 59 88)))}.cl.bo.on.id .tp i{background:rgb(var(--w,255 255 255)/.12);color:var(--wn,#ffc3a4)}.cl.dead .tp>i{border-color:rgb(var(--l,214 222 250)/.55)}
 /* 목록은 면 하나 */
@@ -3325,7 +3326,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', (e) => e.preventDefault());
     { let ev, rf = 0; cv.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; if (e.buttons) { if (this.tg?.hv) this.unTag(); this.hvI = -1; return; } ev = e; rf ||= requestAnimationFrame(() => { rf = 0; const q = cv.getBoundingClientRect(); this.hover(((ev.clientX - q.left) / q.width) * this.W, ((ev.clientY - q.top) / q.height) * this.H); }); }); cv.addEventListener('pointerleave', () => { this.hvI = -1; if (!this.tg || this.tg.hv) this.unTag(); }); }
     cv.addEventListener('dblclick', () => { this.moved = false; this.frame(); });
-    cv.addEventListener('wheel', (e) => { e.preventDefault(); this.moved = true; g.r = clamp(g.r * Math.exp(clamp(e.deltaY, -120, 120) * 0.0014), 4, 60); clearTimeout(this.wt); this.wt = setTimeout(() => { this.sv = true; this.dirty(); }, 160); this.dirty(); }, { passive: false });
+    cv.addEventListener('wheel', (e) => { if (this.hasAttribute('edm')) return; e.preventDefault(); this.moved = true; g.r = clamp(g.r * Math.exp(clamp(e.deltaY, -120, 120) * 0.0014), 4, 60); clearTimeout(this.wt); this.wt = setTimeout(() => { this.sv = true; this.dirty(); }, 160); this.dirty(); }, { passive: false });
   }
   /* 팬이 지금 화면 안에 있는지. 안 보이면 돌리지 않아 그리기를 쉼 */
   fanV(f) { const w = (f.w ||= f.H.getWorldPosition(new T.Vector3()).toArray()), p = this.prj(this.view, ...w), r = (0.8 * this.H) / 2 / TF / Math.max(p[2], 0.1); return p[2] > 0 && p[0] > -r && p[0] < this.W + r && p[1] > -r && p[1] < this.H + r; }
@@ -3421,6 +3422,9 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
 if (!customElements.get('home-dashboard-3d-view')) customElements.define('home-dashboard-3d-view', Home3dCard);
 const KEEP = new Map();
 class Home3dShell extends HTMLElement {
+  /* 대시보드 편집 중: 카드 밑의 '편집' 단추가 화면 안에 들어오게 낮추고, HA의 위쪽 단추를 덮지 않게 함 */
+  set editMode(v) { this.eM = !!v; this.style.isolation = v ? 'isolate' : ''; this.v?.toggleAttribute('edm', this.eM); }
+  get editMode() { return this.eM; }
   setConfig(c) {
     if (!Array.isArray(c.rooms)) throw new Error('rooms 설정이 필요합니다'); const { theme: th, ...c3 } = c, k = JSON.stringify(c3), tk = JSON.stringify(th) || ''; if (this.v && this.k === k) { this.cf = c; if (this.tk !== tk) { this.tk = tk; this.v.setTheme(th); } return; } this.k = k; this.tk = tk; this.cf = c;
     const has = c.rooms.some((r) => r?.rects?.length), nr = has ? SC.norm(c) : null; if (!nr?.c?.rooms.some((r) => r.rects.length)) { this.v = null; if (c.start && !has) { this.begin(c); return; } const e = el('div'); e.style.cssText = 'display:grid;place-content:center;text-align:center;gap:6px;min-height:240px;padding:24px;box-sizing:border-box;border-radius:12px;background:#141a2c;color:#e8ecf8;font:500 15px/1.5 system-ui,sans-serif'; e.append(Object.assign(el('b'), { textContent: has ? '설정에 맞는 방이 없습니다' : '아직 그린 집이 없습니다' }), Object.assign(el('span'), { textContent: has ? nr.er.slice(0, 3).join('. ') : '대시보드 편집에서 이 카드의 "편집"을 누르고 집을 그려 주세요' })); this.replaceChildren(e); return; }
@@ -3428,7 +3432,7 @@ class Home3dShell extends HTMLElement {
   }
   take() {
     let v = KEEP.get(this.k); if (!v || v.isConnected) { v = document.createElement('home-dashboard-3d-view'); v.mkT = Date.now(); v.setConfig(this.cf); for (const [q, o] of KEEP) if (!o.isConnected && (o.offT || Date.now() - o.mkT > 6e4)) { clearTimeout(o.dt); if (o.built) o.teardown(); KEEP.delete(q); } KEEP.set(this.k, v); }
-    this.v = v; if (this.hs) v.hass = this.hs; if (v.built && JSON.stringify(v.c.theme) !== JSON.stringify(this.cf.theme)) v.setTheme(this.cf.theme); else v.c.theme = this.cf.theme;
+    this.v = v; v.toggleAttribute('edm', !!this.eM); if (this.hs) v.hass = this.hs; if (v.built && JSON.stringify(v.c.theme) !== JSON.stringify(this.cf.theme)) v.setTheme(this.cf.theme); else v.c.theme = this.cf.theme;
   }
   set hass(h) { this.hs = h; if (this.cf?.theme?.preset === 'ha') { const q = [h.themes?.darkMode, h.themes?.theme, h.selectedTheme?.theme, h.selectedTheme?.dark].join(); if (this.hq !== q) { this.hq = q; setTimeout(() => this.v?.setTheme(this.cf?.theme), 400); } } if (this.v) this.v.hass = h; else if (this.bE && this.bg?.isConnected) this.bE.hass = h; if (this.fE) this.fE.hass = h; }
   get hass() { return this.hs; }
