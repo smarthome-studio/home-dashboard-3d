@@ -10,7 +10,7 @@ const AK = [
 ];
 /* 아이콘, 바닥, 작은 방, 양옆에 둘 때 세로 길이 */
 const AR0 = { out: ['mdi:tree'], bath: ['mdi:shower', 'btile', 1, 1.9], balcony: ['mdi:balcony', 'tile', 1, 1.6], closet: ['mdi:hanger', '', 1, 2], util: ['mdi:washing-machine', 'tile', 1, 1.9], entry: ['mdi:door', 'gtile', 1, 1.8], kitchen: ['mdi:silverware-fork-knife', '', 0, 2.8], living: ['mdi:sofa', '', 0, 3.6], hall: ['mdi:arrow-left-right', '', 1, 1.8], study: ['mdi:desk', '', 0, 2.9], master: ['mdi:bed-king', '', 0, 3.6], bed: ['mdi:bed', '', 0, 3.1] };
-const kindOf = (n) => AK.find(([, re]) => re.test(n))[0];
+const kindOf = (n) => (AK.find(([, re]) => re.test(n)) || AK.at(-1))[0];
 const OPN = /^(door|window|opening|garage_door)$/;
 Object.assign(Home3dEditor.prototype, {
   /* 구역마다 집에 넣을 수 있는 기기 */
@@ -57,7 +57,7 @@ Object.assign(Home3dEditor.prototype, {
         const r = RM.get(x), o = { room: r.id }, X = cx(q), Z = cz(q), w = q[2] - q[0], h = q[3] - q[1], out = s === 'l' ? q[0] : q[2], sg = s === 'l' ? 1 : -1, rot = s === 'l' ? 90 : -90; const tv = ent(x, 'media_player').find((e) => this.hs.states[e].attributes.device_class === 'tv' || /tv|티비|텔레비전/i.test(this.nm(e)));
         if (s === 't') { this.arFur(x, q, { ...o, cut: !!r.rects.some((e) => e[6]) }, put, tv, TV); continue; }
         if (s === 'm') {
-          if (x.k === 'living') { const z = q[3] - Math.min(2.1, h / 2); put('sofa', q[0] + 0.5, z, 90, q, o) || put('sofa#2', q[0] + 0.5, z, 90, q, o); const c = put('lowtv', q[2] - 0.25, z, -90, q, o) ; const v = put('tvw', q[2] - 0.05, z, -90, q, { ...o, fly: 1, set: tv ? { e: tv } : {} }); if (v && tv) TV.set(tv, [v.x - 0.1, v.z, 1.3]); void c; put('rug', X, z, 90, q, { ...o, flat: 1, free: 1 }); put('coffee', X - 0.4, z, 90, q, { ...o, free: 1 }); put('plant', q[0] + 0.35, q[3] - 0.35, 0, q, { ...o, free: 1 }); }
+          if (x.k === 'living') { const z = q[3] - Math.min(2.1, h / 2); put('sofa', q[0] + 0.5, z, 90, q, o) || put('sofa#2', q[0] + 0.5, z, 90, q, o); put('lowtv', q[2] - 0.25, z, -90, q, o) ; const v = put('tvw', q[2] - 0.05, z, -90, q, { ...o, fly: 1, set: tv ? { e: tv } : {} }); if (v && tv) TV.set(tv, [v.x - 0.1, v.z, 1.3]); put('rug', X, z, 90, q, { ...o, flat: 1, free: 1 }); put('coffee', X - 0.4, z, 90, q, { ...o, free: 1 }); put('plant', q[0] + 0.35, q[3] - 0.35, 0, q, { ...o, free: 1 }); }
           if (x.k === 'kitchen') { put('fridge#2', q[0] + 0.55, q[1] + 0.45, 0, q, o); put('counter', q[0] + 2.15, q[1] + 0.4, 0, q, { ...o, set: { w: 2.2, hob: -0.6, sink: 0.55 } }) || put('counter#s', q[0] + 2, q[1] + 0.4, 0, q, o); put('table2', X, q[1] + 2.05, 0, q, { ...o, free: 1 }) && [-0.4, 0.4].forEach((a) => put('chair2', X + a, q[1] + 2.62, 180, q, { ...o, free: 1, flat: 1 })); }
           if (x.k === 'entry') put('cabn', q[0] + 0.25, Z, 90, q, o); continue;
         }
@@ -120,7 +120,7 @@ Object.assign(Home3dEditor.prototype, {
     if (k === 'master' || k === 'bed') { on(k === 'master' && W > 3 ? 'bed' : 'bed#s', ['W', 'E', 'N'], [1, 0.8, 0.5, 0]); if (!on('wardrobe', ['N', 'W', 'E', 'S'], A, { tall: 1 }) && k === 'bed') on('shelf', ['N', 'E', 'W'], A, { tall: 1 }); if (k === 'bed') on('desk#n', ['E', 'W', 'N', 'S'], A); if (tv) scr(on('lowtv', ['N', 'E', 'W', 'S'], A)); }
     if (k === 'study') { const t = on('desk', ['N', 'W', 'E', 'S'], [0.5, 0, 1]) || on('desk#n', ['N', 'W', 'E', 'S'], A); if (t) { const a = ((t.r || 0) * Math.PI) / 180; put('ofchair', t.x + Math.sin(a) * 0.65, t.z + Math.cos(a) * 0.65, ((t.r || 0) + 180) % 360, q, { ...o, free: 1, flat: 1 }); } on('shelf', ['E', 'W', 'S', 'N'], A, { tall: 1 }); }
     if (k === 'bath') { on('basin2', ['N', 'W', 'E', 'S'], A); on('toilet', ['W', 'E', 'N', 'S'], A); if (W * H > 4) on('tub', ['N', 'E', 'W', 'S'], A); }
-    if (k === 'closet') { on('hangrail', ['W', 'E', 'N'], [0.5, 0, 1], { free: 1 }); on('wardrobe', ['E', 'W', 'N'], A, { tall: 1 }); } if (k === 'util') { /세탁|다용도|laund/i.test(x.name) ? on('washer', ['W', 'N', 'E', 'S'], A) : on('shelf', ['E', 'N', 'W'], A, { tall: 1 }); } if (k === 'entry') on('cabn', ['W', 'E'], [0.5, 1, 0]); if (k === 'balcony') on('plant', ['W', 'E'], [0.5], { free: 1 }); void Z;
+    if (k === 'closet') { on('hangrail', ['W', 'E', 'N'], [0.5, 0, 1], { free: 1 }); on('wardrobe', ['E', 'W', 'N'], A, { tall: 1 }); } if (k === 'util') { /세탁|다용도|laund/i.test(x.name) ? on('washer', ['W', 'N', 'E', 'S'], A) : on('shelf', ['E', 'N', 'W'], A, { tall: 1 }); } if (k === 'entry') on('cabn', ['W', 'E'], [0.5, 1, 0]); if (k === 'balcony') on('plant', ['W', 'E'], [0.5], { free: 1 });
   },
   /* 기본 평면에 구역을 넣음. 한 방에 구역이 여럿이면 기기를 합침 */
   arTp(L, T) {
