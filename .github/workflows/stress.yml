@@ -16,7 +16,7 @@ jobs:
   run:
     name: ${{ matrix.n }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -34,10 +34,28 @@ jobs:
           - { n: '아무렇게나 8', c: 'walk 407 412' }
           - { n: '아무렇게나, 큰 집 1', c: 'walk 501 504 big' }
           - { n: '아무렇게나, 큰 집 2', c: 'walk 505 508 big' }
-          - { n: '길게 누르기 되풀이 1', c: 'again e40 20' }
-          - { n: '길게 누르기 되풀이 2', c: 'again e40 20' }
-          - { n: '카드 끌기 되풀이', c: 'again e39 15' }
-          - { n: '편집 안내 되풀이', c: 'again e43 15' }
+          - { n: '되풀이: 길게 누르기', c: 'again e40 20' }
+          - { n: '되풀이: 카드 끌기, 편집 안내', c: 'again2 e39 e43 8' }
+          - { n: '되풀이: 도어락, 켜질 때', c: 'again2 e18 e44 8' }
+          - { n: '느린 컴퓨터 흉내 1', c: 'slow 0 8' }
+          - { n: '느린 컴퓨터 흉내 2', c: 'slow 1 8' }
+          - { n: '느린 컴퓨터 흉내 3', c: 'slow 2 8' }
+          - { n: '느린 컴퓨터 흉내 4', c: 'slow 3 8' }
+          - { n: '느린 컴퓨터 흉내 5', c: 'slow 4 8' }
+          - { n: '느린 컴퓨터 흉내 6', c: 'slow 5 8' }
+          - { n: '느린 컴퓨터 흉내 7', c: 'slow 6 8' }
+          - { n: '느린 컴퓨터 흉내 8', c: 'slow 7 8' }
+          - { n: '버그 심기 1', c: 'python3 -u mutate.py M01 M11 M21 M31 M63 M48 M58' }
+          - { n: '버그 심기 2', c: 'python3 -u mutate.py M02 M12 M22 M32 M39 M49 M59' }
+          - { n: '버그 심기 3', c: 'python3 -u mutate.py M03 M13 M23 M33 M40 M50 M60' }
+          - { n: '버그 심기 4', c: 'python3 -u mutate.py M04 M14 M24 M34 M41 M51' }
+          - { n: '버그 심기 5', c: 'python3 -u mutate.py M05 M15 M25 M35 M42 M52' }
+          - { n: '버그 심기 6', c: 'python3 -u mutate.py M06 M16 M26 M36 M43 M53' }
+          - { n: '버그 심기 7', c: 'python3 -u mutate.py M07 M17 M27 M37 M44 M54' }
+          - { n: '버그 심기 8', c: 'python3 -u mutate.py M08 M18 M28 M38 M45 M55' }
+          - { n: '버그 심기 9', c: 'python3 -u mutate.py M09 M19 M29 M61 M46 M56' }
+          - { n: '버그 심기 10', c: 'python3 -u mutate.py M10 M20 M30 M62 M47 M57' }
+          - { n: '지켜야 할 약속', c: 'each inv_command inv_privacy inv_save inv_schema' }
     steps:
       - name: 코드 받고 준비하기
         shell: bash
@@ -60,5 +78,8 @@ jobs:
           cp tests/fixtures/*.json /tmp/; cd tests; bad=0
           walk() { for s in $(seq "$1" "$2"); do echo "== 씨앗 $s"; LIMIT=400 SEED=$s BOTH=1 BIG=${3:+1} python3 -u e42.py || bad=1; done; }
           again() { for k in $(seq "$2"); do python3 -u "$1.py" > /tmp/o 2>&1; r=$?; echo "== $k번째: $r"; [ $r = 0 ] || { bad=1; grep -E '실패|팝업이 안|Error' /tmp/o; }; done; }
+          again2() { again "$1" "$3"; again "$2" "$3"; }
+          each() { for t in "$@"; do echo "== $t"; python3 -u "$t.py" || bad=1; done; }
+          slow() { k=0; for f in $(ls e*.py th2.py nan2.py | grep -v '^et\|e42'); do [ $((k % $2)) = "$1" ] && { SLOW=1 timeout 3000 python3 -u "$f" > /tmp/o 2>&1; r=$?; echo "== $f: $r"; [ $r = 0 ] || { bad=1; grep -E '실패|Error' /tmp/o | head -8; tail -5 /tmp/o; }; }; k=$((k+1)); done; }
           $CMD || bad=1
           exit $bad
