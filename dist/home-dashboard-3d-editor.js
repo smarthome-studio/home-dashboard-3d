@@ -329,7 +329,7 @@ class Home3dEditor extends HTMLElement {
   quit() { if (JSON.stringify(this.d) !== this.t0 && !confirm('바꾼 내용을 버리고 닫을까요?')) return; this.shut(); this.small(); }
   esc() { if (this.v3 && !this.sp3) this.pB.click(); else if (this.vw === 'el') { this.vw = ''; this.all(); } else if (this.tool) this.setTool(null); else if (this.sel) this.pick(null); else this.quit(); }
   done() {
-    /* 고친 것이 없으면 저장하지 않음: 열어 보기만 해서는 아무것도 바뀌지 않음 */ if (JSON.stringify(this.d) === this.t0) { this.shut(); this.small(); return; }
+    /* 고친 것이 없으면 저장하지 않음: 열어 보기만 해서는 아무것도 바뀌지 않음 */ if (JSON.stringify(this.d) === this.t0 && !this.un) { this.shut(); this.small(); return; } this.un = false;
     const o = this.out(), D = (d) => d.furniture.filter((f) => f.o).length, n = this.d.windows.length - o.windows.length, m = D(this.d) - D(o), p = this.d.plan.pass.length - (o.plan?.pass?.length || 0), L = [n && `창문 ${n}개`, m && `문 ${m}개`, p && `통로 ${p}개`].filter(Boolean);
     if (L.length && !confirm(`${L.join(', ')}가 벽에서 떨어져 있어 저장하면 없어집니다. 그대로 저장할까요?\n\n취소를 누르면 돌아가서 빨간색으로 보이는 것을 벽으로 옮길 수 있습니다.`)) return;
     this.c = o; this.busy = true; this.shut(); this.small(); this.fire(); }
