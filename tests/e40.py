@@ -26,9 +26,14 @@ with sync_playwright() as pw:
     def press(x,y,ms,dx=0,dy=0):
         e=lambda k,P: cd.send('Input.dispatchTouchEvent',{'type':k,'touchPoints':[{'x':a,'y':q} for a,q in P]}); e('touchStart',[(x,y)])
         if dx or dy: p.wait_for_timeout(40); e('touchMove',[(x+dx,y+dy)])
-        p.wait_for_timeout(ms); e('touchEnd',[]); p.wait_for_timeout(500)
+        if ms=='pop': p.wait_for_function('!!card.v.pop'); p.wait_for_timeout(150) # 사람처럼 팝업이 뜬 것을 보고 뗌 (느린 컴퓨터는 한 장 그리는 데 1초가 넘음)
+        else: p.wait_for_timeout(ms)
+        e('touchEnd',[]); p.wait_for_timeout(500)
     def tile(k): return p.evaluate("""(k)=>{const V=card.v,b=[...V.bd.querySelectorAll('.cl .tp')].find(b=>b.textContent.includes(k));b.scrollIntoView({block:'end'});const r=b.getBoundingClientRect();return [r.x+r.width*.6,r.y+r.height/2]}""",k)
-    q=tile('등 12'); p.wait_for_timeout(200); q=tile('등 12'); p.evaluate('calls.length=0'); press(*q,1600); r=p.evaluate("()=>[!!card.v.pop,("+CL+")()]"); ok('조명을 길게 눌렀다 떼면 팝업만 열리고 단추는 안 눌림',r[0] and not r[1],r)
+    q=tile('등 12'); p.wait_for_timeout(200); q=tile('등 12'); p.evaluate('calls.length=0'); press(*q,'pop'); r=p.evaluate("()=>[!!card.v.pop,("+CL+")()]"); ok('조명을 길게 눌렀다 떼면 팝업만 열리고 단추는 안 눌림',r[0] and not r[1],r)
+    SL="()=>{window.R0=requestAnimationFrame;window.requestAnimationFrame=f=>setTimeout(()=>R0(f),1500)}"; SB="()=>{window.requestAnimationFrame=R0;card.v.popEnd?.()}"
+    for ms,n in ((1000,'화면이 바쁠 때 길게 눌러도 팝업이 열리고 조명은 안 켜짐'),(90,'화면이 바쁠 때 짧게 누르면 조명만 켜짐')):
+        p.evaluate('()=>card.v.popEnd?.()'); p.wait_for_timeout(500); q=tile('등 12'); p.evaluate('calls.length=0'); p.evaluate(SL); press(*q,ms); r=p.evaluate("()=>[!!card.v.pop,("+CL+")()]"); p.evaluate(SB); ok(n,r[0] and not r[1] if ms>500 else not r[0] and len(r[1])==1,r)
     p.wait_for_timeout(400); p.evaluate("()=>card.v.segB.find(b=>b.k==='조명').click()"); p.wait_for_timeout(300); ok('탭을 바꾸면 팝업이 닫힘',not p.evaluate('!!card.v.pop')); p.evaluate("()=>{card.v.layer='room';card.v.pick(RR);card.v.setLv(2)}"); p.wait_for_timeout(600)
     q=tile('등 13'); p.wait_for_timeout(200); q=tile('등 13'); p.evaluate('calls.length=0'); press(*q,750); r=p.evaluate("()=>[!!card.v.pop,("+CL+")()]"); ok('선풍기를 천천히 눌러도 팝업이 열림',r[0] and not r[1],r); p.evaluate('card.v.popEnd()'); p.wait_for_timeout(400)
     p.evaluate("()=>{card.v.h.connected=false;card.v.h.connection={}}"); q=tile('등 12'); p.evaluate('calls.length=0'); press(*q,60); ok('연결이 끊기면 명령을 보내지 않음',not p.evaluate(CL),p.evaluate(CL)); p.evaluate("()=>{delete card.v.h.connected;delete card.v.h.connection}")

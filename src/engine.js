@@ -807,13 +807,14 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   /* 방금 화면을 끌었으면 버튼을 뗀 자리의 아이콘이 눌리지 않게 함 */
   dragged() { return performance.now() - (this.dT || -1e9) < 350; }
   press(b, tap, hold, guard) {
-    let t, held, x, y, ms;
+    let t, held, x, y, ms, d0, T = 0; /* T: 길게 누르기를 기다리는 중이면 그 시간(ms), 아니면 0 */ const go = () => { T = 0; held = this.gh = true; navigator.vibrate?.(15); hold(); };
     if (guard) this.hold(b, guard, true);
-    b.addEventListener('pointerdown', (e) => { held = false; x = e.clientX; y = e.clientY; ms = e.pointerType === 'mouse'; clearTimeout(t); if (!e.button && !b.hd1) t = setTimeout(() => requestAnimationFrame(() => { if (x == null || this.dragged()) return; held = this.gh = true; navigator.vibrate?.(15); hold(); }), b.closest('.cl.sp') ? 700 : 480); });
+    b.addEventListener('pointerdown', (e) => { held = false; x = e.clientX; y = e.clientY; ms = e.pointerType === 'mouse'; clearTimeout(t); T = 0; d0 = e.timeStamp; if (!e.button && !b.hd1) { T = b.closest('.cl.sp') ? 700 : 480; t = setTimeout(() => requestAnimationFrame(() => { if (x == null || !T || this.dragged()) return; go(); }), T); } });
+    /* 화면이 바빠 위의 때를 놓쳤어도, 실제로 누른 시간이 길었으면 길게 누른 것으로 봄. 안 그러면 짧게 누른 것이 되어 기기가 켜짐 */ b.addEventListener('pointerup', (e) => { if (T && x != null && e.timeStamp - d0 >= T && !this.dragged()) { clearTimeout(t); go(); } });
     b.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 6) { clearTimeout(t); x = null; } });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { clearTimeout(t); x = null; });
     b.addEventListener('click', (e) => { clearTimeout(t); if (b.hx) { b.hx = false; return; } if (this.dragged()) return; if (held) { held = false; e.preventDefault(); return; } tap(e); });
-    b.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(t); if (b.hd1 || held || this.dragged()) return; if (ms) return void setTimeout(hold); held = this.gh = true; hold(); setTimeout(() => (held = false), 400); });
+    b.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(t); if (b.hd1 || held || this.dragged()) return; if (ms) return void setTimeout(hold); T = 0; held = this.gh = true; hold(); setTimeout(() => (held = false), 400); });
   }
 
   /* guard()가 참일 때 1.3초 누르고 있어야 실행. 떼거나 움직이면 취소 */
