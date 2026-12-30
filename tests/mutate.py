@@ -17,7 +17,7 @@ E = 'src/engine.js'; S = 'src/schema.js'; U = 'src/editor/ui.js'; U2 = 'src/edit
 # 관련 시험 묶음. 잡을 것 같은 것, 빨리 끝나는 것을 앞에
 CARD = 'inv_command@HOUSE=모든_기기,SIZE=PC e20 e40 e18 e42 e11 e39'
 SCH = 'inv_schema e26 e38 e9 e7 e31 e20 e42 e21'
-ED = 'inv_save@HOUSE=방을_가리키는_집,SIZE=PC e41 e42 e2 e1 e35 e34 e37 e17'
+ED = 'inv_save@HOUSE=방을_가리키는_집,SIZE=PC e41 e42 e2 e1 e35 e34 e37 e17 e45'
 AU = 'e40 e18 e20 e22 e1 e27'
 ST = 'names.mjs aud guide.mjs e8 e26 e7'
 M = [
@@ -50,7 +50,7 @@ M = [
     ('M27', S, '!q.includes(X) && q[2] > q[0] && q[3] > q[1] ? q : X', '!q.includes(X) ? q : X', '크기가 0이거나 뒤집힌 네모가 통과', SCH),
     ('M28', S, 'Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : X', 'Number.isFinite(x) ? x : X', '수의 범위를 자르지 않음', SCH + ' e17'),
     ('M29', S, 'if (!r.id || ids.has(r.id)) return void bad(', 'if (!r.id) return void bad(', '방 id가 겹쳐도 통과', SCH),
-    ('M30', S, 'if (!f && !free) { say(', 'if (false) { say(', '표에 없는 속성이 통과', SCH),
+    ('M30', S, 'if (!f && !free) { say(', 'if (false) { say(', '표에 없는 속성이 통과', SCH + ' e45'),
     ('M31', S, "String(v).replace(/[\\p{C}\\p{Zl}\\p{Zp}]+/gu, ' ').trim().slice(0, n)", 'String(v).trim().slice(0, n)', '글자의 제어 문자와 줄바꿈을 지우지 않음', SCH),
     ('M32', S, 'return v.slice(0, n).map((q, i) => f(q, i))', 'return v.map((q, i) => f(q, i))', '목록 개수 한도를 넘어도 다 받음', SCH),
     ('M33', S, "const bool = (v) => (typeof v === 'boolean' ? v : X)", 'const bool = (v) => (v != null ? !!v : X)', '참거짓 자리에 아무 값이나 통과', SCH),
@@ -62,6 +62,8 @@ M = [
     ('M61', S, 'for (const q of I.alert?.doors || []) if (gone(q.r)) delete q.r;', '', '방을 지워도 문 알림의 방 표시가 남음', ED + ' e43'),
     ('M62', U, 'if ([...had].some((id) => !now.has(id))) SC.dropRooms(c, gone);', '', '저장할 때 사라진 방의 기기·센서를 정리하지 않음', ED + ' e43'),
     ('M63', E, "m = PRV(String(m).replace(/[\\r\\n\\t]+/g, ' '), this.h.states).slice(0, 400);", "m = String(m).replace(/[\\r\\n\\t]+/g, ' ').slice(0, 400);", 'HA 로그에 방·기기 이름, 엔티티, /local 주소를 가리지 않고 씀', 'inv_privacy@SIZES=PC e23 e21'),
+    ('M64', U, "i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) fn(); })", "(i.onkeydown = (e) => e.key === 'Enter' && fn())", '편집 화면의 칸에 키보드로 글자가 안 들어감', 'e45'),
+    ('M65', U, '2 * (l0 < 0 ? -1 : 1) * lc(dx, dz)', '0 * l0 + 2 * Math.abs(lc(p[0] - f.x, p[1] - f.z)) - (ax ? F.z1 - F.z0 : F.x1 - F.x0)', '작은 가구의 크기 점을 안으로 끌면 커짐', 'e45'),
     ('M39', U, "this.say = ''; b.push(JSON.stringify(this.d));", "this.say = '';", '되돌리면 다시 하기가 쌓이지 않음', ED),
     ('M40', U, "if (JSON.stringify(this.d) !== was) this.mark(was); this.all(); }", "this.mark(was); this.all(); }", '바뀐 것이 없어도 되돌리기 칸이 늘고 다시 하기가 지워짐', 'e43 ' + ED),
     ('M41', U, 'if (this.und.length > 80) this.und.shift(); this.red.length = 0;', 'if (this.und.length > 80) this.und.shift();', '새로 고친 뒤에도 예전 다시 하기가 남음', 'e43 ' + ED),

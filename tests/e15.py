@@ -26,5 +26,5 @@ with sync_playwright() as pw:
     # 파일 고르기의 취소는 위로 올라오는 cancel 이벤트. 대화상자의 Esc로 잘못 알면 편집 화면이 닫힘
     ms=[]; p.on('dialog',lambda d:(ms.append(d.message),d.dismiss())); T(p,'방'); p.evaluate('ed.pick(null)'); r=p.evaluate("()=>{const L=[...ed.dg.querySelectorAll('input[type=file]')];for(const i of L)i.dispatchEvent(new Event('cancel',{bubbles:true}));return [L.length,!!ed.dg?.open]}"); settle(p,200); ok('도면 고르기를 취소해도 편집 화면이 닫히거나 닫을지 묻지 않음',r[0]>0 and r[1] and not ms,(r,ms))
     p.evaluate("ed.und.length||ed.mark()"); p.keyboard.press('Escape'); settle(p,200); ok('Esc는 그대로 닫을지 물어봄',ms==['바꾼 내용을 버리고 닫을까요?'] and p.evaluate('!!ed.dg?.open'),ms); b.close()
-E_=[e for e in ERR if 'parallel' not in e and 'photo의 img' not in e and 'none.png' not in e]; ok('콘솔 오류 없음',not E_,E_[:4])
+E_=[e for e in ERR if 'parallel' not in e and '가구 "photo"의 img' not in e and 'none.png' not in e]; ok('콘솔 오류 없음',not E_,E_[:4])
 print('실패',bad); sys.exit(bool(bad))
