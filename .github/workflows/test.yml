@@ -1,4 +1,4 @@
-# 코드를 올리거나 풀 리퀘스트를 보내면 시험을 나눠 돌립니다.
+# main에 올리거나 풀 리퀘스트를 보내거나 직접 시작하면 시험을 나눠 돌립니다. dev에 올릴 때는 돌지 않습니다.
 #
 # - 권한을 하나도 주지 않습니다(permissions: {}). 비밀 값도 쓰지 않습니다. 모르는 사람이 보낸 코드가 돌아가도 저장소를 바꿀 수 없습니다.
 # - 그래서 pull_request_target이나 secrets는 넣지 않습니다.
@@ -7,7 +7,7 @@ name: 시험
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
     paths-ignore: ['images/**']
   pull_request:
   workflow_dispatch:
