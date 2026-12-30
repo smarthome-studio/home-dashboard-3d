@@ -61,7 +61,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /* 이름 뒤에 이/가를 받침에 맞춰 붙임. 한글이 아니면 '이(가)' */
 const iga = (s) => { const c = String(s).trim().slice(-1).charCodeAt(0) - 0xac00; return s + (c >= 0 && c < 11172 ? (c % 28 ? '이' : '가') : '이(가)'); };
 /* 화면을 멈추지 않고 나눠 만들기: 잠깐 쉬며 그리기·입력을 먼저 처리 */
-const brk = () => new Promise((r) => { if (!window.scheduler?.yield || document.hidden) return void setTimeout(r); requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 60); /* 창이 가려져 화면이 1초에 한 번만 그려질 때도 계속 만듦 */ });
+/* HA 로그는 도움을 청할 때 남에게 붙여 넣기 쉬우므로 방·기기 이름, 기기 id, 집 안의 자리를 가림. 무엇이 틀렸는지는 남고, 자세한 것은 화면의 "확인할 것"과 브라우저 콘솔에서 봄 */ const PRV = (m) => m.replace(/(방|기기|가구|정보 탭의|벽 사진|3D 파일)( ?)"[^"]*"/g, '$1$2"…"').replace(/\b([a-z_]{3,30})\.(?!js\b|glb\b|yaml\b|json\b|jpg\b|png\b|webp\b|min\b)[a-z0-9_]{2,}\b/g, '$1.…').replace(/\((x|z) -?[\d.]+, z -?[\d.]+\)/g, '').replace(/\/(local|api)\/[^\s'")]+/g, '/$1/…'); const brk = () => new Promise((r) => { if (!window.scheduler?.yield || document.hidden) return void setTimeout(r); requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 60); /* 창이 가려져 화면이 1초에 한 번만 그려질 때도 계속 만듦 */ });
 /* 마지막에 본 완성 화면을 브라우저에 보관(조명 상태별 10장). HTTP에서도 되는 IndexedDB */
 const pic = (fn, md = 'readonly') => new Promise((ok, no) => { const q = indexedDB.open('home3d', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onerror = () => no(q.error); q.onsuccess = () => { const t = q.result.transaction('p', md), r = fn(t.objectStore('p')); t.oncomplete = () => { ok(r?.result); q.result.close(); }; t.onerror = () => no(t.error); }; });
 const TF = Math.tan(Math.PI / 12), hx = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255), lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), gam = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055), mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -785,7 +785,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   popM() { for (const m of this.mk || []) if (m.v && m.el.classList.contains('pf') !== (this.pop?.v === m.v)) m.el.classList.toggle('pf', this.pop?.v === m.v); }
   popEnd(sw) { const p = this.pop; if (!p) return; this.pop = null; p.end(); this.S.classList.remove('pop'); this.popM(); this.dT = performance.now(); if (!sw && this.popF?.isConnected) this.popF.focus({ preventScroll: true, focusVisible: false }); }
   log(lv, m) {
-    if (this.c?.preview || !this.h?.callService) return; m = String(m).replace(/[\r\n\t]+/g, ' ').slice(0, 400); if (LOGD.has(m) || LOGD.size >= 20) return; LOGD.add(m);
+    if (this.c?.preview || !this.h?.callService) return; m = PRV(String(m).replace(/[\r\n\t]+/g, ' ')).slice(0, 400); if (LOGD.has(m) || LOGD.size >= 20) return; LOGD.add(m);
     try { this.h.callService('system_log', 'write', { logger: 'home_dashboard_3d', level: lv, message: `[${VER}] ${m}` }, undefined, false)?.catch?.(() => {}); } catch { /* 로그를 못 쓰면 콘솔에만 남음 */ }
   }
   bad(w, e, lv = 'warning') { console.warn('home3d ' + w, e); if (this.isConnected || lv === 'error') this.log(lv, `${w}: ${e?.message || e}${e?.stack ? ' @ ' + (/[\w-]+\.js[^\s)]*:\d+:\d+/.exec(e.stack)?.[0] || '') : ''}`); }
