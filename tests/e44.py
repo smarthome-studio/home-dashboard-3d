@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     p.evaluate("()=>{window.fr=0}"); p.evaluate(MK,[C,None])
     try: p.wait_for_function(UP,timeout=60000); up=True
     except Exception: up=False
-    n=p.evaluate("()=>{window.busy=false;return fr}"); print('   걸린 장수',n); ok('화면이 바빠도(한 장에 0.4초) 60장 안에 3D가 뜸',up and n<60,[up,n,p.evaluate('cw.v?.pg')])
+    n=p.evaluate("()=>{window.busy=false;return fr}"); print('   걸린 장수',n); ok('화면이 바빠도(한 장에 0.4초) 45장 안에 3D가 뜸',up and n<45,[up,n,p.evaluate('cw.v?.pg')])
     # 2) 대시보드 편집 중에는 카드 밑의 단추가 화면 안에 들어오게 낮아지고, 휠은 페이지를 움직임
     p.evaluate("(c)=>{document.documentElement.style.setProperty('--header-height','56px')}",C)
     p.evaluate("()=>{cw.style.height=''}"); H0=p.evaluate("cw.v.shadowRoot.querySelector('.st').offsetHeight"); p.evaluate("cw.editMode=true"); H1=p.evaluate("cw.v.shadowRoot.querySelector('.st').offsetHeight"); vh=p.evaluate("innerHeight")

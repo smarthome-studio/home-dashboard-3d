@@ -137,4 +137,8 @@ for i, b in enumerate(BASES):
 ok(f'지금과 예전 버전이 만든 집 {len(BASES)}개는 오류 없이 통과하고 하나도 빠지지 않음', not lost, lost[:3])
 # 위험한 기기: 도어락과 차고문·대문·문 커버 (docs/privacy.md, docs/ai.md). 커튼·조명은 아님
 ok('위험한 기기: 도어락은 상태를 몰라도, 커버는 차고문·대문·문일 때만', res['risky'] == [True, True, True, True, True, False, False, False, False, False], res['risky'])
+# 붙여 넣은 설정이 아무리 길어도 목록은 한도에서 끊고, 끊었다고 말함 (브라우저가 멈추지 않게)
+BIG = "const v=(await import('node:vm')).default,f=(await import('node:fs')).default;v.runInThisContext(f.readFileSync(process.argv.at(-1),'utf8')+';globalThis.SC=SC');const n=9000,R=(m,g)=>Array.from({length:m},(_,i)=>g(i));const c={type:'custom:home-dashboard-3d',rooms:R(n,(i)=>({id:'r'+i,name:'a'+i,rects:R(i?1:n,()=>[0,0,4,4])})),devices:R(n,(i)=>({e:'light.a'+i,r:'r0',n:'x'+i,p:[1,1]})),furniture:R(n,()=>({k:'sofa',x:1,z:1})),windows:R(n,()=>[1,0,2,0.2,0.9]),walls:R(n,()=>[0,0,1,0.1])};const r=SC.norm(c);console.log(JSON.stringify([['rooms','devices','furniture','windows','walls'].map(k=>r.c?.[k]?.length??0),r.c?.rooms?.[0]?.rects.length,[...r.er,...r.wa].filter(x=>/넘어/.test(x)).length]))"
+q = subprocess.run(['node', '--input-type=module', '-e', BIG, ROOT + 'src/schema.js'], capture_output=True, text=True, timeout=120); z = json.loads(q.stdout) if q.returncode == 0 else [[9999], 9999, 0, q.stderr[-300:]]
+ok('9000개짜리 목록은 모두 한도에서 끊고 알려 줌', all(0 < k <= 3000 for k in z[0]) and 0 < z[1] <= 3000 and z[2] >= 3, z)
 print('실패', bad); sys.exit(bool(bad))

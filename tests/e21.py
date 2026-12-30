@@ -30,4 +30,4 @@ if __name__=='__main__':
     out=[u for u in R if not u.startswith(('http://127.0.0.1','blob:','data:'))]; ok('바깥으로 나가는 요청 없음',not out,out[:4]); ok('이름에 심은 코드가 실행되지 않음',p.evaluate('window.pwn') is None)
     c=p.evaluate('CALL'); ok('둘러보기만 해서는 기기가 움직이지 않음',not [x for x in c if (len(x)>1 and x[0]!='system_log') or x[0] in('call_service','lovelace/config/save','frontend/set_user_data')],c[:4])
     s=p.evaluate("async()=>({l:Object.keys(localStorage),d:await Promise.all((await indexedDB.databases()).map(q=>new Promise(r=>{const o=indexedDB.open(q.name);o.onsuccess=()=>r([q.name,[...o.result.objectStoreNames]])})))})"); print('남은 저장',s); ok('저장은 정해진 것뿐',set(s['l'])<={'hd3d_night','hd3d_idle','hd3d_br','hd3d_q','hd3d_slow'} and all(d[0] in('home3d','home3d-editor') for d in s['d']),s); print('ERR',[e for e in ERR if 'parallel' not in e][:5]); b.close()
-  print('실패',FAIL)
+  print('실패',FAIL); sys.exit(bool(FAIL))

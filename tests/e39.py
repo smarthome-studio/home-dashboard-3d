@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     # 끄는 중에는 급하지 않은 무거운 일(속도 재기, 화면 보관)을 시작하지 않고, 손을 떼면 그때 함
     q=at('.hd h2'); p.evaluate("()=>{const v=card.v,D=v.draw;window.N4=0;v.draw=function(...a){N4++;return D.apply(this,a)};window.D4=()=>{delete v.draw}}"); cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':q[0],'y':q[1]}]})
     for i in range(1,6): cd.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':q[0],'y':q[1]+i*12}]})
-    p.wait_for_function("()=>card.v.sdg"); p.evaluate("()=>{const v=card.v;N4=0;try{localStorage.removeItem('hd3d_q')}catch(e){}v.qv=null;v.snK='';clearTimeout(v.snT);v.snT=0;v.moved=false;v.goal={...v.view};v.probe();v.snap()}"); p.wait_for_timeout(2600); r=p.evaluate("N4"); ok('끄는 동안에는 속도 재기와 화면 보관을 하지 않음',r==0,r)
+    p.wait_for_function("()=>card.v.sdg"); p.evaluate("()=>{const v=card.v;N4=0;try{localStorage.removeItem('hd3d_q')}catch(e){}v.qv=null;v.snK='';clearTimeout(v.snT);v.snT=0;v.moved=false;v.goal={...v.view};v.probe();v.snap()}"); real(p,2600,'끄는 동안 무거운 일이 시작되지 않는지 지켜보는 시간. 끄는 중에는 화면이 멈추지 않아 settle을 못 씀'); r=p.evaluate("N4"); ok('끄는 동안에는 속도 재기와 화면 보관을 하지 않음',r==0,r)
     cd.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); p.wait_for_function("()=>!card.v.sdg&&N4>0",timeout=30000); p.evaluate("()=>D4()")
     # 끄는 중에 HA가 카드를 떼었다 다시 붙임(다른 화면에 갔다 옴)
     q=at('.hd h2'); cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':q[0],'y':q[1]}]})
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     p.wait_for_function("()=>card.v.sdg"); p.evaluate("async()=>{card.remove();await new Promise(r=>setTimeout(r,50));document.body.append(card)}"); cd.send('Input.dispatchTouchEvent',{'type':'touchCancel','touchPoints':[]})
     try: p.wait_for_function("()=>card.v?.up&&!card.v.sdg&&!card.v.S.classList.contains('sdg')",timeout=60000); r=True
     except Exception: r=p.evaluate("()=>[card.v?.up,card.v?.sdg,card.v?.S.className]")
-    ok('끄는 중에 카드가 떼였다 붙어도 다시 뜸',r is True and not [e for e in ERR if 'PAGE' in e],(r,ERR[:2])); p.wait_for_timeout(500)
+    ok('끄는 중에 카드가 떼였다 붙어도 다시 뜸',r is True and not [e for e in ERR if 'PAGE' in e],(r,ERR[:2])); settle(p,500)
     # 끄는 중에 폰을 돌림: 세 높이가 달라지거나(더 짧은 화면) 없어짐(넓은 화면). 끌기가 거기서 끝나고 3D가 다시 그려져야 함
     for nm,wh in (('폭이 다른 화면으로',330),('넓은 화면으로',1000)):
         for how in ('touchEnd','touchCancel'):

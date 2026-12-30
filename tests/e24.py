@@ -12,4 +12,4 @@ with sync_playwright() as pw:
     for i in range(2):
         p.evaluate("()=>{const v=card.v;card.remove();v.teardown();const o=document.createElement('home-dashboard-3d-view');o.setConfig({rooms:[],height:3.4});document.body.append(card)}"); p.wait_for_function(W,timeout=60000); settle(p,1500); d=df(a,p.screenshot()); ok(f'{n}: {i+1}번째로 돌아와도 같음',d<.02,round(d,4))
     p.screenshot(path=TMP+'g.png'); b.close()
-  print('ERR',[e for e in ERR if 'parallel' not in e][:4]); print('실패',FAIL)
+  print('ERR',[e for e in ERR if 'parallel' not in e][:4]); print('실패',FAIL); sys.exit(bool(FAIL))

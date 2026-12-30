@@ -32,4 +32,4 @@ if __name__=='__main__':
         b,p=page(pw,1100,760,draw=False); c=json.load(open(f)) if f else p.evaluate("async()=>{ed.setConfig({type:'x',rooms:[]});ed.small();for(let i=0;i<60&&!ed.shadowRoot;i++);await __h3d.wait(1500);const T=ed.TPLS().find(t=>t.id==='d34'),L=T.r.map(([k,n],i)=>({id:'t'+i,name:n,k,dev:[],op:[],sen:{},on:true,to:i,gen:true}));return ed.arMake(L,T)}"); print([x['k'] for x in c['furniture'] if x.get('room')==[r['id'] for r in c['rooms'] if r['name']=='거실'][0]]) if not f else None
         p.evaluate("async(c)=>{document.body.innerHTML='';const v=document.createElement('home-dashboard-3d');v.style.cssText='display:block;width:100vw;height:100vh';v.setConfig({...c,type:'custom:home-dashboard-3d'});v.hass=H;document.body.append(v);window.card=v}",c); p.wait_for_function("card.v?.up",timeout=60000); settle(p,1500); p.screenshot(path=TMP+f'k{3+k}.png'); b.close()
     print('ERR',[e for e in ERR if 'parallel' not in e][:5])
-  print('실패',FAIL)
+  print('실패',FAIL); sys.exit(bool(FAIL))

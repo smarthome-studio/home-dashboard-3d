@@ -48,7 +48,7 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | 편집 화면 | `e34 e35 e36 e37 e40 e1` |
 | 손가락 조작 | `e39 e40` |
 | 가구 | `e30`, 그리고 `python3 tools/look.py 이름표 종류`로 그림을 직접 봄 |
-| 정보 탭, 전력 | `e32 e33` (`e12`는 `e5` 뒤에) |
+| 정보 탭, 전력 | `e32 e33` |
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |
 | 기기 명령, 저장, 개인정보, 설정 형식의 약속 | `cd tests && python3 inv_command.py` (`inv_save` `inv_privacy` `inv_schema`) |
 | 시험 자체 | 관련 번호로 `python3 tests/mutate.py M35` (`--list`로 봄). 일부러 심은 버그를 시험이 잡는지 확인 |
