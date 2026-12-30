@@ -1,0 +1,73 @@
+# 릴리즈를 게시하면 dist의 카드 파일을 그 릴리즈에 붙입니다. 마켓플레이스가 이 파일을 받아 가고, GitHub가 받은 횟수를 셉니다.
+#
+# - 첨부한 파일은 전부 사용자의 HA에 설치되므로 dist에 있는 것만 붙입니다.
+# - 본체(home-dashboard-3d.js)는 맨 나중에 붙입니다. 본체가 없는 동안 마켓플레이스는 저장소의 dist를 받으므로,
+#   붙이는 도중에 설치해도 일부만 받는 일이 없습니다.
+# - 하나라도 다르면 본체부터 도로 지웁니다. 그러면 예전처럼 저장소의 dist로 설치됩니다.
+# - 외부 액션과 패키지를 쓰지 않고, 저장소의 코드도 실행하지 않습니다. 파일을 옮기기만 합니다.
+# - 저장소에서 릴리즈 변경 금지(immutable releases)를 켜면 게시한 뒤에 붙일 수 없으니 이 방식을 바꿔야 합니다.
+name: 릴리즈에 카드 파일 붙이기
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 파일을 붙일 릴리즈 (예 v1.5.0)
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release-files
+  cancel-in-progress: false
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # 릴리즈에 파일을 붙이는 데 필요. 다른 권한은 없음
+    steps:
+      - name: 파일 붙이고 확인하기
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}.git
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          MAIN=home-dashboard-3d.js
+          die() { echo "::error::$1"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "태그 이름이 v1.2.3 모양이 아닙니다"
+
+          git init -q src
+          git -C src fetch -q --depth 1 "$SOURCE" "refs/tags/$TAG"
+          git -C src checkout -q FETCH_HEAD
+          cd src
+          [ "v$(jq -r .version package.json)" = "$TAG" ] || die "package.json의 버전이 $TAG와 다릅니다"
+          [ -s "dist/$MAIN" ] || die "dist/$MAIN이 없습니다"
+          [ -z "$(find dist -mindepth 1 \( -not -type f -o -not -name '*.js' -o -size 0 \))" ] || die "dist에 카드 파일이 아닌 것이 있습니다"
+          cd dist
+          sha256sum -- *.js | sed 's/^\([0-9a-f]*\)  /sha256:\1 /' | sort > ../want.txt
+
+          names() { gh release view "$TAG" --json assets --jq '.assets[].name'; }
+          undo() {
+            trap - EXIT
+            for f in "$MAIN" *.js; do gh release delete-asset "$TAG" "$f" --yes >/dev/null 2>&1 || true; done
+            names | grep -qx "$MAIN" && echo "::error::본체를 지우지 못했습니다. 릴리즈의 첨부 파일을 직접 지워 주세요" || true
+            die "파일을 붙이지 못해 되돌렸습니다. 설치는 예전처럼 저장소에서 됩니다"
+          }
+          trap undo EXIT
+
+          # 다시 실행한 때: 본체를 먼저 떼어 그동안은 저장소에서 받게 함
+          if names | grep -qx "$MAIN"; then gh release delete-asset "$TAG" "$MAIN" --yes; fi
+          for f in *.js; do [ "$f" = "$MAIN" ] || gh release upload "$TAG" "$f" --clobber; done
+          gh release upload "$TAG" "$MAIN" --clobber
+
+          gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets[] | "\(.digest) \(.name)"' | sort > ../got.txt
+          diff ../want.txt ../got.txt || exit 1
+          trap - EXIT
+          echo "$TAG에 $(wc -l < ../got.txt)개를 붙였고 내용이 모두 같습니다" | tee -a "$GITHUB_STEP_SUMMARY"
