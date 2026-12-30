@@ -2,14 +2,15 @@
 /* ── HA 구역으로 집 자동 만들기 ──
    이름으로 방 종류를 짐작해 가운데에 현관·주방·거실, 양옆에 방과 욕실을 세움. 양옆 방은 모두 가운데와 맞닿으므로 어떤 조합이든 문으로 이어짐 */
 const AK = [
-  ['out', /마당|정원|외부|야외|실외|차고|주차|옥상|집 ?전체|서버|네트워크|garden|yard|garage|outdoor|outside|parking|server|network/i],
+  ['out', /마당|정원|외부|야외|실외|차고|주차|옥상|집 ?전체|서버|네트워크|날씨|기상|시스템|스마트 ?홈|마트|정보$|비활성|미사용|회사|부동산|weather|system|unused|disabled|garden|yard|garage|outdoor|outside|parking|server|network/i],
   ['bath', /욕실|화장실|샤워|bath|toilet|restroom|shower|\bwc\b/i], ['balcony', /발코니|베란다|테라스|balcon|veranda|terrace/i],
-  ['closet', /드레스|옷방|파우더|closet|dressing|wardrobe/i], ['util', /세탁|다용도|창고|팬트리|보일러실|실외기실|laundry|utility|storage|pantry/i],
+  ['closet', /드레스|옷방|파우더|closet|dressing|wardrobe/i], ['util', /세탁|다용도|창고|[팬펜]트리|보일러실|실외기실|laundry|utility|storage|pantry/i],
   ['entry', /현관|입구|entrance|entry|foyer/i], ['kitchen', /주방|부엌|식당|다이닝|kitchen|dining/i], ['living', /거실|리빙|living|lounge|family/i],
   ['hall', /복도|hall|corridor/i], ['study', /서재|작업|컴퓨터|공부|사무|study|office|work/i], ['master', /안방|부부|master/i], ['bed', /./],
 ];
 /* 아이콘, 바닥, 작은 방, 양옆에 둘 때 세로 길이 */
 const AR0 = { out: ['mdi:tree'], bath: ['mdi:shower', 'btile', 1, 1.9], balcony: ['mdi:balcony', 'tile', 1, 1.6], closet: ['mdi:hanger', '', 1, 2], util: ['mdi:washing-machine', 'tile', 1, 1.9], entry: ['mdi:door', 'gtile', 1, 1.8], kitchen: ['mdi:silverware-fork-knife', '', 0, 2.8], living: ['mdi:sofa', '', 0, 3.6], hall: ['mdi:arrow-left-right', '', 1, 1.8], study: ['mdi:desk', '', 0, 2.9], master: ['mdi:bed-king', '', 0, 3.6], bed: ['mdi:bed', '', 0, 3.1] };
+const ROOM = /[방실룸]\s*\d*$|침실|아이|아기|손님|게스트|room|kid|guest|nursery/i;
 const kindOf = (n) => (AK.find(([, re]) => re.test(n)) || AK.at(-1))[0];
 const OPN = /^(door|window|opening|garage_door)$/;
 Object.assign(Home3dEditor.prototype, {
@@ -20,7 +21,7 @@ Object.assign(Home3dEditor.prototype, {
       const r = R[e], A = M[r?.area_id || H.devices?.[r?.device_id]?.area_id]; if (!A || r.hidden || r.entity_category) continue; const D = dom(e), a = H.states[e].attributes || {}, dc = a.device_class;
       if (KINDS[D] && D !== 'switch') A.dev.push(e); else if (D === 'binary_sensor' && OPN.test(dc)) A.op.push(e); else if (D === 'sensor') { const q = { temperature: 't', humidity: 'h', pm25: 'pm', carbon_dioxide: 'co' }[dc]; if (q && !/cpu|칩|chip|프로세서|냉장|냉동|수온|물 ?온도|디스크|disk/i.test(this.nm(e) + e)) A.sen[q] ||= e; }
     }
-    const L = Object.values(M), fl = {}; for (const x of L) fl[x.floor] = (fl[x.floor] || 0) + 1; const top = Object.keys(fl).sort((a, b) => fl[b] - fl[a])[0]; for (const x of L) x.on = x.k !== 'out' && (x.floor === top || !x.floor); return L.sort((a, b) => b.on - a.on || a.name.localeCompare(b.name));
+    const L = Object.values(M), fl = {}; for (const x of L) fl[x.floor] = (fl[x.floor] || 0) + 1; const top = Object.keys(fl).sort((a, b) => fl[b] - fl[a])[0]; /* 방 이름 같지 않고 기기도 없는 구역(분류용으로 만든 것)은 뺌. 모든 구역이 비었으면 이름만으로 모두 넣음 */ const some = L.some((x) => x.dev.length + x.op.length); for (const x of L) { x.sure = x.k !== 'bed' || ROOM.test(x.name); x.no = some && !x.sure && !(x.dev.length + x.op.length); x.on = x.k !== 'out' && !x.no && (x.floor === top || !x.floor); } return L.sort((a, b) => b.on - a.on || a.name.localeCompare(b.name));
   },
   /* 고른 구역의 방 자리 [x0, z0, x1, z1] */
   arPlan(L) {
@@ -124,7 +125,7 @@ Object.assign(Home3dEditor.prototype, {
   },
   /* 기본 평면에 구역을 넣음. 한 방에 구역이 여럿이면 기기를 합침 */
   arTp(L, T) {
-    return T.r.map(([k, n, rects], i) => { const A = L.filter((x) => x.to === i), m = A.find((x) => x.k === k) || A[0], q = rects.reduce((a, b) => ((b[2] - b[0]) * (b[3] - b[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? b : a)); return [{ k, name: (!m || m.gen ? n : m.name), i, dev: A.flatMap((x) => x.dev), op: A.flatMap((x) => x.op), sen: Object.assign({}, ...A.map((x) => x.sen).reverse()) }, [...q], 't', clone(rects)]; });
+    return T.r.map(([k, n, rects], i) => { const A = L.filter((x) => x.to === i), sz = (x) => x.dev.length + x.op.length, m = [...A].sort((a, b) => (b.k === k) - (a.k === k) || sz(b) - sz(a))[0], q = rects.reduce((a, b) => ((b[2] - b[0]) * (b[3] - b[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? b : a)); return [{ k, name: (!m || m.gen ? n : m.name), i, dev: A.flatMap((x) => x.dev), op: A.flatMap((x) => x.op), sen: Object.assign({}, ...A.map((x) => x.sen).reverse()) }, [...q], 't', clone(rects)]; });
   },
   /* 구역이 없는 기기와 이름으로 짐작한 방 */
   arLost(L) {
@@ -144,7 +145,7 @@ Object.assign(Home3dEditor.prototype, {
     const go = this.btn('집 만들기', 'p go', async () => { if (go.disabled) return; go.disabled = true; try { await loadAs(); if (!AS) throw new Error('가구 목록을 불러오지 못했습니다. 연결을 확인하고 다시 눌러 주세요'); const M = new Map(vis.map((x) => [x, { ...x, dev: [...x.dev], op: [...x.op] }])); for (const q of lost) if (q.a && M.has(q.a)) M.get(q.a).dev.push(q.e); const S = [...M.values()].filter((x) => (T() ? x.to >= 0 : x.on)); this.c = this.arMake(S, T()); this.lostN = lost.filter((q) => !q.a).length; } catch (e) { console.error('home-dashboard-3d auto', e); go.disabled = false; return alert('집을 만들지 못했습니다: ' + e.message); } this.fire(); this.small(); });
     const sel = (o, v, fn, lb) => { const s = h$('select'); s.setAttribute('aria-label', lb); for (const [k, n] of o) { const q = h$('option', '', n); q.value = k; s.append(q); } s.value = v; s.onchange = () => fn(s.value); return s; };
     const re = (fresh) => {
-      const t = T(); if (fresh) { vis = has ? G0 : gen(); if (t && has) { const m = fitT(t, L); for (const x of L) x.to = x.on || x.k !== 'out' ? m.get(x) ?? -1 : -1; } lost = this.arLost(vis); }
+      const t = T(); if (fresh) { vis = has ? G0 : gen(); if (t && has) { const m = fitT(t, L.filter((x) => !x.no)); for (const x of L) x.to = x.on || (x.k !== 'out' && !x.no) ? m.get(x) ?? -1 : -1; } lost = this.arLost(vis); }
       const E = [h$('h3', '', '집 구조를 고르세요'), h$('p', '', '비슷한 것을 고르고 아래 단추만 누르면 됩니다. 잘 모르겠으면 그대로 두세요. 나중에 모두 고칠 수 있습니다.')], G = h$('div', 'tpg'); const AL = [...TPL, ...(has ? [{ id: '', m: 1, n: '방 이름만 보고', s: '맞는 구조가 없을 때' }] : [])], mo = this.apM || AL.find((q) => q.id === st.t)?.m; for (const q of mo ? AL : AL.filter((q) => !q.m)) { const b = this.btn('', '', () => { st.t = q.id; re(true); }); b.setAttribute('aria-pressed', String(st.t === q.id)); if (q.r) b.append(this.arSvg(st.f ? flipT(q) : q)); else { const i = document.createElement('ha-icon'); i.setAttribute('icon', 'mdi:auto-fix'); b.append(i); } const s = h$('span', '', q.n); s.append(h$('small', '', q.s)); b.append(s); G.append(b); } E.push(G); if (!mo) E.push(this.btn('다른 구조 더 보기 (타워형, 큰 집)', 'mo', () => { this.apM = true; re(false); })); if (t) E.push(this.fChk('좌우 뒤집기 (현관이 반대쪽일 때)', st.f, (v) => { st.f = v; re(false); }));
       const B = h$('div', 'ls'); let cnt = () => {}; const X = h$('details', 'mt'), sm = h$('p', 'sum'); X.open = this.apO ?? !t; X.ontoggle = () => { this.apO = X.open; }; X.append(h$('summary', '', t ? '방과 기기 자리 바꾸기 (안 해도 됩니다)' : '넣을 방 고르기')); if (has) { X.append(h$('p', '', t ? 'HA에 등록한 구역을 넣을 방입니다. 이름을 보고 짐작했으니 틀린 것만 바꾸세요.' : 'HA에 등록한 구역 가운데 집에 넣을 방입니다.')); for (const x of L) { const n = any(x) ? `기기 ${any(x)}개` : '기기 없음'; if (t) { const w = h$('div', 'ck'); w.append(h$('span', '', x.name), h$('small', '', n), sel([['-1', '빼기'], ...t.r.map(([, m], i) => [String(i), m])], String(x.to), (v) => { x.to = +v; cnt(); }, `${x.name} 자리`)); B.append(w); } else { const c = this.fChk(x.name, x.on, (v) => { x.on = v; cnt(); }); c.append(h$('small', '', n)); B.append(c); } } X.append(B); }
       if (lost.length) { const D = h$('div', 'arp'), g = lost.filter((q) => q.g).length, W = h$('div', 'ls'), sh = [...lost.filter((q) => q.g), ...lost.filter((q) => !q.g).slice(0, 60)]; D.append(h$('b', '', `구역이 없는 기기 ${lost.length}개${g ? ` (${g}개는 이름으로 방을 찾음)` : ''}`), h$('p', '', '여기서 고른 방은 이 화면에만 쓰고 HA의 구역은 바꾸지 않습니다.')); for (const q of sh) { const w = h$('div', 'ck'), s = h$('span', '', this.nm(q.e)); w.append(s, sel([['', '빼기'], ...vis.map((x, i) => [String(i), x.name])], q.a ? String(vis.indexOf(q.a)) : '', (v) => { q.a = v === '' ? null : vis[+v]; cnt(); }, `${this.nm(q.e)} 방`)); W.append(w); } D.append(W); if (sh.length < lost.length) D.append(h$('p', '', `${lost.length - sh.length}개는 여기에 없습니다. 나중에 "기기"에서 넣을 수 있습니다.`)); X.append(D); }
