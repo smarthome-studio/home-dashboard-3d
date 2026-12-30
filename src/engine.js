@@ -666,6 +666,8 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     const n = (id) => { const x = this.h.states[id]; if (!x) return '-'; const a = x.attributes, on = isOn(id, x); return on ? [Math.round((a.brightness ?? 255) / 26), dom(id) === 'light' ? lightRGB(x).map((v) => Math.round(v / 24)).join('.') : '', a.current_position ?? ''].join() : '0'; }, sun = this.h.states['sun.sun'], el0 = sun?.attributes.elevation ?? 30;
     return [VER, this.W, this.H, this.dpr, el0 > 9 ? 'd' : el0 > 0 ? 's' : el0 > -7 ? 't' : 'n', this.h.states[this.c.weather]?.state, ...this.devs.filter((v) => ['light', 'cover'].includes(v.d)).map((v) => n(v.e)), ...(this.c.furniture || []).filter((f) => f.e && !/^(fan|vacuum)/.test(f.e)).map((f) => n(f.e))].join('|');
   }
+  /* 손으로 만지고 있거나 막 만진 참. 급하지 않은데 무거운 일(속도 재기, 화면 보관)은 이때 하지 않고 미룸 */
+  busyH() { return !!this.P?.size || !!this.sdg || performance.now() - (this.dT ?? -1e9) < 1000; }
   calmV() { return !this.sel && !this.moved && this.layer === 'room' && !this.rp && !this.ck && !this.slp && this.lv === 1; }
   async poster() {
     try { await new Promise((r) => requestAnimationFrame(r)); if (!this.h || !this.W) return; const k = this.sig(), v = await pic((o) => o.get(k)); if (!v || this.up) return; const im = await createImageBitmap(v.b); if (this.up || !this.calmV() || !this.h || this.sig() !== k) return; this.po = { k, im }; this.dirty(); } catch (e) { /* 저장소를 못 쓰면 도면으로 */ } finally { this.pw = 0; if (!this.up) this.dirty(); }
@@ -676,7 +678,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     if (this.snT) return; /* 팬이 도는 동안에는 매 프레임 불리므로 이미 잡힌 예약을 미루지 않음 */
     this.snT = setTimeout(async () => {
       this.snT = 0; try {
-        if (!this.up || !this.isConnected || document.hidden || this.raf && !this.idle || !this.calmV() || this.mirs.some((m) => !m.key)) return; const k = this.sig(); if (this.snK === k) return; this.snK = k;
+        if (this.up && this.busyH()) return this.snap(); if (!this.up || !this.isConnected || document.hidden || this.raf && !this.idle || !this.calmV() || this.mirs.some((m) => !m.key)) return; const k = this.sig(); if (this.snK === k) return; this.snK = k;
         this.draw(1); const c = document.createElement('canvas'); c.width = this.cv.width; c.height = this.cv.height; c.getContext('2d').drawImage(this.cv, 0, 0); const b = await new Promise((r) => c.toBlob(r, 'image/webp', 0.86)); if (!b) return;
         await pic((o) => { o.put({ b, t: Date.now() }, k); const L = [], q = o.openCursor(); q.onsuccess = () => { const u = q.result; if (u) { L.push([u.value.t, u.key]); u.continue(); } else L.sort((x, y) => y[0] - x[0]).filter((x, i) => i > 9 || Date.now() - x[0] > 12096e5).forEach((x) => o.delete(x[1])); }; return null; }, 'readwrite');
       } catch (e) { /* 보관은 없어도 되는 기능 */ }
@@ -3365,7 +3367,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
   reSize() { const w = this.W, h = this.H; this.pr = Math.min(devicePixelRatio || 1, Math.sqrt(3.2e6 / (w * h)), 2); this.pr = Math.max(Math.min(1, this.pr), this.pr * this.qty()); this.sc1 = 1; this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); this.kept = false; this.dirty(); }
   /* 버전마다 기기에서 한 번: 전체 그리기 시간을 재고, 느리면 해상도를 낮춰 다시 잼. 나아지지 않으면 되돌림. */
   async probe() {
-    this.qty(); if (this.qd) return; const ok = () => this.up && this.R && this.isConnected && !document.hidden && !this.P.size && !this.rp && !this.ck && !this.cards() && this.goal.r === this.view.r; if (!ok()) { clearTimeout(this.pbT); if (this.up) this.pbT = setTimeout(() => this.probe(), 5000); return; }
+    this.qty(); if (this.qd) return; const ok = () => this.up && this.R && this.isConnected && !document.hidden && !this.busyH() /* 버벅이게 하고, 느린 기기로 잘못 재기도 함 */ && !this.rp && !this.ck && !this.cards() && this.goal.r === this.view.r; if (!ok()) { clearTimeout(this.pbT); if (this.up) this.pbT = setTimeout(() => this.probe(), 5000); return; }
     const gl = this.R.getContext(), px = new Uint8Array(4), run = async (lite) => { const a = []; for (let i = 0; i < 9; i++) { await new Promise((r) => requestAnimationFrame(r)); if (!ok()) return null; if (lite && !this.kept) this.draw(1, true); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t = performance.now(); this.draw(1, lite); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 2) a.push(performance.now() - t); } a.sort((x, y) => x - y); return Math.round(a[3] * 10) / 10; };
     try {
       const pr0 = this.pr, rt = () => { this.pbT = setTimeout(() => this.probe(), 5000); }; let a = await run(false); if (a == null) return rt(); let a0 = a;

@@ -22,19 +22,24 @@ with sync_playwright() as pw:
     q=at('.hd h2'); r=sw(q[0],q[1],80,400,200,"()=>[card.v.segE.getBoundingClientRect().top-card.v.bd.parentNode.getBoundingClientRect().top,card.v.shs[1]]"); ok('끄는 동안 카드가 손가락을 따라 움직임',abs(r[1][1]-r[1][0]-74)<12,r); q=at('.hd h2'); T=p.evaluate("()=>card.v.S.style.getPropertyValue('--sh')"); sw(q[0],q[1],8,500,300); ok('조금 끌다 놓으면 제자리로',p.evaluate("()=>card.v.S.style.getPropertyValue('--sh')")==T)
     # 폰이 버벅이지 않으려면: 끄는 동안 높이(--sh, 모든 요소의 스타일을 다시 계산하게 함)를 바꾸지 않고 3D도 그리지 않음. 놓으면 다시 그림
     for lv,d,n in ((1,150,'내리는'),(1,-150,'올리는'),(2,200,'크게에서 내리는')):
-        q=at('.hd h2',lv); p.wait_for_function("()=>!card.v.sdg"); p.evaluate("()=>{const R=card.v.R;R.R1??=R.render;window.N3=0;R.render=(...a)=>{N3++;return R.R1(...a)};window.SH=[];const o=new MutationObserver(()=>SH.push(card.v.S.style.getPropertyValue('--sh')));o.observe(card.v.S,{attributes:true,attributeFilter:['style']});window.OB=o}")
-        r=sw(q[0],q[1],d,300,200,"()=>{const r=[N3,new Set(SH).size,card.v.sdg];N3=0;return r}"); ok(n+' 동안 높이를 바꾸지 않고 3D를 쉼',r[1][0]<=8 and r[1][1]<=1 and r[1][2],r)
+        q=at('.hd h2',lv); p.wait_for_function("()=>!card.v.sdg"); p.evaluate("()=>{const R=card.v.R;R.R1??=R.render;window.N3=window.NS=0;R.render=(...a)=>{N3++;if(card.v.sdg)NS++;return R.R1(...a)};window.SH=[];const o=new MutationObserver(()=>SH.push(card.v.S.style.getPropertyValue('--sh')));o.observe(card.v.S,{attributes:true,attributeFilter:['style']});window.OB=o}")
+        r=sw(q[0],q[1],d,300,200,"()=>{const r=[NS,new Set(SH).size,card.v.sdg];N3=0;return r}"); ok(n+' 동안 높이를 바꾸지 않고 3D를 쉼',r[1][0]==0 and r[1][1]<=1 and r[1][2],r)
         p.wait_for_function("()=>!card.v.sdg&&N3>0",timeout=20000); ok(n+' 카드를 놓으면 3D를 다시 그림',True); p.evaluate("()=>{OB.disconnect();card.v.R.render=card.v.R.R1}")
     q=at('.bd .tp',2,200); r=sw(q[0],max(q[1],300),60,160); ok('목록 가운데에서는 카드가 아니라 목록이 움직임',r==2,r)
     p.evaluate("()=>{card.v.setLv(1)}"); p.wait_for_timeout(350); q=p.evaluate("()=>{const r=card.v.hd.querySelector('h2').getBoundingClientRect();return [r.x+20,r.y+12]}"); p.touchscreen.tap(*q); p.wait_for_timeout(400); ok('제목을 누르면 펼쳐짐',p.evaluate("card.v.lv")==2); p.touchscreen.tap(*p.evaluate("()=>{const r=card.v.hd.querySelector('.fd').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")); p.wait_for_timeout(400); ok('접기 단추를 누르면 줄어듦',p.evaluate("card.v.lv")==1)
     q=at('.hd h2'); p.mouse.move(q[0],q[1]); p.mouse.down(); p.mouse.move(q[0],q[1]-250); p.wait_for_timeout(30); p.mouse.up(); p.wait_for_timeout(420); ok('마우스로 한 번에 멀리 끌어도 커짐',p.evaluate('card.v.lv')==2,p.evaluate('card.v.lv'))
     q=at('.hd h2',2); p.mouse.move(q[0],q[1]); p.mouse.down(); p.mouse.move(q[0],q[1]+520); p.wait_for_timeout(30); p.mouse.up(); p.wait_for_timeout(420); ok('마우스로 끝까지 내리면 접힘',p.evaluate('card.v.lv')==0,p.evaluate('card.v.lv'))
+    # 끄는 중에는 급하지 않은 무거운 일(속도 재기, 화면 보관)을 시작하지 않고, 손을 떼면 그때 함
+    q=at('.hd h2'); p.evaluate("()=>{const v=card.v,D=v.draw;window.N4=0;v.draw=function(...a){N4++;return D.apply(this,a)};window.D4=()=>{delete v.draw}}"); cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':q[0],'y':q[1]}]})
+    for i in range(1,6): cd.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':q[0],'y':q[1]+i*12}]})
+    p.wait_for_function("()=>card.v.sdg"); p.evaluate("()=>{const v=card.v;N4=0;try{localStorage.removeItem('hd3d_q')}catch(e){}v.qv=null;v.snK='';clearTimeout(v.snT);v.snT=0;v.moved=false;v.goal={...v.view};v.probe();v.snap()}"); p.wait_for_timeout(2600); r=p.evaluate("N4"); ok('끄는 동안에는 속도 재기와 화면 보관을 하지 않음',r==0,r)
+    cd.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); p.wait_for_function("()=>!card.v.sdg&&N4>0",timeout=30000); p.evaluate("()=>D4()")
     # 끄는 중에 폰을 돌림: 세 높이가 달라지거나(더 짧은 화면) 없어짐(넓은 화면). 끌기가 거기서 끝나고 3D가 다시 그려져야 함
-    for nm,wh in (('낮은 화면으로',(393,600)),('눕혀서 넓은 화면으로',(1000,430))):
+    for nm,wh in (('폭이 다른 화면으로',330),('넓은 화면으로',1000)):
         for how in ('touchEnd','touchCancel'):
             q=at('.hd h2'); e0=len(ERR); cd.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':q[0],'y':q[1]}]})
             for i in range(1,6): cd.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':q[0],'y':q[1]+i*12}]})
-            p.wait_for_function("()=>card.v.sdg"); p.set_viewport_size({'width':wh[0],'height':wh[1]}); p.wait_for_function("([w,h])=>innerWidth===w&&innerHeight===h&&card.v.W===card.v.S.clientWidth",arg=list(wh))
+            p.wait_for_function("()=>card.v.sdg"); p.evaluate("(w)=>{card.style.right='auto';card.style.width=w+'px'}",wh); p.wait_for_function("(w)=>card.v.S.clientWidth===w",arg=wh); p.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))") # 창 크기를 바꾸면 시험 브라우저가 손가락을 먼저 떼므로, 카드의 크기를 바꿔 흉내 냄
             cd.send('Input.dispatchTouchEvent',{'type':how,'touchPoints':[]})
             try: p.wait_for_function("()=>!card.v.sdg&&!card.v.S.classList.contains('sdg')&&!card.v.bd.parentNode.style.height&&!card.v.bd.parentNode.style.translate",timeout=15000); r=True
             except Exception: r=p.evaluate("()=>[card.v.sdg,card.v.S.className,card.v.bd.parentNode.style.cssText]")
@@ -42,6 +47,6 @@ with sync_playwright() as pw:
             try: p.wait_for_function("()=>N3>0",timeout=15000); d=True
             except Exception: d=False
             p.evaluate("()=>{card.v.R.render=card.v.R.R1}"); ok(f'끄는 중에 {nm} 돌려도 끌기가 끝나고 3D가 그려짐 ({how})',r is True and d and not [e for e in ERR[e0:] if 'PAGE' in e],(r,d,ERR[e0:][:2]))
-            p.set_viewport_size({'width':393,'height':852}); p.wait_for_function("()=>card.v.S.classList.contains('nar')&&card.v.shs&&!card.v.sdg",timeout=15000)
+            p.evaluate("()=>{card.style.cssText='position:fixed;inset:0;display:block'}"); p.wait_for_function("()=>card.v.S.classList.contains('nar')&&card.v.shs&&!card.v.sdg",timeout=15000)
     ok('끄는 동안 기기가 켜지거나 꺼지지 않음',p.evaluate("()=>calls.filter(c=>!/forecast|system_log/.test(JSON.stringify(c))).length")==0,p.evaluate("()=>JSON.stringify(calls)")); ok('화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3]); b.close()
 print('실패',bad); sys.exit(bool(bad))
