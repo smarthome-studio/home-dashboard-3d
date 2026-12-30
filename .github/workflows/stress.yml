@@ -45,16 +45,16 @@ jobs:
           - { n: '느린 컴퓨터 흉내 6', c: 'slow 5 8' }
           - { n: '느린 컴퓨터 흉내 7', c: 'slow 6 8' }
           - { n: '느린 컴퓨터 흉내 8', c: 'slow 7 8' }
-          - { n: '버그 심기 1', c: 'python3 -u mutate.py M01 M11 M21 M31 M63 M46 M56' }
-          - { n: '버그 심기 2', c: 'python3 -u mutate.py M02 M12 M22 M32 M64 M47 M57' }
-          - { n: '버그 심기 3', c: 'python3 -u mutate.py M03 M13 M23 M33 M65 M48 M58' }
-          - { n: '버그 심기 4', c: 'python3 -u mutate.py M04 M14 M24 M34 M39 M49 M59' }
-          - { n: '버그 심기 5', c: 'python3 -u mutate.py M05 M15 M25 M35 M40 M50 M60' }
-          - { n: '버그 심기 6', c: 'python3 -u mutate.py M06 M16 M26 M36 M41 M51' }
-          - { n: '버그 심기 7', c: 'python3 -u mutate.py M07 M17 M27 M37 M42 M52' }
-          - { n: '버그 심기 8', c: 'python3 -u mutate.py M08 M18 M28 M38 M43 M53' }
-          - { n: '버그 심기 9', c: 'python3 -u mutate.py M09 M19 M29 M61 M44 M54' }
-          - { n: '버그 심기 10', c: 'python3 -u mutate.py M10 M20 M30 M62 M45 M55' }
+          - { n: '버그 심기 1', c: 'python3 -u mutate.py M01 M11 M21 M31 M63 M41 M51' }
+          - { n: '버그 심기 2', c: 'python3 -u mutate.py M02 M12 M22 M32 M64 M42 M52' }
+          - { n: '버그 심기 3', c: 'python3 -u mutate.py M03 M13 M23 M33 M65 M43 M53' }
+          - { n: '버그 심기 4', c: 'python3 -u mutate.py M04 M14 M24 M34 M66 M44 M54' }
+          - { n: '버그 심기 5', c: 'python3 -u mutate.py M05 M15 M25 M35 M67 M45 M55' }
+          - { n: '버그 심기 6', c: 'python3 -u mutate.py M06 M16 M26 M36 M68 M46 M56' }
+          - { n: '버그 심기 7', c: 'python3 -u mutate.py M07 M17 M27 M37 M69 M47 M57' }
+          - { n: '버그 심기 8', c: 'python3 -u mutate.py M08 M18 M28 M38 M70 M48 M58' }
+          - { n: '버그 심기 9', c: 'python3 -u mutate.py M09 M19 M29 M61 M39 M49 M59' }
+          - { n: '버그 심기 10', c: 'python3 -u mutate.py M10 M20 M30 M62 M40 M50 M60' }
           - { n: '지켜야 할 약속', c: 'each inv_command inv_logmask inv_privacy inv_save inv_schema' }
     steps:
       - name: 코드 받고 준비하기
