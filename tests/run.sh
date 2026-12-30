@@ -4,7 +4,7 @@ cd "$(dirname "$0")"; export PYTHONDONTWRITEBYTECODE=1; cp fixtures/*.json /tmp/
 T="$*"; [ -z "$T" ] && T=$(ls e*.py th2.py aud.py nan2.py | grep -v '^et' | sed 's/\.py//')
 exec > >(tee $L/all.txt)
 P=$((14000 + RANDOM % 20000)); run() { PORT=$2 timeout 580 python3 $1.py > $3/$1.log 2>&1; r=$?; if [ $r != 0 ] || grep -qE '실패 \[.+\]|^실패 [^[]' $3/$1.log; then echo "실패: $1 ($r)"; grep -hE '실패|Error' $3/$1.log | cut -c1-300 | head -4; fi; }; export -f run
-[ -z "$*" ] && { node ../src/build.mjs > /dev/null; git -C .. diff --quiet -- dist || echo "실패: dist가 src와 다릅니다. 다시 빌드한 것을 함께 저장하세요"
+[ -z "$*" ] && { cp -r ../dist $L/dist0; node ../src/build.mjs > /dev/null; diff -rq $L/dist0 ../dist > /dev/null || echo "실패: dist가 src와 다릅니다. 다시 빌드한 것을 함께 저장하세요"
   node ../tools/readme.mjs --check || echo "실패: README"
   python3 release.py > $L/release.log 2>&1 || { echo "실패: release"; grep 실패 $L/release.log; }
   for c in names guide; do node $c.mjs > $L/$c.log || { echo "실패: $c"; grep 실패 $L/$c.log; }; done; T="$T dom"; }
