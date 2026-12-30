@@ -147,8 +147,13 @@ class Walk:
         p=s.p; c=p.evaluate("ed.c")
         if not c.get('rooms'): return []
         e0=len(ERR); p.evaluate("(c)=>{window.cw?.remove();const v=document.createElement('home-dashboard-3d');v.style.cssText='position:fixed;left:0;top:0;width:600px;height:400px;display:block;z-index:-1';window.cw=v;try{v.setConfig(c);v.hass=H;document.body.append(v);window.cwE=''}catch(e){window.cwE=String(e)}}",c)
-        try: p.wait_for_function("window.cwE||cw.v?.up",timeout=40000)
-        except Exception as e: return ['저장한 집으로 카드가 뜨지 않음']
+        # 몇 초가 아니라 '나아가고 있는지'로 판정: 그래픽카드 없는 컴퓨터에서 큰 집 두 개(3D로 보기와 카드)를 함께 그리면 한 장이 4초 넘게 걸림. 45초 동안 아무것도 안 나아가면 멈춘 것
+        t=time.time(); was=None
+        while not p.evaluate("!!(window.cwE||cw.v?.up)"):
+            now=p.evaluate("[cw.v?.pg,cw.v?.R?.info.render.frame,cw.v?.R?.info.programs?.length]")
+            if now!=was: was,t=now,time.time()
+            if time.time()-t>45: return ['저장한 집으로 카드가 뜨지 않음 %s'%now]
+            p.wait_for_timeout(250)
         L=[]; x=p.evaluate("cwE")
         if x: L.append('저장한 집으로 카드가 오류: '+x)
         n=p.evaluate("()=>{const a=[cw.v.c.rooms.length,(cw.v.c.devices||[]).length,(cw.v.c.furniture||[]).length],b=[ed.c.rooms.length,(ed.c.devices||[]).length,(ed.c.furniture||[]).length];cw.remove();return [a,b]}")
