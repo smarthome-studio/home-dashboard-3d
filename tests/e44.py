@@ -33,6 +33,17 @@ with sync_playwright() as pw:
     ERR.clear()
     for i in range(20): p.evaluate(MK,[C,None]); p.wait_for_timeout(30 if i%2 else 300)
     p.wait_for_function(UP); ok('스무 번 다시 만들어도 "그림판이 너무 많다"는 경고가 없음',not [e for e in ERR if 'Too many active WebGL' in e or 'PAGE' in e],ERR[:3])
+    # 7) 상태를 모르는 커튼·차고문은 열렸다고 하지 않음. 위치를 알면 그 위치로
+    CV=lambda st,pos=None:{'entity_id':'cover.t','state':st,'attributes':{'friendly_name':'문','device_class':'garage',**({} if pos is None else {'current_position':pos})},'last_changed':'2026-12-28T10:00:00Z','last_updated':'2026-12-28T10:00:00Z'}
+    for st,pos,want in (('unknown',None,(False,0,True)),('unknown',40,(True,40,False)),('open',None,(True,100,False)),('closed',None,(False,0,False)),('opening',0,(True,0,False)),('open',30,(True,30,False))):
+        p.evaluate("(s)=>{H.states['cover.t']=s}",CV(st,pos)); p.evaluate(MK,[{**C,'devices':[{'e':'cover.t','r':'a','n':'차고문','p':[2,2]}]},None]); p.wait_for_function(UP)
+        r=p.evaluate("()=>{const v=cw.v,d=v.devs.find(q=>q.e==='cover.t'),L=v.lab(d);return [!!L.on,v.cvAt('cover.t'),v.lost(d),L.t]}") if p.evaluate("typeof cw.v.lab==='function'") else p.evaluate("()=>{const v=cw.v,d=v.devs.find(q=>q.e==='cover.t');return [null,v.cvAt('cover.t'),v.lost(d),v.shadowRoot.querySelector('.pn').innerText]}")
+        ok(f'커튼·차고문 상태 {st}, 위치 {pos}',(r[0] is None or r[0]==want[0]) and (r[1],r[2])==want[1:],r)
+    # 8) 도면 사진: 먼저 고른 큰 사진이 늦게 읽혀도 나중에 고른 것이 남음. 브라우저에 저장하지 못하면 알려 줌
+    r=p.evaluate("""async(c)=>{ed.setConfig(c);ed.open();await new Promise(r=>setTimeout(r,100));const mk=async(w)=>{const q=document.createElement('canvas');q.width=w;q.height=40;q.getContext('2d').fillRect(0,0,9,9);return new File([await new Promise(r=>q.toBlob(r))],w+'.png',{type:'image/png'})};
+      const A=await mk(60),B=await mk(90),o=window.createImageBitmap;let go;window.createImageBitmap=(f)=>f===A?new Promise(r=>{go=()=>r(o(f))}):o(f);const a=ed.load(A),b=ed.load(B);await b;go();await a;window.createImageBitmap=o;const w=ed.img.w;
+      const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=()=>{throw new DOMException('x','QuotaExceededError')};await ed.load(A);await new Promise(r=>setTimeout(r,300));IDBObjectStore.prototype.put=put;const say=ed.say;await ed.load(B);await new Promise(r=>setTimeout(r,300));const s2=ed.say;ed.shut();return [w,say,s2]}""",C)
+    ok('도면 사진을 연달아 고르면 마지막 것이 남음',r[0]==90,r); ok('도면 사진을 저장하지 못하면 알려 줌',r[1].startswith('도면 사진을 이 브라우저에') and not r[2].startswith('도면 사진을 이'),r)
     # 6) 날짜는 24시간이 아니라 달력으로 셈 (서머타임이 있는 곳)
     b.close(); src=open(ROOT+'src/engine.js').read(); i=src.index('const when = '); w=re.sub(r'\bh\$|\bel\b','0',src[i:src.index('\n',i)]); hm=re.search(r'const hm = .*',src); w=(hm.group(0) if hm else '')+'\n'+w
     import subprocess

@@ -105,10 +105,12 @@ const when = (t) => { const d = new Date(t), n = new Date(), g = Math.round((new
 const dom = (id) => id.split('.')[0];
 const isDead = (s) => !s || s.state === 'unavailable';
 const wtemp = (w) => { const t = isDead(w) ? null : w.attributes?.temperature; return t == null || t === '' || !Number.isFinite(+t) ? null : +t; };
+/* 커튼·문이 열린 정도 0~100. 위치를 알려 주면 그대로, 아니면 상태로. 상태를 모르면 열렸다고 하지 않음 */
+const cvOp = (s) => s?.attributes?.current_position ?? (/^(open|opening|closing)$/.test(s?.state) ? 100 : 0);
 const isOn = (id, s) => {
   if (isDead(s)) return false;
   const d = dom(id);
-  if (d === 'cover') return s.state !== 'closed'; if (d === 'camera') return false; if (d === 'lock') return !['locked', 'locking', 'unknown'].includes(s.state);
+  if (d === 'cover') return s.state === 'unknown' ? cvOp(s) > 0 : s.state !== 'closed'; if (d === 'camera') return false; if (d === 'lock') return !['locked', 'locking', 'unknown'].includes(s.state);
   if (d === 'vacuum') return ['cleaning', 'returning', 'paused'].includes(s.state);
   if (d === 'sensor') return !/^(power_off|off|unknown|end|idle|0|normal|ok|none|ready|standby|sleep|sleeping|complete|completed|finished|running_end|stay|initial|fridge|freezer|kimchi|storage)$/i.test(s.state);
   return !['off', 'standby', 'unknown'].includes(s.state);
@@ -588,7 +590,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   }
   cvMv(e) { return this.rp ? null : this.cvm?.[e]; }
   /* 지금 열림 정도 0~100 */
-  cvAt(e) { const m = this.cvMv(e), s = this.st(e); if (m) return m.from + (m.to - m.from) * clamp((Date.now() - m.t0) / m.T, 0, 1); return s?.attributes.current_position ?? (s?.state === 'closed' ? 0 : 100); }
+  cvAt(e) { const m = this.cvMv(e), s = this.st(e); if (m) return m.from + (m.to - m.from) * clamp((Date.now() - m.t0) / m.T, 0, 1); return cvOp(s); }
   /* rcd: 3D를 그리는 동안 읽은 기기를 기억해, 그 밖의 값이 바뀔 때는 3D를 다시 그리지 않음 */
   st(id) { if (this.rcd) (this.rec ||= new Set()).add(id); return this.rp ? this.rpSt(id) : this.h?.states[id]; }
   on(v) { if (v.onv) return v.onv.includes(this.st(v.e)?.state); return v.any ? Object.values(v.any).some((id) => isOn(id, this.st(id))) : isOn(v.e, this.st(v.e)); }
@@ -837,7 +839,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   /* 배터리 항목의 이름. Zigbee 주소 그대로면 어떤 기기인지 알 수 있게 모델을 보여 줌 */
   btN(e) { const n = (this.h.states[e]?.attributes.friendly_name || e).replace(/\s*(배터리( 잔량)?|battery)( level)?$/i, ''), d = /^0x[0-9a-f]{16}$/i.test(n) && this.h.devices?.[this.h.entities?.[e]?.device_id]; return d ? `이름 없는 기기 (${d.model || d.manufacturer || '…' + n.slice(-4)})` : n; }
   /* 문·창문·도어락인데 지금 상태를 알 수 없음. '닫힘'으로 보이면 안 됨 */
-  lost(v) { const s = this.st(v.e); return (v.d === 'lock' || (v.d === 'binary_sensor' && !BST[s?.attributes?.device_class])) && (isDead(s) || s.state === 'unknown'); }
+  lost(v) { const s = this.st(v.e); return (v.d === 'lock' || (v.d === 'binary_sensor' && !BST[s?.attributes?.device_class])) && (isDead(s) || s.state === 'unknown') || (v.d === 'cover' && s?.state === 'unknown' && s.attributes?.current_position == null); }
   /* 가습기인지 제습기인지. 통합이 종류를 안 알려 주면 이름으로 봄 */
   hmN(v) { const s = this.st(v.e), c = s?.attributes.device_class, t = `${v.n} ${v.e} ${s?.attributes.friendly_name || ''}`; return c === 'dehumidifier' || (!c && /제습|dehum|jeseub/i.test(t)) ? '제습' : c === 'humidifier' || /가습|humidif|gaseub/i.test(t) ? '가습' : '운전'; }
   look(v) {
