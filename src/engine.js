@@ -3235,9 +3235,9 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
       if (k === this.lv) this.fitUi(); else this.setLv(k);
     };
     const hd = this.hd, nar = () => cl.contains('nar') && !this.slp && H();
-    hd.addEventListener('pointerdown', (e) => { if (e.button || !nar()) return; this.hdD = false; go(e.clientX, e.clientY, e.timeStamp); q.id = e.pointerId; });
-    hd.addEventListener('pointermove', (e) => { if (!q || q.id !== e.pointerId) return; if (!q.on) { if (Math.abs(e.clientY - q.y0) < 6) return; try { hd.setPointerCapture(e.pointerId); } catch (er) {} start(e.clientY); } move(e.clientY, e.timeStamp); });
-    for (const n of ['pointerup', 'pointercancel']) hd.addEventListener(n, (e) => { if (q?.id === e.pointerId) end(n === 'pointerup' ? e.clientY : q.L.at(-1)[1], e.timeStamp); });
+    /* 움직임은 창 전체에서 받음. 마우스는 빨리 끌면 첫 움직임이 이미 머리줄 밖이라 여기서만 들으면 놓침 */
+    const mv = (e) => { if (!q || q.id !== e.pointerId) return; if (!q.on) { if (Math.abs(e.clientY - q.y0) < 6) return; try { hd.setPointerCapture(e.pointerId); } catch (er) {} start(q.y0); } move(e.clientY, e.timeStamp); }, un = () => { removeEventListener('pointermove', mv, true); for (const n of ['pointerup', 'pointercancel']) removeEventListener(n, up, true); }, up = (e) => { if (!q || q.id !== e.pointerId) return; un(); end(e.type === 'pointerup' ? e.clientY : q.L.at(-1)[1], e.timeStamp); if (q?.id != null) q = null; };
+    hd.addEventListener('pointerdown', (e) => { if (e.button || !nar()) return; un(); this.hdD = false; go(e.clientX, e.clientY, e.timeStamp); q.id = e.pointerId; addEventListener('pointermove', mv, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, up, true); });
     hd.addEventListener('click', (e) => { if (!e.target.closest('button')) this.hdClick(); });
     /* 목록: 맨 위에서 아래로 당기면 작아지고, 다 못 펼친 목록을 위로 밀면 먼저 커짐. 나머지는 목록이 넘어감 */
     const pn = this.bd.parentNode, t1 = (e) => e.touches[0];
