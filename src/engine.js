@@ -619,7 +619,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   }
   cvGo(e, from, to, t0) {
     if (Math.abs(to - from) < 1 && !this.cvm?.[e]) return; (this.cvm ||= {})[e] = { from, to, t0, T: Math.max(1, ((this.cvs[e] || 8) * Math.abs(to - from)) / 100) * 1000 }; this.dirty();
-    this.cvI ||= setInterval(() => { const n = Date.now(); for (const [k, m] of Object.entries(this.cvm)) if (n > m.t0 + m.T + 6000) { delete this.cvm[k]; const p = this.h?.states[k]?.attributes.current_position; if (m.to !== m.from && p != null && Math.abs(p - m.to) > 3) this.toast(`${this.devs.find((v) => v.e === k)?.n || '커튼'}: 아직 응답이 없습니다`); } if (!Object.keys(this.cvm).length) { clearInterval(this.cvI); this.cvI = 0; } this.sync(); this.dirty(); }, 250);
+    this.cvI ||= setInterval(() => { const n = Date.now(); let gone = false; for (const [k, m] of Object.entries(this.cvm)) if (n > m.t0 + m.T + 6000) { delete this.cvm[k]; gone = true; const p = this.h?.states[k]?.attributes.current_position; if (m.to !== m.from && p != null && Math.abs(p - m.to) > 3) this.toast(`${this.devs.find((v) => v.e === k)?.n || '커튼'}: 아직 응답이 없습니다`); } if (!Object.keys(this.cvm).length) { clearInterval(this.cvI); this.cvI = 0; } /* 다 움직이고 실제 상태만 기다리는 동안에는 다시 그리지 않음 */ if (gone || Object.values(this.cvm).some((m) => n < m.t0 + m.T + 500)) { this.sync(); this.dirty(); } else this.sync(true); }, 250);
   }
   cvMv(e) { return this.rp ? null : this.cvm?.[e]; }
   /* 지금 열림 정도 0~100 */
@@ -1147,11 +1147,13 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   brDim(s) {
     const D = this.brDev(); s.el.classList.toggle('br', !!D && s.br != null); if (!D) return; const p = this.brP(), now = this.brNow(D); if (s.b0 == null) { s.b0 = p && (now == null || Math.abs(now - p.l) <= 2) ? p.b : now; if (s.b0 == null) return; }
     const t = Math.min(s.b0, (s.nt ? D.night : D.day) ?? s.b0); if (s.br === t) return; if (s.br == null && t >= s.b0) { s.br = t; return; }
-    clearTimeout(this.brT); if (!this.brP({ b: s.b0, l: t })) return; /* 저장 못 하면 되돌릴 수 없으므로 낮추지 않음 */ s.br = t; this.brSend(D, t); s.el.classList.add('br');
+    clearTimeout(this.brT); if (!this.brP({ b: s.b0, l: t, f: s.br })) return; /* 저장 못 하면 되돌릴 수 없으므로 낮추지 않음 */ s.br = t; this.brSend(D, t); s.el.classList.add('br');
   }
   brBack(n = 0) {
     clearTimeout(this.brT); const D = this.brDev(), p = this.brP(); if (!D || !p || this.slp) return; const now = this.brNow(D);
     /* 돌아온 것이 확인되거나 직접 바꾸셨으면 끝. 아직 낮은 채면 다시 보냄 */
+    /* 대기 화면 중에 이미 원래 밝기로 올려 두었으면(밤이 지난 아침) 되돌릴 것이 없음. 올리는 명령이 안 먹혀 낮은 밝기에 그대로 있을 때만 다시 보냄 */
+    if (now != null && p.l >= p.b - 2 && (p.f == null || Math.abs(now - p.f) > 2)) { this.brP(null); return; }
     if (n && now != null && Math.abs(now - p.l) > 2) { this.brP(null); return; } if (n > 4) return;
     this.brSend(D, p.b); this.brT = setTimeout(() => this.brBack(n + 1), n ? 12000 : 5000);
   }
@@ -2017,7 +2019,7 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
   /* 천 갓: 해당 조명이 켜지면 그 색으로 빛남 */
   shade(G, e, r1, r2, h, x, y, z) { const m = new T.MeshStandardMaterial({ color: '#f2e6cf', roughness: 0.95, side: T.DoubleSide }), o = new T.Mesh(new T.CylinderGeometry(r1, r2, h, 40, 1, true), m); o.position.set(x, y + h / 2, z); o.userData.dyn = true; G.add(o); if (e) { this.ids.add(e); this.moving.push(() => { const s = this.st(e), a = isOn(e, s); m.emissive.setRGB(...(a ? lightRGB(s).map((v) => v / 255) : [0, 0, 0]), T.SRGBColorSpace); m.emissiveIntensity = a ? 0.35 + (0.5 * (s.attributes.brightness ?? 255)) / 255 : 0; }); } return o; }
   /* 그림판 하나를 만들어 재질로. k는 겹치지 않는 이름 */
-  pict(M, k, w, h, f, o) { const P = (this.pcT ||= new Map()), id = [k, w, h].join(); let x = P.get(id); if (!x) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', TX2), w, h); x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 8; P.set(id, x); /* 방이 달라도 같은 그림은 한 번만 만들고 올림 */ } return M('#ffffff', { map: x, k, r: 0.7, ...o }); }
+  pict(M, k, w, h, f, o) { const P = (this.pcT ||= new Map()), id = [k, w, h].join(); let x = P.get(id); if (!x) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', TX2), w, h); x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 8; P.set(id, x); /* 방이 달라도 같은 그림은 한 번만 만들고 올림 */ } return M('#ffffff', { map: x, k: id, r: 0.7, ...o }); }
   /* 벽의 월패드, 3구 스위치, 온도 조절기, 스피커 */
   pads(G, mesh, M, L, zf) {
     const B = (w, h, d, c, x, y, z, r, o) => mesh(this.rbox(w, h, d, r), M(c, { t: 0, ...o }), x, y, z, G), P = (w, h, m, x, y, z) => mesh(new T.PlaneGeometry(w, h), m, x, y, z, G);
@@ -3462,7 +3464,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     if (this.idle && !this.need && t - this.ft < this.gap) { this.raf = requestAnimationFrame((q) => this.tick(q)); return; } this.ft = t; this.idleF = this.idle; this.needF = this.need; this.idle = this.need = false; if (!this.R || !this.isConnected || !this.W) return; const v = this.view, g = this.goal, dt = Math.min(0.05, (t - (this.lt || t)) / 1000 || 0.016), k = 1 - Math.exp(-dt * (this.P?.size && this.tch !== false ? 24 : 7)); this.lt = t; let go = false;
     for (const q of ['x', 'z', 'th', 'ph', 'r', 'ox', 'oy']) { const d = (g[q] || 0) - (v[q] || 0); if (Math.abs(d) > (q[0] === 'o' ? 0.4 : 0.0008)) { v[q] = (v[q] || 0) + d * k; go = true; } else v[q] = g[q] || 0; }
     this.rcd = true; let spin = this.fxTick(dt); const sw = this.slp?.sw && !this.slp.bk, lite0 = !go && this.idleF && !sw; if (this.needF) this.kept = false; /* 바뀐 화면은 그리면서 바로 보관 */ this.gap = this.wxOn === 'hot' ? 55 : 28; for (const f of this.fans || []) if (isOn(f.e, this.st(f.e)) && this.fanV(f)) { f.H.rotation[f.ax || 'y'] -= dt * (f.v || 5); spin = true; this.gap = this.slp || this.ql > 14 ? 33 : 12; }
-    for (const D of this.doors) { const q = D.live?.(); if (q == null) continue; if (Math.abs(q - D.v) > 0.001) { D.v += clamp(q - D.v, -0.06, 0.06); D.set(D.v); this.R.shadowMap.needsUpdate = this.aoD = true; } D.t = D.v; /* 다 움직인 뒤 실제 상태를 기다리는 동안에는 다시 그리지 않음 */ if (q !== D.q) go = true; D.q = q; }
+    for (const D of this.doors) { const q = D.live?.(); if (q == null) continue; if (Math.abs(q - D.v) > 0.001) { D.v += clamp(q - D.v, -0.06, 0.06); D.set(D.v); this.R.shadowMap.needsUpdate = this.aoD = true; } D.t = D.v; /* 다 움직인 뒤 실제 상태를 기다리는 동안에는 다시 그리지 않음 */ if (q !== D.q || Math.abs(q - D.v) > 0.001) go = true; D.q = q; }
     for (const D of this.doors) if (Math.abs(D.t - D.v) > 0.002) { D.v += (D.t - D.v) * Math.min(1, dt * 4); if (D.set) D.set(D.v); else D.G.rotation.y = D.a + (D.b - D.a) * D.v; this.R.shadowMap.needsUpdate = true; go = this.aoD = true; }
     if (this.sv && (!this.P.size || this.mk.some((m) => m.tx == null))) { this.sv = false; this.solve(); }
     if (this.qm1 < 1 && this.up) { if (go || sw || this.P.size && this.sc1 < 1) { clearTimeout(this.scT); this.scT = 0; this.scl(sw ? Math.max(this.qm1, 0.72) : this.qm1); } /* 팬만 도는 동안에는 미루지 않음. 미루면 팬이 켜져 있는 내내 흐릿함 */ if (this.sc1 < 1 && !this.scT) this.scT = setTimeout(() => { this.scT = 0; if (this.P.size || (this.slp?.sw && !this.slp.bk)) return; this.scl(1); this.dirty(); }, 180); }

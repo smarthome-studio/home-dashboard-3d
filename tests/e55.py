@@ -38,5 +38,15 @@ with sync_playwright() as pw:
     BACK="async(f)=>{const v=cw.v;v.qm1=.6;f==='slp'&&v.sleep();if(f==='slp')await new Promise(r=>setTimeout(r,300));let low=f==='slp'&&v.sc1<1;f==='slp'?v.wake():(v.goal.th+=.6,v.dirty());const t=performance.now();while(performance.now()-t<9000){await new Promise(requestAnimationFrame);if(v.sc1<1)low=true;else if(low)return [low,v.sc1]}return [low,v.sc1]}"
     for k,n in (('turn','집을 돌린 뒤'),('slp','대기 화면에서 깨어난 뒤')): r=p.evaluate(BACK,k); ok(f'팬이 도는 동안에도 {n} 다시 선명해짐',r==[True,1],r)
     p.evaluate("()=>{const v=cw.v;v.qm1=.6;v.goal.th+=.5;v.dirty()}"); p.wait_for_function("cw.v.sc1<1"); p.evaluate("()=>{cw.v.teardown();cw.v.start()}"); p.wait_for_function("cw.v.up"); r=p.evaluate(BACK,'turn'); ok('내렸다 다시 떠도 선명해짐',r==[True,1],r)
+    # 10. 한참 가려졌다 돌아와 커튼의 목표가 한꺼번에 뛰어도 끝까지 이어서 그림(뚝뚝 끊기지 않음)
+    settle(p); r=p.evaluate("async()=>{const v=cw.v,D={v:0,t:0,q:1,live:()=>1,set(x){D.v=x}};v.fans=[];v.qm1=1;v.doors.push(D);v.dirty();for(let i=0;i<90&&D.v<.999;i++)await new Promise(requestAnimationFrame);const a=D.v;v.doors.pop();return a}"); ok('목표가 한꺼번에 뛰어도 커튼이 이어서 움직임',r>.99,r)
+    # 11. 크기만 다른 같은 가구: 그림도 재질도 따로
+    p.evaluate(MK,[{**BASE,'furniture':[{'k':'range','x':1,'z':1,'w':.58,'d':.5},{'k':'range','x':3,'z':1,'w':.8,'d':.4}]},[]]); p.wait_for_function("cw.v?.up"); r=p.evaluate("()=>{const v=cw.v,u=new Set();v.sc.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.map)u.add(m.map)});return [...v.pcT.entries()].filter(([k])=>k.startsWith('ind')).map(([k,x])=>[k,u.has(x)])}"); ok('크기가 다른 인덕션은 저마다 제 비율의 그림을 씀',len(r)==2 and all(x[1] for x in r),r)
+    # 12. 실제 화면 밝기: 아침에 이미 되돌려 놓았으면 깨울 때 다시 보내지 않고, 그 명령이 안 먹혔으면 다시 보냄
+    r=p.evaluate("()=>{const v=cw.v;let P=null,now=80,S=[];Object.assign(v,{brDev:()=>({n:'x',b:'y',night:5}),brNow:()=>now,brP:(x)=>{if(x===undefined)return P;P=x&&JSON.parse(JSON.stringify(x));return true},brSend:(D,x)=>S.push(x)});const el=document.createElement('i'),run=(ok)=>{P=null;S=[];now=80;const s={el,nt:true};v.brDim(s);now=5;s.nt=false;v.brDim(s);if(ok)now=80;const n=S.length;if(ok===2)now=40;v.slp=null;v.brBack();clearTimeout(v.brT);return [S.slice(0,n),S.length-n,P===null]};return [run(1),run(0),run(2)]}")
+    ok('아침에 되돌린 밝기는 깨울 때 다시 보내지 않음',r[0]==[[5,80],0,True],r); ok('안 먹혔으면 다시 보냄',r[1]==[[5,80],1,False],r); ok('그 뒤 직접 바꾼 밝기를 덮지 않음',r[2]==[[5,80],0,True],r)
+    # 13. 커튼이 다 움직이고 실제 상태만 기다리는 동안에는 3D를 다시 그리지 않음
+    p.evaluate(MK,[{**BASE,'devices':[{'e':'cover.c','r':'a','n':'커튼','p':[2,.1],'sec':1}]},[st('cover.c','closed',device_class='curtain',current_position=0)]]); p.wait_for_function("cw.v?.up"); settle(p,1500)
+    r=p.evaluate("async()=>{const v=cw.v;v.cvs['cover.c']=1;v.cvGo('cover.c',0,100,Date.now());await new Promise(r=>setTimeout(r,2600));let k=0;const o=v.tick;v.tick=function(...a){k++;return o.apply(this,a)};await new Promise(r=>setTimeout(r,2000));delete v.tick;return [k,!!v.cvm['cover.c']]}"); ok('커튼의 실제 상태를 기다리는 동안 0.25초마다 다시 그리지 않음',r[0]<=2 and r[1],r)
     b.close()
 print('실패',bad); sys.exit(1 if bad else 0)
