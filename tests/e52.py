@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     card([],[st('sensor.t','21',device_class='temperature')],info={'air':{'a':{'t':'sensor.t'}}})
     r=p.evaluate("""async()=>{const v=cw.v,Q=[];v.h={...v.h,callWS:async(q)=>{Q.push(q);if(q.type==='history/history_during_period'&&!q.entity_ids.length)throw new Error('entity_ids must be provided');return {}}};await v.rpOpen(0);const o=[!!v.rp,Q.some(q=>q.entity_ids&&!q.entity_ids.length),v.S.textContent.includes('기록이 HA에 없습니다')];v.rp&&v.rpClose();return o}"""); ok('기기 없이 온도 센서만 있는 집도 되돌려보기가 열림',r==[True,False,False],r)
     # HA가 막 켜져 기록을 못 받았을 때
-    card([],[st('sensor.w','3')],info={'jobs':[{'k':'plug','e':'sensor.w','w':'sensor.w','n':'세탁기','est':60}]})
+    card([],[st('sensor.w','3')],info={'jobs':[{'k':'plug','e':'sensor.w','w':'sensor.w','n':'세탁기','est':60}]}); p.wait_for_function('cw.v.hist?.ok') # 카드가 뜨면서 스스로 부르는 첫 요청이 끝난 뒤에 셈
     r=p.evaluate("""async()=>{const v=cw.v,T=window.setTimeout;let n=0,W=[];v.paN=0;v.h={...v.h,callWS:async()=>{n++;throw new Error('x')}};window.setTimeout=(f,t,...a)=>t===6e4?(W.push(f),1):T(f,t,...a);try{await v.past();for(let i=0;i<9&&W.length;i++){W.shift()();await new Promise(r=>T(r,20))}const bad=n;n=0;v.paN=0;await v.past();v.h={...v.h,callWS:async()=>{n++;return {}}};W.shift()();await new Promise(r=>T(r,20));return [bad,n,W.length,v.paN]}finally{window.setTimeout=T}}"""); ok('기록을 못 받으면 1분 뒤 다시 받고, 계속 안 되면 5번에서 멈춤',r==[6,2,0,0],r)
     b.close()
 # 설정 검사 도구: 편집 화면이 묻는 것을 여기서도 알림
