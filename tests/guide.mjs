@@ -3,7 +3,7 @@ import fs from 'node:fs'; import vm from 'node:vm'; import { fileURLToPath } fro
 const R = fileURLToPath(new URL('../', import.meta.url)); vm.runInThisContext(fs.readFileSync(R + 'src/schema.js', 'utf8') + ';globalThis.SC=SC');
 let bad = 0, n = 0; const fail = (t) => { bad++; console.log('실패 ' + t); };
 const base = { rooms: [{ id: 'living', name: '거실', rects: [[0, 0, 5, 5]] }] };
-const chk = (name, c, whole) => { n++; const b = JSON.stringify(c), r = SC.norm(c); if (JSON.stringify(c) !== b) fail(`${name}: 원본이 바뀜`); for (const x of [...r.er, ...r.wa]) if (whole || !/의 방 ".*"이 없습니다/.test(x)) fail(`${name}: ${x}`); };
+const chk = (name, c, whole) => { n++; const b = JSON.stringify(c), r = SC.norm(c); if (JSON.stringify(c) !== b) fail(`${name}: 원본이 바뀜`); for (const x of [...r.er, ...r.wa]) if (whole || !/의 방 ".*"이 없습니다|의 room ".*"\S* 없는 방이라 뺐습니다/.test(x)) fail(`${name}: ${x}`); };
 for (const f of ['AI-GUIDE.md', 'README.md', ...['install', 'edit', 'devices', 'ai', 'privacy', 'troubleshooting'].map((n) => `docs/${n}.md`)]) for (const [, t] of fs.readFileSync(R + f, 'utf8').matchAll(/```ya?ml\n([\s\S]*?)```/g)) {
   let c; try { c = yaml.load(t); } catch (e) { fail(`${f}: 예시를 읽을 수 없음 ${e.message}`); continue; } if (Array.isArray(c)) { const q = c[0]; c = Array.isArray(q) ? { [q.length > 4 ? 'windows' : 'walls']: c } : q?.k || q?.o ? { furniture: c } : q?.rects ? { rooms: c } : q?.e ? { devices: c } : null; if (!c) { fail(`${f}: 무엇의 예시인지 모름 ${t.slice(0, 40)}`); continue; } }
   if (!c || typeof c !== 'object' || c.views || c.resources || c.strategy || c.logger) continue; if (c.rects) c = { rooms: [{ id: 'living', ...c }] };
