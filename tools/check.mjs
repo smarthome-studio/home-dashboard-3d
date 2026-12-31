@@ -29,7 +29,12 @@ L.forEach((c, i) => {
   const o = r.c || {};
   for (const f of o.furniture || []) if (!f.o && !KINDS.has(f.k)) wa.push(`모르는 가구 ${f.k}: 카드에서 아무것도 그려지지 않습니다. AI-GUIDE.md의 표에 있는 것을 쓰세요`);
   if (P[i]) for (const [k, t] of [['rooms', '방'], ['walls', '벽'], ['windows', '창문'], ['furniture', '가구'], ['devices', '기기']]) if (n(o, k) < n(P[i], k) * (k === 'devices' ? 1 : 0.75)) er.push(`${t} ${n(P[i], k)}개 → ${n(o, k)}개로 줄었습니다. 일부만 쓴 것이 아닌지 사용자에게 확인하세요`);
-  { const pc = new Map((P[i]?.devices || []).map((v) => [v.e, v])); for (const v of o.devices || []) if (pc.get(v.e)?.confirm && !v.confirm) er.push(`${v.e}의 confirm(끌 때 한 번 더 확인)이 풀렸습니다. 사용자에게 확인하세요`); }
+  if (P[i]) {
+    for (const [k, t] of [['rooms', '방'], ['walls', '벽'], ['windows', '창문'], ['furniture', '가구']]) if (n(o, k) < n(P[i], k) && n(o, k) >= n(P[i], k) * 0.75) wa.push(`${t} ${n(P[i], k)}개 → ${n(o, k)}개로 줄었습니다. 부탁받은 것이 맞는지 보세요`);
+    /* 통째로 빠진 것. 값을 바꾼 것은 말하지 않음 */ const p = SC.norm(structuredClone(P[i])).c || {}, miss = [...Object.keys(p).filter((k) => o[k] == null), ...Object.keys(p.info || {}).filter((k) => o.info && o.info[k] == null).map((k) => 'info.' + k)]; if (miss.length) er.push(`예전 설정에 있던 ${miss.join(', ')}가 없습니다. 일부만 쓴 것이 아닌지 사용자에게 확인하세요`);
+    if (o.info?.idle?.n && o.info.idle.n !== p.info?.idle?.n) er.push('대기 화면이 알림을 보낼 앱(info.idle.n)이 새로 들어 있습니다. 사용자에게 확인하세요');
+  }
+  { const pc = new Map((P[i]?.devices || []).map((v) => [v.e, v])); for (const v of o.devices || []) if (pc.get(v.e)?.confirm && !(o.devices || []).some((q) => q.e === v.e && q.confirm)) er.push(`${v.e}의 confirm(끌 때 한 번 더 확인)이 풀렸습니다. 사용자에게 확인하세요`); }
   if (S) {
     const ids = new Set(); JSON.stringify(o, (k, v) => { if (typeof v === 'string' && /^[a-z_]+\.[a-z0-9_]+$/.test(v) && k !== 'k') ids.add(v); return v; });
     const no = [...ids].filter((e) => !S[e]); if (no.length) wa.push(`HA에 없는 엔티티 ${no.length}개: ${no.slice(0, 8).join(', ')}`);
