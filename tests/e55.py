@@ -28,5 +28,10 @@ with sync_playwright() as pw:
     p.evaluate(MK,[{**BASE,'rooms':[*BASE['rooms'],{'id':'b','name':'침실','rects':[[5,0,9,4]]}],'furniture':F},[st('climate.t%d'%i,'heat',current_temperature=21,temperature=22) for i in range(4)]]); p.evaluate("()=>{const v=cw.v;window.PG=[];let x=0;Object.defineProperty(v,'pg',{configurable:true,get:()=>x,set:(q)=>{x=q;PG.push(q)}})}"); p.wait_for_function("cw.v?.up")
     r=p.evaluate("UP"); big=[u for u in r if u[0]==874*880]; ok('온도조절기 넉 대의 같은 앞면 그림은 한 번만 올림',len(big)==1,len(big)); ok('손바닥만 한 기기에 큰 그림을 쓰지 않음',max(u[0] for u in r)<=1024*1024,max(u[0] for u in r)); ok('무늬는 CPU 쪽 캔버스에서 뒤집어 둔 채로 올림',all(u[1] and not u[2] for u in r),[u for u in r if not u[1] or u[2]][:4])
     r=p.evaluate("PG"); ok('막대가 뒤로 가지 않고, 그래픽 준비 동안에도 나아감',r==sorted(r) and len([x for x in r if .62<x<.93])>=2 and r[-1]<=.97,r[-14:])
+    # 8. 거울의 셰이더도 물건마다 나눠 준비하고, 커튼이 다 움직인 뒤에는 다시 그리지 않음
+    r=p.evaluate("()=>{const v=cw.v,R=v.R,rt=v.sun.shadow.map,L=[],o=R.compile;R.compile=(...a)=>{L.push(R.getRenderTarget()===rt);return o.apply(R,a)};let y=0;const g=v.warmC(new Set(),rt);let free=true;for(let q=g.next();!q.done;q=g.next()){y++;free=free&&R.getRenderTarget()!==rt}delete R.compile;return [y,L.length,L.every(Boolean),free,Math.max(...[1])]}")
+    ok('거울에 비칠 셰이더를 물건마다 나눠 준비하고, 쉬는 사이에는 화면을 돌려놓음',r[1]>3 and r[0]>=r[1] and r[2] and r[3],r)
+    settle(p); r=p.evaluate("async()=>{const v=cw.v,D={v:.5,t:.5,live:()=>window.LV,set(x){D.v=x}};window.LV=.5;v.doors.push(D);const run=async(n)=>{let k=0;const o=v.tick;v.tick=function(...a){k++;return o.apply(this,a)};v.dirty();for(let i=0;i<n;i++){if(window.MV)LV+=.004;await new Promise(requestAnimationFrame)}delete v.tick;return k};await run(5);const a=await run(30);window.MV=1;const b=await run(30);v.doors.pop();window.MV=0;return [a,b]}")
+    ok('다 움직인 커튼은 실제 상태를 기다리는 동안 다시 그리지 않고, 움직이는 동안은 계속 그림',r[0]<=4 and r[1]>=15,r)
     b.close()
 print('실패',bad); sys.exit(1 if bad else 0)
