@@ -133,6 +133,7 @@ M = [
     ('M154', E, "isDead(t1) || t1.state === 'unknown' ? '' : t1.state", 't1?.state', '상태 센서가 끊기면 디스크 이상으로 알림', 'e55'),
     ('M155', E, "if (q !== D.q) go = true;", "go = true;", '다 움직인 커튼을 기다리는 동안 계속 다시 그림', 'e55'),
     ('M156', E, "if (rt) R.setRenderTarget(rt, 0); try", "try", '거울용 셰이더를 미리 준비하지 못함', 'e55'),
+    ('M157', E, "{ clearTimeout(this.scT); this.scT = 0; this.scl(sw", "clearTimeout(this.scT); this.scT = 0; { this.scl(sw", '팬이 도는 동안 화면이 흐릿한 채로 남음', 'e55'),
     ('M147', S, '(r !== v && keep?.(k, v, i) ? v : r)', 'r', '옆으로 옮기면 원래 높이가 바뀜', 'e54'),
     ('M131', E, "if (id && isDead(this.st(id))) {", "if (false) {", '끊긴 기기에 취소·되돌리기로 명령이 나감', 'e51'),
     ('M118', E, "if (v.d !== 'light' && this.qk(v) && this.can(v)) return this.act(v);", "", '짧게 눌러 켜고 끄는 옵션이 안 먹음', 'e51'),

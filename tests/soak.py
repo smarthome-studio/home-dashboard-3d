@@ -1,7 +1,9 @@
 """하루 종일 켜 둔 벽 태블릿을 흉내 냄 (전체 시험에는 안 들어감, 오래 걸림)
-   쓰는 법: python3 soak.py [무관한 기기 수=5000] [시간=24]
+   쓰는 법: python3 soak.py [무관한 기기 수=5000] [시간=24] [idle]
+   idle: 대기 화면(천천히 도는 집)을 켜 둔 채로. 아침저녁으로 깨우고, 밤에는 시계만 보이는 모습으로. 없으면 대기 화면을 끈 채로 탭과 팝업을 오감
    브라우저 시계를 1분씩 넘기며 분당 100번 상태를 바꾸고, 탭·팝업·화면 이동·HA 끊김을 섞음. 전력 카드 포함, 3D도 실제로 그림"""
 import sys, time
+IDLE='idle' in sys.argv; sys.argv=[a for a in sys.argv if a!='idle']
 from et import *
 N=int(sys.argv[1]) if len(sys.argv)>1 else 5000; HR=int(sys.argv[2]) if len(sys.argv)>2 else 24
 c=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/fixtures/auto.json')); bad=[]
@@ -25,11 +27,17 @@ with sync_playwright() as pw:
         for _ in range(2): cd.send('HeapProfiler.collectGarbage')
         m={x['name']:x['value'] for x in cd.send('Performance.getMetrics')['metrics']}; g=p.evaluate("()=>{const i=card.v.R?.info;return i?[i.memory.geometries,i.memory.textures,i.programs.length]:[0,0,0]}")
         return [round(m['JSHeapUsedSize']/1e6,1),int(m['Nodes']),int(m['JSEventListeners'])]+g
-    TB=[('room',''),('조명',''),('온도','t'),('etc',''),('info','')]; L=[]; t0=time.time()
+    TB=[('room',''),('조명',''),('온도','t'),('etc',''),('info','')]; L=[]; FR=[]; t0=time.time()
     for h in range(HR):
         p.evaluate("()=>{T=0;C=0;mx=0}")
         for m in range(60):
             p.evaluate("()=>{off+=6e4;card.v.pulse?.();card.v.clk?.()}"); p.evaluate(PUSH,100)
+            if IDLE:
+                if m==0: p.evaluate("(h)=>{card.v.wake();card.v.sleep()}",h)  # 밤(23~6시)에는 카드가 스스로 검은 화면으로
+                p.evaluate("()=>new Promise(r=>setTimeout(r,120))")  # 실제로 도는 동안
+                if m==30: FR.append(p.evaluate("async()=>{const i=card.v.R.info.render,a=i.frame,t=RP();await new Promise(r=>setTimeout(r,1500));return [card.v.slp?card.v.slp.bk?'밤':'도는 중':'깨어남',Math.round((i.frame-a)/(RP()-t)*1000)]}"))
+                if m in(40,42): p.evaluate("(on)=>{if(!on){window.S1=S;const u={...S};for(const d of card.v.devs)u[d.e]={...u[d.e],state:'unavailable'};S=u}else S=S1;card.hass={...HB,states:S,connected:on}}",m==42)
+                continue
             if m%6==0: p.evaluate("(t)=>card.v.goTab(t[0],t[1])",list(TB[(m//6)%5]))
             if m%15==7: p.evaluate("(i)=>{const d=card.v.devs[i%card.v.devs.length];card.v.more(d.e)}",h*4+m//15)
             if m%15==9: p.evaluate("()=>card.v.popEnd(true)")
@@ -38,9 +46,12 @@ with sync_playwright() as pw:
             if m==42: p.evaluate("()=>{window.OFF=false;S=S1;card.hass={...HB,states:S}}")          # HA 재시작
             if m%10==0: settle(p,60)
         if h%8==7: p.evaluate("()=>{card.v.teardown();card.v.start()}"); p.wait_for_function("card.v.up",timeout=120000)   # 오래 떠났다 다시 옴
+        if IDLE: p.evaluate('()=>card.v.wake()')
         p.evaluate("()=>card.v.goTab('room','')"); settle(p,500); x=mem(); r=p.evaluate("()=>[+(T/C).toFixed(2),+mx.toFixed(1)]"); L.append(x); print(f'{h+1:2}시간  메모리 {x[0]}MB  DOM {x[1]}  리스너 {x[2]}  모양 {x[3]} 그림 {x[4]} 셰이더 {x[5]}  갱신 평균 {r[0]}ms 최대 {r[1]}ms',flush=True)
     a,z=L[min(2,len(L)-1)],L[-1]; print('걸린 시간',int(time.time()-t0),'초, HA에 물은 횟수',p.evaluate('WS'))
     ok('메모리가 늘지 않음',z[0]<a[0]*1.15+1,(a[0],z[0])); ok('화면 요소·리스너가 늘지 않음',z[1]<a[1]*1.2+200 and z[2]<a[2]*1.2+100,(a[1:3],z[1:3])); ok('그래픽 자원이 늘지 않음',z[3]<=a[3]*1.05+5 and z[4]<=a[4]+5,(a[3:],z[3:]))
     ok('에너지 설정은 5분에 한 번을 넘지 않게 물음',p.evaluate("WS['energy/get_prefs']||0")<=HR*13+5); p.evaluate("()=>card.v.goTab('info')"); settle(p,1500); t=p.evaluate("card.v.icC.elec?.innerText.replace(/\\s+/g,' ')||''"); ok('하루 뒤에도 전력 카드가 보임','W' in t,t[:120])
+    if IDLE: n=[f for k,f in FR if k=='밤']; d=[f for k,f in FR if k=='도는 중']; print('   1초에 그린 장수: 도는 중',d,'밤',n); ok('대기 화면 동안 집이 돌고, 밤에는 3D를 거의 안 그림',(not d or min(d)>0) and (not n or max(n)<=2),FR)
+    else: p.evaluate("()=>card.v.goTab('room','')"); settle(p,1500); f=p.evaluate('async()=>{const i=card.v.R.info.render,a=i.frame;await new Promise(r=>setTimeout(r,3000));return i.frame-a}'); ok('대기 화면을 끄고 가만히 두면 다시 그리지 않음',f<=2,f)
     ok('화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3]); b.close()
 print('실패',bad); sys.exit(bool(bad))

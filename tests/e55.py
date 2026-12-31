@@ -33,5 +33,10 @@ with sync_playwright() as pw:
     ok('거울에 비칠 셰이더를 물건마다 나눠 준비하고, 쉬는 사이에는 화면을 돌려놓음',r[1]>3 and r[0]>=r[1] and r[2] and r[3],r)
     settle(p); r=p.evaluate("async()=>{const v=cw.v,D={v:.5,t:.5,live:()=>window.LV,set(x){D.v=x}};window.LV=.5;v.doors.push(D);const run=async(n)=>{let k=0;const o=v.tick;v.tick=function(...a){k++;return o.apply(this,a)};v.dirty();for(let i=0;i<n;i++){if(window.MV)LV+=.004;await new Promise(requestAnimationFrame)}delete v.tick;return k};await run(5);const a=await run(30);window.MV=1;const b=await run(30);v.doors.pop();window.MV=0;return [a,b]}")
     ok('다 움직인 커튼은 실제 상태를 기다리는 동안 다시 그리지 않고, 움직이는 동안은 계속 그림',r[0]<=4 and r[1]>=15,r)
+    # 9. 느린 기기: 움직이는 동안 낮춘 해상도는 멈추면 되돌림. 팬이 도는 동안에도, 대기 화면에서 깨어난 뒤에도, 내렸다 다시 떠도
+    p.evaluate(MK,[{**BASE,'devices':[{'e':'fan.c','r':'a','n':'실링팬','p':[2,2]}],'furniture':[{'k':'fan','x':2,'z':2,'e':'fan.c'}]},[st('fan.c','on',percentage=50)]]); p.wait_for_function("cw.v?.up"); ok('시험용 팬이 돎',p.evaluate("cw.v.fans.length===1&&!!cw.v.fanV(cw.v.fans[0])"))
+    BACK="async(f)=>{const v=cw.v;v.qm1=.6;f==='slp'&&v.sleep();if(f==='slp')await new Promise(r=>setTimeout(r,300));let low=f==='slp'&&v.sc1<1;f==='slp'?v.wake():(v.goal.th+=.6,v.dirty());const t=performance.now();while(performance.now()-t<9000){await new Promise(requestAnimationFrame);if(v.sc1<1)low=true;else if(low)return [low,v.sc1]}return [low,v.sc1]}"
+    for k,n in (('turn','집을 돌린 뒤'),('slp','대기 화면에서 깨어난 뒤')): r=p.evaluate(BACK,k); ok(f'팬이 도는 동안에도 {n} 다시 선명해짐',r==[True,1],r)
+    p.evaluate("()=>{const v=cw.v;v.qm1=.6;v.goal.th+=.5;v.dirty()}"); p.wait_for_function("cw.v.sc1<1"); p.evaluate("()=>{cw.v.teardown();cw.v.start()}"); p.wait_for_function("cw.v.up"); r=p.evaluate(BACK,'turn'); ok('내렸다 다시 떠도 선명해짐',r==[True,1],r)
     b.close()
 print('실패',bad); sys.exit(1 if bad else 0)
