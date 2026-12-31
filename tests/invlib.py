@@ -175,7 +175,7 @@ class Hand:
             n0 = 0 if hold else p.evaluate('window.CMD?CMD.length:0'); p.mouse.move(x, y); p.mouse.down(); hold and p.wait_for_timeout(hold); p.mouse.up()
             # 느린 컴퓨터에서는 누름과 뗌 사이가 1.3초를 넘기도 함. 그러면 카드에게는 정말 길게 누른 것이므로, 그때 나간 명령에 적어 둠 (사람의 손가락은 운영체제가 시각을 재므로 이런 일이 없음)
             if not hold:
-                ms = p.evaluate('(n)=>{const q=__h3d.held();if(q&&q.ms>=1200)for(const c of (window.CMD||[]).slice(n))c.slow=q.ms;return q?q.ms:0}', n0); s.slow = getattr(s, 'slow', 0) + (ms >= 1200)
+                ms = p.evaluate('(n)=>{const q=window.__h3d?.held?.();if(q&&q.ms>=1200)for(const c of (window.CMD||[]).slice(n))c.slow=q.ms;return q?q.ms:0}', n0); s.slow = getattr(s, 'slow', 0) + (ms >= 1200)
     def finger(s, x, y, ms, drift=0):
         """손가락으로 ms 동안 누르고 있다 뗌 (drift를 주면 누르다가 그만큼 밀림). 누르는 시간 자체가 시험하는 값이라 그만큼 기다림"""
         if not getattr(s, 'cdp', None): s.cdp = s.p.context.new_cdp_session(s.p)
@@ -197,6 +197,12 @@ class Hand:
         if c.get('off'):
             s.seen[c['key'] + sfx] = 1; c = next((e for e in p.evaluate(SEEJS, c['key']) if e['key'] == c['key'] and not e.get('off')), None)
             if not c: return True
+        # 목록이 미끄러지거나 창이 닫히는 중이면 본 자리와 누를 자리가 달라져 엉뚱한 것을 누름. 두 번 이어서 같은 자리에 있을 때 누름
+        for _ in range(40):
+            p.evaluate("()=>new Promise(r=>requestAnimationFrame(r))"); m = next((e for e in p.evaluate(SEEJS) if e['key'] == c['key'] and not e.get('off')), None)
+            if not m: s.prev = set(); return True
+            same = abs(m['x'] - c['x']) + abs(m['y'] - c['y']) < 1; c = m
+            if same: break
         s.seen[c['key'] + sfx] = 1; s.log.append(c['key'] + sfx)
         try:
             if hold: s.press(c['x'], c['y'], hold)

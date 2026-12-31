@@ -127,8 +127,9 @@ def run(pw, hn, sn, deep):
                 h.press(x['x'], x['y'])
                 try: settle(p, "!!card.v.rp", 15000)
                 except Exception: why.append(['눌러도 안 들어감', x, *look()]); return
+            if not prep: p.evaluate("()=>{const v=card.v,o=v.rpClose;window.addEventListener('pointerdown',e=>window.PT=String(e.composedPath()[0]?.outerHTML).slice(0,160),true);v.rpClose=function(...a){window.RC=[new Error().stack.split('\\n').slice(2,5).map(x=>x.trim().slice(0,90)),window.PT];delete v.rpClose;return o.apply(v,a)}}")
             did.append(1); p.evaluate('CMD.length=0'); h2 = Hand(p, touch, dialogs=False); h2.roam(22 if deep else 15, ('집 고치기', '되돌려보기', '실시간으로', *(() if prep else ('|정보|',)))); holds(1600, 3 if deep else 2, also_new=2 if prep else 0); E_.extend(take(tag))  # 정보 탭을 누르면 되돌려보기가 닫히고 지금 화면이 됨(정한 동작). 그 뒤의 명령은 정상이므로 여기서는 누르지 않음
-            if not prep and not p.evaluate('!!card.v.rp'): out.append(['누르는 사이 되돌려보기가 닫힘', h2.log[-6:]])
+            if not prep and not p.evaluate('!!card.v.rp'): out.append(['누르는 사이 되돌려보기가 닫힘', h2.log[-6:], p.evaluate('window.RC')])
         each_room(efn); VE = judge(E_, c, st0, ents, quiet=True)
         ok(N + f'{tag}에는 무엇을 눌러도 명령이 나가지 않음', bool(did) and not out and not VE['나가면 안 되는 때'], out or VE['나가면 안 되는 때'][:4] or ['그 상태로 들어가지 못함', why])
     # F. 편집 화면의 3D로 보기(미리보기)에서는 실제 기기를 움직이지 않음
