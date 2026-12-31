@@ -20,12 +20,14 @@ if A[:2]==['release','delete-asset']:
 if A[0]=='api': print('\\n'.join(f'{d} {n}' for n,d in S['a'].items()));sys.exit()
 sys.exit(9)
 '''
-def go(tag='v9.9.9',ver='9.9.9',fail='',have={},extra=None,tags=('v9.9.9',)):
+def go(tag='v9.9.9',ver='9.9.9',fail='',have={},extra=None,tags=('v9.9.9',),sha=None,move=False,drop=None):
     d=tempfile.mkdtemp(); g=d+'/repo'; os.makedirs(g+'/dist'); [shutil.copy(R+'/dist/'+f,g+'/dist') for f in os.listdir(R+'/dist')]
-    json.dump({'version':ver},open(g+'/package.json','w')); extra and open(g+'/dist/'+extra,'w').write('x')
-    q=lambda *a: subprocess.run(['git','-C',g,'-c','user.name=t','-c','user.email=t@t',*a],check=True,capture_output=True); q('init','-q'); q('add','-A'); q('commit','-qm','t'); [q('tag',t) for t in tags]
+    json.dump({'version':ver},open(g+'/package.json','w')); extra and open(g+'/dist/'+extra,'w').write('x'); drop and os.remove(g+'/dist/'+drop)
+    q=lambda *a: subprocess.run(['git','-C',g,'-c','user.name=t','-c','user.email=t@t',*a],check=True,capture_output=True); q('init','-q'); q('add','-A'); q('commit','-qm','t'); [q('tag',t) for t in tags]; at=q('rev-parse','HEAD').stdout.decode().strip()
+    if move=='annotated': q('tag','-d',tags[0]); q('tag','-a',tags[0],'-m','t')
+    elif move: open(g+'/dist/home-dashboard-3d.js','a').write('//'); q('commit','-qam','m'); q('tag','-f',tags[0])  # 확인한 뒤에 태그가 옮겨짐
     os.makedirs(d+'/bin'); open(d+'/bin/gh','w').write(GH); os.chmod(d+'/bin/gh',0o755); json.dump({'a':dict(have),'log':[],'seen':[]},open(d+'/s.json','w')); w=d+'/w'; os.makedirs(w)
-    r=subprocess.run(['bash','--noprofile','--norc','-eo','pipefail','-c',RUN],cwd=w,capture_output=True,text=True,env={'PATH':d+'/bin:'+os.environ['PATH'],'HOME':d,'STORE':d,'FAIL':fail,'TAG':tag,'GH_REPO':'a/b','GH_TOKEN':'x','SOURCE':g,'GITHUB_STEP_SUMMARY':d+'/sum'})
+    r=subprocess.run(['bash','--noprofile','--norc','-eo','pipefail','-c',RUN],cwd=w,capture_output=True,text=True,env={'PATH':d+'/bin:'+os.environ['PATH'],'HOME':d,'STORE':d,'FAIL':fail,'TAG':tag,'SHA':at if sha is None else sha,'GH_REPO':'a/b','GH_TOKEN':'x','SOURCE':g,'GITHUB_STEP_SUMMARY':d+'/sum'})
     s=json.load(open(d+'/s.json')); s['code']=r.returncode; s['out']=r.stdout+r.stderr; s['pwn']=os.path.exists(w+'/pwn') or os.path.exists(d+'/pwn'); shutil.rmtree(d); return s
 M='home-dashboard-3d.js'; ALL=sorted(os.listdir(R+'/dist'))
 whole=lambda s: all(M not in x or x==ALL for x in s['seen'])   # 본체가 보이는 순간에는 늘 전부 있어야 함
@@ -36,9 +38,13 @@ X=[x for x in ALL if x!=M][0]; s=go(fail='bad:'+X); ok('나머지 파일이 틀�
 s=go(have={M:'sha256:o','home-dashboard-3d.zip':'sha256:z'}); ok('모르는 파일이 있으면 붙어 있던 것도 건드리지 않고 이름을 알려 줌',s['code']!=0 and not s['seen'] and 'home-dashboard-3d.zip' in s['out'],s)
 s=go(have={'home-dashboard-3d.zip':'sha256:z'}); ok('모르는 첨부 파일이 있으면 본체를 붙이지 않음',s['code']!=0 and M not in s['a'],s)
 s=go(ver='9.9.8'); ok('버전을 안 올렸으면 멈춤',s['code']!=0 and not s['seen'],s['out'])
+for x in ('home-dashboard-3d-extra.js','a b.js'): s=go(extra=x); ok(f'정해진 여섯 개 말고 js가 더 있으면 멈춤 {x!r}',s['code']!=0 and not s['seen'] and '여섯 개' in s['out'],s['out'])
+for x in ALL: s=go(drop=x); ok('하나라도 빠지면 멈춤 '+x,s['code']!=0 and not s['seen'],s['out'])
+s=go(move=True); ok('확인한 뒤 태그가 옮겨졌으면 멈춤',s['code']!=0 and not s['seen'] and '옮겨졌습니다' in s['out'],s['out']); s=go(move='annotated'); ok('설명이 든 태그도 붙음',s['code']==0 and sorted(s['a'])==ALL,s['out'])
+for x in ('','main','v9.9.9','0'*40,'a'*39,'$(touch pwn)'): s=go(sha=x); ok('이상한 커밋 번호 '+repr(x),s['code']!=0 and not s['seen'] and not s['pwn'],s['out'])
 s=go(extra='secret.txt'); ok('dist에 다른 파일이 있으면 멈춤',s['code']!=0 and not s['seen'],s['out'])
 for t in ('$(touch pwn)','v1.0.0;touch pwn','v1.0.0\ntouch pwn','--help','../../x','main',''): s=go(tag=t); ok('이상한 태그 '+repr(t),s['code']!=0 and not s['seen'] and not s['pwn'],s['out'])
-V=Y['jobs']['verify']; VR=V['steps'][0]['run']
+V=Y['jobs']['verify']; VS=V['steps']; VR='\n'.join(q['run'] for q in VS)
 def ver(case):  # 태그가 main의 코드인지, dist가 src와 같은지. npm은 흉내(설치는 넘기고, build는 src를 dist로 복사)
     d=tempfile.mkdtemp(); g=d+'/repo'; os.makedirs(g+'/dist'); os.makedirs(g+'/src'); q=lambda *a: subprocess.run(['git','-C',g,'-c','user.name=t','-c','user.email=t@t',*a],check=True,capture_output=True)
     w=lambda p,x: open(g+'/'+p,'w').write(x); w('src/a.js','1'); w('dist/a.js','1' if case!='dist' else '2'); q('init','-q','-b','main'); q('add','-A'); q('commit','-qm','a')
@@ -47,10 +53,16 @@ def ver(case):  # 태그가 main의 코드인지, dist가 src와 같은지. npm�
     if case=='later': w('src/a.js','4'); w('dist/a.js','4'); q('commit','-qam','c')
     if case=='main 없음': q('branch','-m','main','old')
     os.makedirs(d+'/bin'); open(d+'/bin/npm','w').write('#!/bin/sh\n[ "$1" = run ] && cp src/a.js dist/a.js; exit 0\n'); os.chmod(d+'/bin/npm',0o755); os.makedirs(d+'/w')
-    r=subprocess.run(['bash','--noprofile','--norc','-eo','pipefail','-c',VR],cwd=d+'/w',capture_output=True,text=True,env={'PATH':d+'/bin:'+os.environ['PATH'],'HOME':d,'TAG':'v9.9.9' if case!='태그' else '--help','SOURCE':'file://'+g}); shutil.rmtree(d); return r.returncode,r.stdout+r.stderr
-for c in ('그대로','later'): x=ver(c); ok('main에 있는 태그는 통과 '+c,x[0]==0,x)
+    at=q('rev-parse','v9.9.9^{commit}').stdout.decode().strip(); out='';sha=''
+    for i,z in enumerate(VS):  # GitHub처럼 단계마다 셸과 GITHUB_OUTPUT을 따로 줌. 앞 단계가 실패하면 멈춤
+        o=d+f'/out{i}'; open(o,'w').close(); r=subprocess.run(['bash','--noprofile','--norc','-eo','pipefail','-c',z['run']],cwd=d+'/w',capture_output=True,text=True,env={'PATH':d+'/bin:'+os.environ['PATH'],'HOME':d,'TAG':'v9.9.9' if case!='태그' else '--help','SOURCE':'file://'+g,'SHA':sha,'GITHUB_OUTPUT':o}); out+=r.stdout+r.stderr
+        if r.returncode: break
+        if z.get('id')=='pin': sha=dict(l.split('=',1) for l in open(o).read().split())['sha']
+    shutil.rmtree(d); return r.returncode,out,sha==at
+for c in ('그대로','later'): x=ver(c); ok('main에 있는 태그는 통과하고 그 커밋을 넘김 '+c,x[0]==0 and x[2],x)
 for c in ('branch','dist','main 없음','태그'): x=ver(c); ok('붙이지 않고 멈춤 '+c,x[0]!=0,x)
 ok('확인하는 작업에는 권한이 없고, 통과해야 붙임',V['permissions']=={} and J['needs']=='verify' and 'token' not in str(V).lower() and '${{' not in VR)
+ok('커밋 번호는 저장소의 코드를 돌리기 전 단계에서 정하고 그대로 넘김',VS[0]['id']=='pin' and 'npm' not in VS[0]['run'] and 'GITHUB_OUTPUT' not in VS[1]['run'] and V['outputs']=={'sha':'${{ steps.pin.outputs.sha }}'} and VS[1]['env']['SHA']=='${{ steps.pin.outputs.sha }}' and J['steps'][0]['env']['SHA']=='${{ needs.verify.outputs.sha }}')
 ok('다른 코드를 안 씀','uses:' not in T and not __import__('re').search(r'\b(npm|npx|curl|wget|node|pip3?|python3?|eval|source)\b',RUN))
 ok('셸에 값을 직접 끼워 넣지 않음','${{' not in RUN); ok('권한은 릴리즈 하나뿐',Y['permissions']=={} and J['permissions']=={'contents':'write'})
 ok('외부 사람이 시작할 수 없음',sorted(Y[True])==['release','workflow_dispatch'] and Y[True]['release']=={'types':['published']}); ok('붙일 파일은 정해진 여섯 개',len(ALL)==6 and all(f.endswith('.js') for f in ALL),ALL)

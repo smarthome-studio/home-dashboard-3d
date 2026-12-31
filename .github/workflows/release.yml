@@ -5,6 +5,8 @@
 #   붙이는 도중에 설치해도 일부만 받는 일이 없습니다.
 # - 하나라도 다르면 본체부터 도로 지웁니다. 그러면 예전처럼 저장소의 dist로 설치됩니다.
 # - 붙이기 전에 다른 작업(verify)이 태그가 main에 있는 코드인지, dist가 src로 만든 것과 같은지 봅니다. 저장소의 코드를 실행하므로 권한을 하나도 주지 않습니다.
+# - 확인한 커밋의 번호를 붙이는 작업에 넘깁니다. 그 사이 태그가 다른 코드로 옮겨졌으면 붙이지 않습니다.
+# - 붙이는 파일은 아래 FILES의 여섯 개뿐입니다. 하나라도 더 있거나 빠졌으면 멈춥니다. 카드 파일을 더하거나 뺄 때 함께 고치세요.
 # - 붙이는 작업(attach)은 외부 액션과 패키지를 쓰지 않고, 저장소의 코드도 실행하지 않습니다. 파일을 옮기기만 합니다.
 # - 저장소에서 릴리즈 변경 금지(immutable releases)를 켜면 게시한 뒤에 붙일 수 없으니 이 방식을 바꿔야 합니다.
 name: 릴리즈에 카드 파일 붙이기
@@ -29,8 +31,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: {}
+    outputs:
+      sha: ${{ steps.pin.outputs.sha }}
     steps:
-      - name: main의 코드인지, dist가 src와 같은지
+      # 저장소의 코드를 실행하기 전에 번호부터 정함. 뒤에 도는 코드가 바꿀 수 없게 단계를 나눔
+      - name: main의 코드인지, 어느 커밋인지
+        id: pin
         shell: bash
         env:
           SOURCE: ${{ github.server_url }}/${{ github.repository }}.git
@@ -43,14 +49,26 @@ jobs:
           cd src
           git fetch -q --filter=blob:none "$SOURCE" "refs/heads/main:refs/remotes/o/main" "refs/tags/$TAG:refs/tags/$TAG"
           git merge-base --is-ancestor "$TAG^{commit}" refs/remotes/o/main || die "$TAG가 main에 없는 코드입니다."
+          SHA=$(git rev-parse "$TAG^{commit}")
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "$TAG는 main에 있는 $SHA입니다"
+      - name: dist가 src와 같은지
+        shell: bash
+        env:
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}.git
+          SHA: ${{ steps.pin.outputs.sha }}
+        run: |
+          set -euo pipefail
+          die() { echo "::error::$1 파일을 붙이지 않았습니다. 설치는 저장소에서 됩니다"; exit 1; }
+          cd src
           git remote add origin "$SOURCE"
           git config remote.origin.promisor true
           git config remote.origin.partialclonefilter blob:none
-          git checkout -q "$TAG"
+          git checkout -q "$SHA"
           npm ci --no-audit --no-fund
           npm run build
           [ -z "$(git status --porcelain -- dist)" ] || die "dist가 src로 만든 것과 다릅니다."
-          echo "$TAG는 main에 있고 dist가 src와 같습니다"
+          echo "$SHA의 dist가 src와 같습니다"
   attach:
     needs: verify
     runs-on: ubuntu-latest
@@ -65,19 +83,24 @@ jobs:
           GH_REPO: ${{ github.repository }}
           SOURCE: ${{ github.server_url }}/${{ github.repository }}.git
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          SHA: ${{ needs.verify.outputs.sha }}
         run: |
           set -euo pipefail
           MAIN=home-dashboard-3d.js
+          FILES="$MAIN home-dashboard-3d-assets.js home-dashboard-3d-editor.js home-dashboard-3d-glb.js home-dashboard-3d-guide.js home3d-three.min.js"
           die() { echo "::error::$1"; exit 1; }
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "태그 이름이 v1.2.3 모양이 아닙니다"
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "확인한 커밋의 번호를 받지 못했습니다"
 
           git init -q src
           git -C src fetch -q --depth 1 "$SOURCE" "refs/tags/$TAG"
-          git -C src checkout -q FETCH_HEAD
+          [ "$(git -C src rev-parse 'FETCH_HEAD^{commit}')" = "$SHA" ] || die "확인한 뒤에 $TAG가 다른 코드로 옮겨졌습니다"
+          git -C src checkout -q "$SHA"
           cd src
           [ "v$(jq -r .version package.json)" = "$TAG" ] || die "package.json의 버전이 $TAG와 다릅니다"
           [ -s "dist/$MAIN" ] || die "dist/$MAIN이 없습니다"
           [ -z "$(find dist -mindepth 1 \( -not -type f -o -not -name '*.js' -o -size 0 \))" ] || die "dist에 카드 파일이 아닌 것이 있습니다"
+          diff <(printf '%s\n' $FILES | sort) <(ls -A dist | sort) || die "dist의 파일이 정해진 여섯 개와 다릅니다"
           cd dist
           sha256sum -- *.js | sed 's/^\([0-9a-f]*\)  /sha256:\1 /' | sort > ../want.txt
 
