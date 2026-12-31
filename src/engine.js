@@ -1401,15 +1401,22 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     const C = this.ck, v = C.L[C.i]; this.hT.textContent = '하나씩 확인'; const x = el('button', 'ib', icon('mdi:close')); x.setAttribute('aria-label', '그만하기'); x.onclick = () => this.pick(null); this.hd.insertBefore(x, this.fold);
     this.bd.append(el('div', 'pg', $h`${C.L.map((_, i) => $h`<i class="${i < C.i ? 'd' : i === C.i ? 'c' : ''}"></i>`)}`));
     const b = (t, f, k = '') => { const q = el('button', k, t); q.onclick = f; return q; }, row = (k, ...q) => { const w = el('div', 'br' + k); w.append(...q); this.bd.append(w); };
-    if (!v) { const on = C.L.filter((q) => this.on(q)), un = C.L.filter((q) => this.unk(q)), nms = (L) => L.map((q) => `${this.room(q.r).name} ${q.n}`).join(', '); this.hS.textContent = '모두 확인했습니다'; this.bd.append(el('div', 'cc', $h`<h4>${on.length ? `${on.length}개가 켜져 있습니다` : un.length ? '알 수 없는 것이 있습니다' : '모두 꺼졌습니다'}</h4><p>${nms(on)}</p>${un.length ? $h`<p>상태를 알 수 없음: ${nms(un)}. 직접 확인해 주세요.</p>` : ''}`)); row('', b('마치기', () => this.pick(null), 'y')); row(' sm', b('이전으로', () => this.ckGo(C.L.length - 1))); return; }
+    if (!v) { this.hS.textContent = '모두 확인했습니다'; this.bd.append(C.z = el('div', 'cc')); C.zk = null; this.ckEnd(); row('', b('마치기', () => this.pick(null), 'y')); row(' sm', b('이전으로', () => this.ckGo(C.L.length - 1))); return; }
     const c = el('div', 'cc', $h`<h4></h4><p></p>`); c.firstChild.textContent = v.n; C.p = c.lastChild; this.bd.append(c); const door = v.d === 'binary_sensor' || v.d === 'lock';
     C.b = door ? null : b(v.confirm ? '길게 눌러 끄기' : '끄기', () => v.confirm || this.ckOff(v), 'y'); if (C.b && v.confirm) this.hold(C.b, () => (this.on(v) || this.unk(v)) && (() => this.ckOff(v))); row('', b(door ? '확인했습니다' : '그대로 두기', () => this.ckGo(C.i + 1), door ? 'y' : ''), ...(C.b ? [C.b] : [])); if (C.i) row(' sm', b('이전으로', () => this.ckGo(C.i - 1)));
   }
+  /* 확인하는 동안 켜졌는지 모르게 된 것. 끊긴 기기를 꺼졌다고 하지 않음 */
+  ckNo(v) { return this.unk(v) || (!this.pend[v.e] && !this.on(v) && (v.any ? Object.values(v.any) : [v.e]).some((id) => isDead(this.st(id)))); }
+  /* 마지막 요약. 확인하는 동안과 보고 있는 동안 바뀐 것, 그 사이 새로 켜진 것도 넣음 */
+  ckEnd() {
+    const C = this.ck, A = [...new Set([...C.L, ...this.ckList()])], on = A.filter((q) => this.on(q)), un = A.filter((q) => this.ckNo(q)), nms = (L) => L.map((q) => `${this.room(q.r).name} ${q.n}`).join(', ');
+    const t = $h`<h4>${on.length ? `${on.length}개가 켜져 있습니다` : un.length ? '알 수 없는 것이 있습니다' : '모두 꺼졌습니다'}</h4><p>${nms(on)}</p>${un.length ? $h`<p>상태를 알 수 없음: ${nms(un)}. 직접 확인해 주세요.</p>` : ''}`; if (C.zk !== `${t}`) { C.zk = `${t}`; put(C.z, t); }
+  }
   ckOff(v) { const C = this.ck; C.w = v; C.off.add(v.e); this.off(v, !!v.confirm); }
   ckUpd() {
-    const C = this.ck, v = C.L[C.i]; if (!v) return; const on = this.on(v), s = this.st(v.e), L = this.look(v); this.hS.textContent = `${C.i + 1} / ${C.L.length} · ${this.room(v.r).name}`; if (C.b) C.b.disabled = !(on || this.unk(v)) || !!this.pend[v.e];
-    C.p.textContent = this.pend[v.e] ? '끄는 중…' : this.unk(v) ? (C.b ? '켜졌는지 알 수 없습니다. 끄거나 직접 확인해 주세요.' : '상태를 알 수 없습니다. 직접 확인해 주세요.') : !on ? (v.d === 'binary_sensor' || v.d === 'lock' ? '닫혔습니다' : '꺼졌습니다') : v.d === 'binary_sensor' || v.d === 'lock' ? '열려 있습니다. 직접 닫아 주세요.' : `${L.t}${/켜짐|중/.test(L.t) ? '' : ' · 켜짐'}${s?.last_changed ? ` · ${when(Date.parse(s.last_changed))}부터` : ''}`;
-    if (C.w === v && !on) { C.w = null; const i = C.i; setTimeout(() => { if (this.ck === C && C.i === i) this.ckGo(i + 1); }, 700); }
+    const C = this.ck, v = C.L[C.i]; if (!v) return this.ckEnd(); const on = this.on(v), s = this.st(v.e), L = this.look(v), no = this.ckNo(v), dead = no && !this.unk(v); this.hS.textContent = `${C.i + 1} / ${C.L.length} · ${this.room(v.r).name}`; if (C.b) C.b.disabled = !(on || this.unk(v)) || !!this.pend[v.e];
+    C.p.textContent = this.pend[v.e] ? '끄는 중…' : no ? (dead ? '연결이 끊겨 상태를 알 수 없습니다. 직접 확인해 주세요.' : C.b ? '켜졌는지 알 수 없습니다. 끄거나 직접 확인해 주세요.' : '상태를 알 수 없습니다. 직접 확인해 주세요.') : !on ? (v.d === 'binary_sensor' || v.d === 'lock' ? '닫혔습니다' : '꺼졌습니다') : v.d === 'binary_sensor' || v.d === 'lock' ? '열려 있습니다. 직접 닫아 주세요.' : `${L.t}${/켜짐|중/.test(L.t) ? '' : ' · 켜짐'}${s?.last_changed ? ` · ${when(Date.parse(s.last_changed))}부터` : ''}`;
+    if (C.w === v && !on && !no) { C.w = null; const i = C.i; setTimeout(() => { if (this.ck === C && C.i === i) this.ckGo(i + 1); }, 700); }
   }
   /* ---------- 되돌려보기: st()가 그 시각의 기록을 돌려주므로 3D 전체가 그대로 과거를 보여 줌 ---------- */
   rpSt(id) {
