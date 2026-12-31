@@ -1021,6 +1021,8 @@ const AK = [
 const AR0 = { out: ['mdi:tree', '', 0, 3.1], bath: ['mdi:shower', 'btile', 1, 1.9], balcony: ['mdi:balcony', 'tile', 1, 1.6], closet: ['mdi:hanger', '', 1, 2], util: ['mdi:washing-machine', 'tile', 1, 1.9], entry: ['mdi:door', 'gtile', 1, 1.8], kitchen: ['mdi:silverware-fork-knife', '', 0, 2.8], living: ['mdi:sofa', '', 0, 3.6], hall: ['mdi:arrow-left-right', '', 1, 1.8], study: ['mdi:desk', '', 0, 2.9], master: ['mdi:bed-king', '', 0, 3.6], bed: ['mdi:bed', '', 0, 3.1] };
 const ROOM = /[방실룸]\s*\d*$|침실|아이|아기|손님|게스트|room|kid|guest|nursery/i;
 const kindOf = (n) => (AK.find(([, re]) => re.test(n)) || AK.at(-1))[0];
+/* n개를 한 줄에 놓을 때 k번째 자리. at에서 st 간격으로 놓되, 끝(hi)을 넘으면 벽 안에서 고르게 나눔. 한 점에 겹치지 않음 */
+const lineUp = (k, n, at, st, lo, hi) => { const s = Math.min(st, Math.max(0, hi - lo) / Math.max(1, n - 1)); return Math.max(lo, Math.min(at, hi - s * (n - 1))) + k * s; };
 const OPN = /^(door|window|opening|garage_door)$/;
 Object.assign(Home3dEditor.prototype, {
   /* 구역마다 집에 넣을 수 있는 기기 */
@@ -1084,9 +1086,9 @@ Object.assign(Home3dEditor.prototype, {
       /* 기기 */
       for (const [x, q] of P) {
         const r = RM.get(x), Q = x.dev.filter((e) => dom(e) === 'light'), nx = Math.ceil(Math.sqrt(Q.length)), nz = Math.ceil(Q.length / nx), used = {}; const at = (e, i) => {
-          const D = dom(e), k = (used[D] = (used[D] || 0) + 1) - 1, w = WN.get(x); if (D === 'light') { const j = Q.indexOf(e); return [q[0] + (((j % nx) + 0.5) / nx) * (q[2] - q[0]), q[1] + ((Math.floor(j / nx) + 0.5) / nz) * (q[3] - q[1])]; } if (TV.has(e)) return TV.get(e);
-          if (D === 'lock' && main) return [main.x, main.z + 0.12, 1.05]; if (D === 'cover' && w) return [clamp((w[0] + w[2]) / 2 + k * 0.6, q[0] + 0.1, q[2] - 0.1), clamp((w[1] + w[3]) / 2, q[1] + 0.1, q[3] - 0.1), 2]; if (D === 'camera') return [q[2] - 0.3, Math.min(q[1] + 0.3 + k * 0.4, q[3] - 0.1), 2.1]; if (D === 'climate') return [Math.min(q[0] + 0.4 + k * 0.5, q[2] - 0.1), q[1] + 0.25, 1.3];
-          return [clamp(q[0] + 0.5 + (i % 4) * 0.6, q[0] + 0.2, q[2] - 0.2), clamp(q[3] - 0.5 - Math.floor(i / 4) * 0.5, q[1] + 0.2, q[3] - 0.2)]; };
+          const D = dom(e), k = (used[D] = (used[D] || 0) + 1) - 1, n = ent(x, D).length, w = WN.get(x); if (D === 'light') { const j = Q.indexOf(e); return [q[0] + (((j % nx) + 0.5) / nx) * (q[2] - q[0]), q[1] + ((Math.floor(j / nx) + 0.5) / nz) * (q[3] - q[1])]; } if (TV.has(e)) return TV.get(e);
+          if (D === 'lock' && main) return [main.x, main.z + 0.12, 1.05]; if (D === 'cover' && w) { const V = w[3] - w[1] > w[2] - w[0], cx = clamp((w[0] + w[2]) / 2, q[0] + 0.1, q[2] - 0.1), cz = clamp((w[1] + w[3]) / 2, q[1] + 0.1, q[3] - 0.1); return V ? [cx, lineUp(k, n, cz, 0.6, q[1] + 0.1, q[3] - 0.1), 2] : [lineUp(k, n, cx, 0.6, q[0] + 0.1, q[2] - 0.1), cz, 2]; } if (D === 'camera') return [q[2] - 0.3, lineUp(k, n, q[1] + 0.3, 0.4, q[1] + 0.1, q[3] - 0.1), 2.1]; if (D === 'climate') return [lineUp(k, n, q[0] + 0.4, 0.5, q[0] + 0.1, q[2] - 0.1), q[1] + 0.25, 1.3];
+          const nr = Math.ceil(x.dev.length / 4); return [lineUp(i % 4, 4, q[0] + 0.5, 0.6, q[0] + 0.2, q[2] - 0.2), lineUp(nr - 1 - Math.floor(i / 4), nr, q[3] - 0.5 - (nr - 1) * 0.5, 0.5, q[1] + 0.2, q[3] - 0.2)]; };
         x.dev.forEach((e, i) => { const p = at(e, i), v = this.mkDev(e, r, r3(p[0]), r3(p[1])); if (dom(e) === 'camera' && /^(master|bed|bath|closet)$/.test(x.k)) v.show = 'off'; if (p[2] != null) v.p[2] = p[2]; d.devices.push(v); });
         const o = { room: r.id }, one = (D, k, f, y) => { const e = ent(x, D)[0], v = e && d.devices.find((b) => b.e === e); if (!v || f?.(e) === false) return; const g = put(k, v.p[0], v.p[1], 0, q, { ...o, ...y, set: { e } }); if (g) { v.p[0] = g.x; v.p[1] = g.z; } };
         one('vacuum', 'robot', null, { flat: 1 }); one('fan', 'fan', (e) => /실링|ceiling/i.test(this.nm(e) + e), { fly: 1, free: 1 }); { const e = ent(x, 'fan').find((b) => /실링|ceiling/i.test(this.nm(b) + b)), v = e && d.devices.find((b) => b.e === e), f = v && d.furniture.find((b) => b.e === e); if (f) { f.x = v.p[0] = r3(cx(q)); f.z = v.p[1] = r3(cz(q)); } }
