@@ -81,15 +81,23 @@ jobs:
           cp tests/fixtures/*.json /tmp/
           cd tests && python3 -u "$RUN"
   soak:
-    name: 하루치 연속 시험
+    name: ${{ matrix.name }}
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 하루치 연속 시험, idle: '' }
+          - { name: 하루치 연속 시험(대기 화면), idle: idle }
     steps:
       - *get
       - name: 기기 5,000대로 24시간치
         shell: bash
+        env:
+          IDLE: ${{ matrix.idle }}
         run: |
           set -euo pipefail
           cp tests/fixtures/*.json /tmp/
-          cd tests && python3 -u soak.py 5000 24
+          cd tests && python3 -u soak.py 5000 24 ${IDLE:+idle}

@@ -52,6 +52,6 @@ with sync_playwright() as pw:
     ok('메모리가 늘지 않음',z[0]<a[0]*1.15+1,(a[0],z[0])); ok('화면 요소·리스너가 늘지 않음',z[1]<a[1]*1.2+200 and z[2]<a[2]*1.2+100,(a[1:3],z[1:3])); ok('그래픽 자원이 늘지 않음',z[3]<=a[3]*1.05+5 and z[4]<=a[4]+5,(a[3:],z[3:]))
     ok('에너지 설정은 5분에 한 번을 넘지 않게 물음',p.evaluate("WS['energy/get_prefs']||0")<=HR*13+5); p.evaluate("()=>card.v.goTab('info')"); settle(p,1500); t=p.evaluate("card.v.icC.elec?.innerText.replace(/\\s+/g,' ')||''"); ok('하루 뒤에도 전력 카드가 보임','W' in t,t[:120])
     if IDLE: n=[f for k,f in FR if k=='밤']; d=[f for k,f in FR if k=='도는 중']; print('   1초에 그린 장수: 도는 중',d,'밤',n); ok('대기 화면 동안 집이 돌고, 밤에는 3D를 거의 안 그림',(not d or min(d)>0) and (not n or max(n)<=2),FR)
-    else: p.evaluate("()=>card.v.goTab('room','')"); settle(p,1500); f=p.evaluate('async()=>{const i=card.v.R.info.render,a=i.frame;await new Promise(r=>setTimeout(r,3000));return i.frame-a}'); ok('대기 화면을 끄고 가만히 두면 다시 그리지 않음',f<=2,f)
+    else: p.evaluate("()=>{const u={...S};for(const d of card.v.devs)if(u[d.e]&&d.e.startsWith('fan.'))u[d.e]={...u[d.e],state:'off'};S=u;card.hass={...HB,states:S};card.v.goTab('room','')}"); settle(p,1500); f=p.evaluate('async()=>{const i=card.v.R.info.render,a=i.frame;await new Promise(r=>setTimeout(r,3000));return i.frame-a}'); ok('대기 화면을 끄고 팬도 멈춘 채 가만히 두면 다시 그리지 않음',f<=2,f)
     ok('화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3]); b.close()
 print('실패',bad); sys.exit(bool(bad))
