@@ -23,6 +23,14 @@ with sync_playwright() as pw:
         return p.evaluate("[ed.tool?.g?.dm||null,ed.tool?.g?ed.hE.textContent||ed.say:ed.sd.querySelector('p[role=status].er').textContent]")
     r=go('/local/chair.glb'); ok('GLB를 읽고 실제 크기를 알려 줌',r[0] and all(abs(a-c)<.002 for a,c in zip(r[0],S)) and '0.50 × 0.60 × 1.05' in r[1],r)
     r=go('/local/chairmm.glb'); ok('밀리미터로 만든 파일은 미터로 바꿈',r[0] and all(abs(a-c)<.002 for a,c in zip(r[0],S)),r); r=go('/local/extimg.glb'); ok('밖의 그림을 가리키는 파일은 모양만 읽음',bool(r[0]),r)
+    # 먼저 누른 파일이 나중에 실패해도 지금 읽는 파일의 안내를 덮지 않음. 요청을 붙들어 순서를 정함
+    p.evaluate("()=>{ed.setTool(null);window.F0=fetch;window.HO={};window.fetch=(u,o)=>/late\\d/.test(u)?new Promise(r=>{HO[u]=()=>r(new Response('',{status:404}))}):F0(u,o)}"); i=p.get_by_label('파일 주소')
+    for u in ('/local/late1.glb','/local/late2.glb'): i.fill(u); B(p,'불러오기'); p.wait_for_function("(u)=>!!HO[u]",arg=u)
+    p.evaluate("()=>HO['/local/late1.glb']()"); settle(p,200); r=p.evaluate("ed.sd.querySelector('p[role=status]').textContent"); p.evaluate("()=>HO['/local/late2.glb']()"); p.wait_for_function("ed.sd.querySelector('p[role=status].er')"); p.evaluate("()=>{fetch=F0}"); ok('먼저 누른 파일의 늦은 실패가 지금 읽는 안내를 덮지 않음','읽고 있습니다' in r,r)
+    # 3D 파일이 부르는 그림도 /local/ 안의 것만. HA의 다른 주소는 부르지 않음
+    from PIL import Image; Image.new('RGB',(4,4),(200,30,30)).save(LOCAL+'tex.png'); n=len(REQ); L=[]
+    for k,x in enumerate(('/api/webhook/h3d','../api/h3d','/local/../api/h3d','/local/%2e%2e/api/h3d','/local/..%2fapi/h3d','/auth/h3d','tex.png')): glb(f'ref{k}.glb',S,img=x); r=go(f'/local/ref{k}.glb'); r[0] or L.append((x,r))
+    r=[x.split('/',3)[3] for x in REQ[n:] if x.startswith('http') and '.glb' not in x]; ok('3D 파일 안의 주소로 /local/ 밖을 부르지 않고, 옆의 그림은 읽음',not L and 'local/tex.png' in r and all(x.startswith('local/') for x in r),(L,r))
     for u,w in (('/local/draco.glb','압축된'),('/local/broken.glb','읽지 못했습니다'),('/local/html.glb','읽지 못했습니다'),('/local/empty.glb','모양이 없습니다'),('/local/big.glb','너무 복잡'),('/local/none.glb','파일이 없습니다')): r=go(u); ok(f'{u}: 까닭을 알려 주고 놓지 않음',r[0] is None and w in r[1],r)
     n=len(REQ)
     for u in ('http://evil.example/a.glb','//evil.example/a.glb','/\\evil.example/a.glb','/local/a.js','javascript:alert(1)',''): r=go(u); ok(f'주소 "{u}"는 받지 않음',r[0] is None and '/local/' in r[1],r)
