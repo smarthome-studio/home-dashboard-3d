@@ -32,6 +32,8 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 
 ## 고치는 순서
 
+버그를 찾거나 고치기 전에 [PROCESS.md](PROCESS.md)를 읽으세요. 다 찾은 뒤 원인별로 묶어 한 번에 고치고, 저장하기 전에 고친 것을 점검합니다.
+
 1. `npm ci` (설치 스크립트는 `.npmrc`가 막아 둠. 그대로 두세요)
 2. `src/`를 고침
 3. `npm run build` (0.3초). **빼먹으면 시험이 예전 `dist`를 봅니다**
