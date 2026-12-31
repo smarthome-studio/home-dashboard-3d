@@ -109,6 +109,7 @@ M = [
     ('M115', U, "this.c = { ...hk, ", "this.c = { ", '백업의 카드 자리가 안 돌아옴', 'e50'),
     ('M116', U, "this.wd = !!this.d.plan.auto || this.wk() !== this.w0;", "this.wd = !!this.d.plan.auto || this.wd;", '되돌린 뒤 원래 있던 창문을 지움', 'e50'),
     ('M117', U, "topY(p.f) > 0.1 /*", "p.f.k !== 'rug' /*", '매트 위 책상의 노트북이 떨어짐', 'e50'),
+    ('M131', E, "if (id && isDead(this.st(id))) {", "if (false) {", '끊긴 기기에 취소·되돌리기로 명령이 나감', 'e51'),
     ('M118', E, "if (v.d !== 'light' && this.qk(v) && this.can(v)) return this.act(v);", "", '짧게 눌러 켜고 끄는 옵션이 안 먹음', 'e51'),
     ('M119', E, "this.c.tap === 'toggle' && !(v.confirm &&", "this.c.tap === 'toggle' && !(false && v.confirm &&", '옵션을 켜면 끌 때 확인하는 기기에 길게 누르기가 없어짐', 'e51'),
     ('M120', E, "if (v.confirm && isOn(v.e, s)) return this.more(v.e, v);", "", '끌 때 확인하는 조명의 팝업을 못 엶', 'e51'),

@@ -812,6 +812,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   call(d, s, data = {}, id, held) {
     { const m = !held && this.mustHold(d, s, data, id); if (m) { this.toast(m); return Promise.resolve(false); } }
     if (this.h?.connected === false && this.h.connection) { this.toast('Home Assistant와 연결이 끊겼습니다. 연결되면 다시 눌러 주세요'); return Promise.resolve(false); }
+    /* 단추는 끊기면 잠기지만, "취소"나 "되돌리기"처럼 남아 있던 것과 늦게 도는 예약까지 여기서 막음 */ if (id && isDead(this.st(id))) { this.toast('기기의 연결이 끊겨 있어 보내지 않았습니다'); return Promise.resolve(false); }
     if (this.rp) { this.toast('되돌려보기 중에는 조작할 수 없습니다'); return Promise.resolve(); }
     if (id) { const to = /^(cover|vacuum)$/.test(d) ? '' : s === 'turn_on' || (s === 'set_hvac_mode' && data.hvac_mode !== 'off') ? 'on' : s === 'turn_off' || s === 'set_hvac_mode' ? 'off' : '', p = (this.pend[id] = { to: (to === 'on') === isOn(id, this.st(id)) ? '' : to }); setTimeout(() => { if (this.pend[id] !== p) return; delete this.pend[id]; this.sync(); if (p.to) this.toast(`${this.devs.find((v) => v.e === id)?.n || '기기'}: 아직 응답이 없습니다`); }, p.to ? (d === 'light' ? 6000 : 10000) : 4000); this.sync(); }
     const tl = d === 'cover' && /^(open|close|stop)_cover$/.test(s) && cvTilt(this.st(id)?.attributes?.supported_features);
@@ -858,6 +859,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     b.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 6) { clearTimeout(t); x = null; } });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { clearTimeout(t); x = null; });
     b.addEventListener('click', (e) => { clearTimeout(t); if (b.hx) { b.hx = false; return; } if (this.dragged()) return; if (held) { held = false; e.preventDefault(); return; } tap(e); });
+    /* 키보드로는 길게 누를 수 없으므로 Shift+Enter (메뉴 키는 contextmenu로 옴) */ b.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.shiftKey && !e.repeat) { e.preventDefault(); hold(); } });
     b.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(t); if (b.hd1 || held || this.dragged()) return; if (ms) return void setTimeout(hold); T = 0; held = this.gh = true; hold(); setTimeout(() => (held = false), 400); });
   }
 
@@ -1486,7 +1488,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   }
   rpUpd() {
     const R = this.rp, p = this.S.querySelector('.tt'); if (!p) return; const m = Math.round((Date.now() - R.t) / 6e4); p.firstChild.textContent = when(R.t); p.lastChild.textContent = `${m < 2 ? '방금' : m < 1440 ? mins(m) + ' 전' : `${Math.floor(m / 1440)}일 ${Math.floor((m % 1440) / 60)}시간 전`} · 보기 전용`; if (!R.D) return;
-    let e; for (const q of R.E) if (q.t <= R.t) e = q; else break; this.hS.textContent = e ? `${hm(e.t)} ${e.x}` : R.E.length ? '이 시각까지 변화 없음' : R.no ? '이날의 기록이 HA에 없습니다' : '이날은 변화가 없습니다'; if (R.hd) R.hd.style.left = ((R.t - R.t0) / (R.t1 - R.t0)) * 100 + '%';
+    let e; for (const q of R.E) if (q.t <= R.t) e = q; else break; this.hS.textContent = e ? `${hm(e.t)} ${e.x}` : R.E.length ? '이 시각까지 변화 없음' : R.no ? '이날의 기기 기록이 HA에 없습니다' : '이날은 변화가 없습니다'; if (R.hd) R.hd.style.left = ((R.t - R.t0) / (R.t1 - R.t0)) * 100 + '%';
   }
 
   /* ---------- 3D ---------- */

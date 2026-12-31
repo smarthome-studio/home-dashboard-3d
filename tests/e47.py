@@ -115,7 +115,7 @@ with sync_playwright() as pw:
     # 되돌려보기: 기록이 없는 날과 변화가 없는 날을 다르게 말함
     r=[]
     for h in ({},{'light.rp':[{'s':'on','a':{},'lu':1}]}): p.evaluate("(h)=>{window.WS0??=H.callWS;H.callWS=async(q)=>q.type.startsWith('history')?h:WS0(q)}",h); p.evaluate(MK,[{'type':T_,'rooms':R,'devices':[{'e':'light.rp','r':'a','n':'등','p':[2,2]}]},[st('light.rp','on')]]); p.wait_for_function("cw.v?.up"); p.evaluate("cw.v.rpOpen(3)"); settle(p,200); r.append(p.evaluate("cw.v.hS.textContent")); p.evaluate("cw.v.rpClose()")
-    p.evaluate("()=>{H.callWS=WS0}"); ok('기록이 없는 날과 변화가 없는 날을 다르게 말함',r==['이날의 기록이 HA에 없습니다','이날은 변화가 없습니다'],r)
+    p.evaluate("()=>{H.callWS=WS0}"); ok('기록이 없는 날과 변화가 없는 날을 다르게 말함',r==['이날의 기기 기록이 HA에 없습니다','이날은 변화가 없습니다'],r)
     # 그래픽을 잃은 채 다른 화면에 갔다 와도 다시 만듦
     p.evaluate("()=>{window.R1=cw.v.R0;R1.getContext().getExtension('WEBGL_lose_context').loseContext()}"); p.wait_for_function("R1.getContext().isContextLost()"); p.evaluate("cw.remove()"); real(p,4600,'잃은 뒤 다시 만드는 4초가 떠나 있는 동안 지나가게'); p.evaluate("document.body.append(cw)")
     try: p.wait_for_function("cw.v.up&&cw.v.R0&&cw.v.R0!==R1&&!cw.v.R0.getContext().isContextLost()",timeout=60000); r=True

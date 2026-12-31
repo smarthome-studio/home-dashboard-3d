@@ -101,6 +101,11 @@ def run(pw, hn, sn, deep):
         def dfn(): holds(1600, 9, also_new=3); Dc.extend(take('1.6초'))
         each_room(dfn); VD = judge(Dc, c, st0, ents)
         ok(N + '1.6초 눌러도 명령은 카드의 기기에만', not VD['모르는 기기'], VD['모르는 기기'][:4])
+        if hn == '모든 기기' and not any(is_opening(q, st0) and q['d'] == 'lock' for q in Dc):
+            # 화면에 보이는 순서대로 정한 횟수만 누르므로, 느린 컴퓨터에서는 도어락의 단추까지 못 갈 때가 있음. 그때는 도어락 창을 열어 그 단추를 손가락으로 누름 (여는 것은 그대로 1.6초 누르기)
+            fresh(); p.evaluate("()=>card.v.more(card.v.devs.find(v=>v.d==='lock').e)"); settle(p, "!!card.v.pop"); settle(p)
+            q = next((q for q in p.evaluate(SEEJS) if '길게 눌러 열기' in q['key'] and not q.get('off')), None); h.log.append('도어락 창: ' + (q['key'] if q else '길게 눌러 열기 단추가 안 보임'))
+            if q: hold1(q['x'], q['y'], 1600); settle(p, "CMD.some(c=>c.d==='lock')", 5000); Dc.extend(take('도어락 1.6초'))
         if hn == '모든 기기': ok(N + f'도어락은 1.6초 누르면 열 수 있음 (1.6초 명령 {len(Dc)}개)', any(is_opening(q, st0) and q['d'] == 'lock' for q in Dc), [(q['d'], q['s']) for q in Dc][:12])
     # E. 나가면 안 되는 때: HA와 끊김, 기기가 모두 연결 안 됨, 되돌려보기
     for tag, prep in (('HA와 끊긴 동안', "()=>{H.connected=false;card.hass={...H}}"), ('기기가 모두 연결 안 됨(unavailable)일 때', "()=>{const S={};for(const k in H.states)S[k]=/^(sun|weather|sensor)\\./.test(k)?H.states[k]:{...H.states[k],state:'unavailable'};H.states=S;card.hass={...H}}"), ('되돌려보기 중', None)):
