@@ -175,7 +175,7 @@ class Home3dEditor extends HTMLElement {
     if (df) wa.push(`이름이 HA와 다른 기기 ${df}개 (누르면 나오는 창에서 확인할 수 있습니다)`); for (const k of Object.keys(c)) delete c[k]; return { er, wa, top, c: Object.assign(c, o) };
   }
   fire() { this.dispatchEvent(new CustomEvent('config-changed', { bubbles: true, composed: true, detail: { config: clone(this.c) } })); }
-  nm(e) { return this.hs?.states[e]?.attributes.friendly_name || e; }
+  nm(e) { return this.hs?.states[e]?.attributes.friendly_name?.slice?.(0, 80) || e; }
 
   /* ── 큰 편집 화면 ── */
   async open() {
