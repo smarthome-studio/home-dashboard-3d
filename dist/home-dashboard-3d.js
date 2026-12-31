@@ -95,7 +95,7 @@ const SC = (() => {
   const map = (f, n = 200) => (v) => (ob(v) ? Object.fromEntries(Object.entries(v).slice(0, n).map(([k, q]) => [id(k), f(q)]).filter(([k, q]) => k && q !== X)) : X);
   /* 가구마다 다른 잔 속성: 이름은 자유, 값은 작은 수·짧은 글·참거짓과 그 묶음만 */
   const any = (v, d = 0) => (typeof v === 'number' || typeof v === 'boolean' ? (v === true || v === false ? v : num(-50, 50)(v)) : typeof v === 'string' ? str(200)(v) : d > 2 ? X : Array.isArray(v) ? v.slice(0, 40).map((q) => (q === null ? null : any(q, d + 1))).filter((q) => q !== X) : ob(v) ? map((q) => any(q, d + 1), 40)(v) : X);
-  const url = (v) => (typeof v === 'string' && v.length <= 300 && /^\/(local|api\/image\/serve)\/[^\\%\p{C}]+$/u.test(v) && !/\/\.{1,2}(\/|$)/.test(v) ? v : X);
+  const url = (v) => (typeof v === 'string' && v.length <= 300 && /^\/(local|api\/image\/serve)\/[^\\%\p{C}]+$/u.test(v) && !/\/\.{1,2}([/?#]|$)/.test(v) ? v : X);
 
   const cut = (v, w, h) => { if (!ob(v)) return X; const o = {}; for (const k of ['nw', 'ne', 'se', 'sw']) { const c = v[k]; if (!Array.isArray(c) || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) continue; o[k] = [Math.min(w, Math.max(0, c[0])), Math.min(h, Math.max(0, c[1])), ...(c[2] === 'win' || c[2] === 'big' ? [c[2]] : [])]; } return Object.keys(o).length ? o : X; };
   const box = (v) => { const q = Array.isArray(v) && v.length >= 4 ? v.slice(0, 4).map(pos) : []; return q.length === 4 && !q.includes(X) && q[2] > q[0] && q[3] > q[1] ? q : X; };
@@ -127,6 +127,8 @@ const SC = (() => {
   const jo = (s, a, b) => { const c = String(s).replace(/["')\]]+$/, '').slice(-1).charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? (c % 28 ? a : b) : `${a}(${b})`; };
   let W = [], at = ''; const say = (t) => { if (W.length < 200) W.push(t); };
   function obj(S, v, free) { const o = {}; for (const [k, q] of Object.entries(v)) { if (NO.test(k) || q == null) continue; const f = S[k]; if (!f && !free) { say(`${at}의 ${kn(k)}${jo(k, '은', '는')} 쓰지 않는 속성이라 뺐습니다`); continue; } const x = (f || any)(q); if (x === X) say(f === color ? `${at}의 ${kn(k)} ${u(q)}${jo(str(20)(q) ?? '', '은', '는')} 색이 아니라 뺐습니다. "#e8dcc8"처럼 쓰세요` : `${at}의 ${kn(k)} 값이 틀려 뺐습니다`); else { o[k] = x; if (f && typeof x === 'number' && Number.isFinite(+q) && x !== +q) say(`${at}의 ${k}가 너무 크거나 작아 ${x}로 바꿨습니다`); } } return o; }
+  /* id를 안 적은 내 카드(info.sys)에 번호를 붙여 둠. 정보 탭의 순서(tab)가 이 id를 가리키므로, 앞의 카드를 지워도 밀리지 않게. 편집 화면도 열 때 씀 */
+  const sysId = (L) => { if (!Array.isArray(L)) return; const T = new Set(L.map((q) => q?.id)); L.forEach((q, i) => { if (!ob(q) || q.id) return; let k = 's' + i; for (let n = 0; T.has(k); n++) k = `s${i}-${n}`; T.add((q.id = k)); }); };
   /* 설정 하나를 받아 {c: 걸러진 새 설정, er: 빠진 덩어리, wa: 고친 것}. 원본은 건드리지 않음 */
   const norm = (c) => {
     W = []; const er = [], bad = (t) => { if (er.length < 50) er.push(t); }; if (!ob(c)) return { c: null, er: ['설정이 아닙니다. AI가 준 코드 부분만 붙여 넣으세요'], wa: [] }; if (Array.isArray(c.cards) || Array.isArray(c.views)) return { c: null, er: ['대시보드 전체입니다. rooms로 시작하는 카드 설정만 넣으세요'], wa: [] };
@@ -138,7 +140,7 @@ const SC = (() => {
     if (furniture != null) o.furniture = all('furniture', 3000, (v, i) => { at = `${i + 1}번째 가구`; if (!ob(v)) return void bad(`${at}가 비었습니다`); if (typeof v.k === 'string') at = `가구 ${u(v.k)}`; const f = obj(FUR, v, true); if (!f.k || f.x === X || f.z === X) return void bad(`${i + 1}번째 가구에 k, x, z가 없습니다`); if (v.o != null && !f.o) return void bad(`${i + 1}번째 문의 o가 잘못됐습니다`); if (f.k === 'glb' && !/^\/local\/.+\.(glb|gltf)(\?[\w=.&-]*)?$/i.test(f.url || '')) return void bad(`${i + 1}번째 가구(glb)의 url은 /local/파일.glb 모양이어야 합니다`); if (f.room && !ids.has(f.room)) delete f.room; return f; });
     if (devices != null) o.devices = all('devices', 2000, (v, i) => { at = `${i + 1}번째 기기`; if (!ob(v) || !ent()(v.e)) return void bad(`${at}에 e(엔티티)가 없습니다`); at = `기기 ${u(v.e, 60)}`; if (!ent(...DOM)(v.e)) return void say(`${at}${jo(String(v.e), '은', '는')} 지원하지 않는 종류라 뺐습니다`); const d = obj(DEV, v); if (!ids.has(d.r)) return void bad(`${at}의 방 ${u(v.r)}이 없습니다`); if (v.p != null && !d.p) bad(`${at}의 위치가 잘못됐습니다`); return d; });
     at = '정보 탭'; if (ob(info)) {
-      o.info = obj(INFO, info); const I = o.info, lost = (Array.isArray(info.jobs) ? info.jobs.length : 0) - (I.jobs?.length || 0); if (lost > 0) say(`정보 탭의 jobs 가운데 ${lost}개는 값이 모자라 뺐습니다. plug에는 w(전력 센서)와 est(보통 걸리는 분)가 꼭 필요합니다`);
+      o.info = obj(INFO, info); const I = o.info; sysId(I.sys); const lost = (Array.isArray(info.jobs) ? info.jobs.length : 0) - (I.jobs?.length || 0); if (lost > 0) say(`정보 탭의 jobs 가운데 ${lost}개는 값이 모자라 뺐습니다. plug에는 w(전력 센서)와 est(보통 걸리는 분)가 꼭 필요합니다`);
       if (I.tab?.length) { const ok = new Set(['wx', 'ppl', 'mart', 'elec', 'bat', 'idle', 'fix', ...(I.sys || []).map((q) => q.id)]), no = I.tab.filter((k) => !ok.has(k)); if (no.length) { say(`정보 탭의 tab에 모르는 카드 ${no.slice(0, 5).map((q) => u(q)).join(', ')}${jo(no.at(-1), '을', '를')} 뺐습니다. 쓸 수 있는 것: wx, ppl, elec, bat, idle, sys에 만든 id`); I.tab = I.tab.filter((k) => ok.has(k)); if (!I.tab.length) delete I.tab; } }
     } else if (info != null) say('집의 info 값이 틀려 뺐습니다'); at = '테마'; if (ob(theme)) { const t = obj(THEME, theme); if (Object.keys(t).length) o.theme = t; } at = 'plan'; if (ob(plan)) o.plan = obj({ auto: bool, pass: list((v) => { const q = box(v); return q && (v[4] != null ? [...q, num(0.5, 6)(v[4]) ?? 2.1] : q); }, 200), base: list(box, 2000) }, plan);
     return { c: o, er, wa: W };
@@ -154,9 +156,16 @@ const SC = (() => {
     const I = c.info; if (!I) return; let cut = false; for (const k of ['air', 'with']) if (I[k]) { let n = 0; for (const id in I[k]) if (gone(id)) { delete I[k][id]; n++; } if (n && !Object.keys(I[k]).length) { delete I[k]; cut = true; } } for (const q of I.alert?.doors || []) if (gone(q.r)) delete q.r;
     if (cut && !Object.keys(I).length) delete c.info; /* 처음부터 비어 있던 것은 그대로 둠 */
   };
+  /* 적힌 값이 줄었는지. 이름은 남았어도 안의 목록이 비거나 짧아진 것, 다른 값을 더해 개수만 같은 것도 */
+  const lv = (v) => (v == null || v === false ? 0 : typeof v === 'object' ? Object.values(v).reduce((a, x) => a + lv(x), 0) : 1), sh = (a, b) => !!a && typeof a === 'object' && ((Array.isArray(a) && (b?.length || 0) < a.length) || (!Array.isArray(a) && Object.keys(a).some((k) => (a[k] != null && a[k] !== false && b?.[k] == null) || sh(a[k], b?.[k])))), shrunk = (a, b) => lv(b) < lv(a) || sh(a, b);
+  /* 예전 설정 a에서 b로 바꿀 때 사람에게 물어야 할 것. 편집 화면의 붙여넣기와 tools/check.mjs가 함께 씀. st: HA 상태 */
+  const asks = (a, b, st) => {
+    const nm = (e) => st[e]?.attributes?.friendly_name || e, z = (s) => String(s).replace(/\s/g, ''), P = new Set((a.devices || []).map((v) => `${v.e} ${v.n}`)), one = [...new Map((b.devices || []).map((v) => [`${v.e} ${v.n} ${!!v.confirm}`, v])).values()] /* 같은 기기가 두 번 있으면 둘 다 봄 */, x = a.info?.idle, y = b.info?.idle, k = (q) => JSON.stringify(q, Object.keys(q || {}).sort());
+    return { tap: b.tap === 'toggle' && a.tap !== 'toggle', named: one.filter((v) => /^(switch|cover)\./.test(v.e) && v.n != null && !risky(v.e, st[v.e]) && st[v.e] && z(v.n) !== z(nm(v.e)) && !P.has(`${v.e} ${v.n}`)), app: y?.n && y.n !== x?.n ? y.n : '', idle: !!x && !!y && k(x) !== k(y) };
+  };
   /* 물건 하나(가구 FUR, 기기 DEV)의 숫자를 형식이 받는 범위로 맞춤. 편집 화면이 고친 물건에 바로 쓰므로 보이는 것과 저장되는 것이 늘 같음 */
   const fit = (T, o, keep) => { const F = { FUR, DEV }[T]; for (const k in o) { const v = o[k]; if (!Object.hasOwn(F, k) || !(typeof v === 'number' || (Array.isArray(v) && v.length && v.flat().every((n) => typeof n === 'number')))) continue; const r = F[k](v); if (r !== X && JSON.stringify(r) !== JSON.stringify(v) && !keep?.(k, v)) o[k] = r; } return o; };
-  return { norm, risky, keys, dropRooms, fit };
+  return { norm, risky, keys, dropRooms, fit, asks, shrunk, sysId };
 })();
 /* AI가 준 집의 '확인할 것'. 이 탭에서만, 닫을 때까지 */
 const sayW = (L) => { try { L?.length ? sessionStorage.setItem('hd3d_warn', JSON.stringify({ p: location.pathname.split('/')[1], L: L.slice(0, 30).map((x) => String(x).slice(0, 300)) })) : sessionStorage.removeItem('hd3d_warn'); } catch (e) {} };
@@ -214,9 +223,9 @@ const isDead = (s) => !s || s.state === 'unavailable';
 const airT = (co, pm) => (co != null && (pm == null || coG(co) >= pmG(pm)) ? `CO₂ ${Math.round(co)}` : pm != null ? `먼지 ${Math.round(pm)}` : '');
 const wtemp = (w) => { const t = isDead(w) ? null : w.attributes?.temperature; return t == null || t === '' || !Number.isFinite(+t) ? null : +t; };
 /* 커튼·문이 열린 정도 0~100. 위치를 알려 주면 그대로, 아니면 상태로. 상태를 모르면 열렸다고 하지 않음 */
-const cvOp = (s) => s?.attributes?.current_position ?? (/^(open|opening|closing)$/.test(s?.state) ? 100 : 0);
 /* 기울기만 되는 블라인드: 열기·닫기가 없고 기울기 명령만 받음 */
 const cvTilt = (F) => F != null && !(F & 7) && !!(F & 48);
+const cvOp = (s) => { const a = s?.attributes || {}; return a.current_position ?? (cvTilt(a.supported_features) ? a.current_tilt_position : null) ?? (/^(open|opening|closing)$/.test(s?.state) ? 100 : 0); };
 const isOn = (id, s) => {
   if (isDead(s)) return false;
   const d = dom(id);
@@ -565,7 +574,7 @@ class Pop {
     load(); let n = 0; this.U.push(() => {
       if (++n % 24 === 0) load(); const c = this.k.tr0[id], b = bar && this.k.tr0[bar], k = `${c?.t}|${b?.t}|${c?.L.length}|${c?.er}`; if (k === k0) return; k0 = k; const L = c?.L || [];
       if (L.length < 3) { put(w, $h`<div class="pl"><h3>${name}</h3><span>${c ? (c.er ? '기록을 불러오지 못했습니다' : '아직 기록이 없습니다') : '불러오는 중…'}</span></div>`); return; }
-      const f = (x) => Math.round(x * (V === 't' ? 10 : 1)) / (V === 't' ? 10 : 1) + U, m = L.map((x) => x[1]), lo = Math.min(...m), hi = Math.max(...m); let a = Math.floor(lo), z = Math.ceil(hi); const mn = V === 't' ? 2 : 10; if (z - a < mn) { const q = (mn - z + a) / 2; a = Math.max(0, Math.floor(a - q)); z = a + Math.max(mn, Math.ceil(hi) - a); }
+      const f = (x) => Math.round(x * (V === 't' ? 10 : 1)) / (V === 't' ? 10 : 1) + U, m = L.map((x) => x[1]), lo = Math.min(...m), hi = Math.max(...m); let a = Math.floor(lo), z = Math.ceil(hi); const mn = V === 't' ? 2 : 10; if (z - a < mn) { const q = (mn - z + a) / 2; a = Math.floor(a - q); if (V !== 't') a = Math.max(0, a); z = a + Math.max(mn, Math.ceil(hi) - a); }
       const t1 = Date.now(), t0 = t1 - 864e5, X = (t) => (clamp((t - t0) / 864e5, 0, 1) * 300).toFixed(1), Y = (v) => (96 - ((v - a) / (z - a)) * 90).toFixed(1), P = L.map((x) => `${X(x[0])} ${Y(x[1])}`).join('L'), R = []; for (const [t, v] of b?.L || []) { if (v < 50) continue; const q = R[R.length - 1]; if (q && t - q[1] < 6e4) q[1] = t + 3e5; else R.push([t, t + 3e5]); }
       put(w, $h`<div class="pl"><h3>${name}</h3><span>최저 ${f(lo)} · 최고 ${f(hi)}</span></div><div class="gx"><div><i>${z}${U}</i><i>${Math.round(((a + z) / 2) * 10) / 10}${U}</i><i>${a}${U}</i></div><svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="지난 24시간 최저 ${f(lo)}, 최고 ${f(hi)}"><path d="M0 6H300M0 51H300M0 96H300" class="g0"/><path d="M${P}" class="g1"/></svg>${b ? $h`<svg class="hb" viewBox="0 0 300 6" preserveAspectRatio="none" aria-hidden="true">${$h`${R.map(([p, q]) => $h`<rect x="${X(p)}" y="0" width="${Math.max(1.5, X(q) - X(p)).toFixed(1)}" height="6"/>`)}`}</svg>` : ''}<p><span>${when(t0)}</span><span>지금</span></p></div>${b ? $h`<em><i></i>난방이 돌아간 시간</em>` : ''}`);
     });
@@ -762,7 +771,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   teardown() {
     for (const n of ['pointerup', 'pointercancel']) if (this['_' + n]) window.removeEventListener(n, this['_' + n], true); if (this.slp) this.wake(); clearInterval(this.idT); clearInterval(this.cmI); this.cmI = 0; clearTimeout(this.cmT); this.cmE = null; this.cmN = null; for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) window.removeEventListener(n, this.idEv, { capture: true }); this.gwM = null; this.bnE?.remove(); this.bnE = null;
     this.shStop?.(); /* 끄는 중에(아직 6px을 넘지 않았어도) 카드가 사라지면 다음에 뜰 때 3D가 쉬는 채로 남지 않게 */
-    this.popEnd(true); this.built = this.ready = this.up = false; this.tok = null; this.rec = null; clearTimeout(this.rtT); clearTimeout(this.cdT); this.cdT = 0; clearTimeout(this.scT); clearTimeout(this.snT); this.snT = 0; clearTimeout(this.pbT); clearTimeout(this.ldT); clearTimeout(this.mT); this.po = null; clearInterval(this.tm); clearInterval(this.cvI); this.cvI = 0; this.cvm = {}; clearInterval(this.rpT); this.rp = this.ck = null; this.ro?.disconnect(); cancelAnimationFrame(this.raf); this.raf = 0;
+    this.popEnd(true); this.built = this.ready = this.up = false; this.tok = null; this.rec = null; clearTimeout(this.rtT); clearTimeout(this.cdT); this.cdT = 0; clearTimeout(this.scT); clearTimeout(this.paT); clearTimeout(this.snT); this.snT = 0; clearTimeout(this.pbT); clearTimeout(this.ldT); clearTimeout(this.mT); this.po = null; clearInterval(this.tm); clearInterval(this.cvI); this.cvI = 0; this.cvm = {}; clearInterval(this.rpT); this.rp = this.ck = null; this.ro?.disconnect(); cancelAnimationFrame(this.raf); this.raf = 0;
     this.drop(); this.W = 0;
   }
   /* 주소 끝에 ?room=안방 또는 ?tab=조명(방·조명·온도·기기)을 붙이면 그 화면으로 바로 엶. 방은 이름이나 id */
@@ -1458,7 +1467,8 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
       }
       for (const d of this.c.info?.alert?.doors || []) { let t; for (const x of r[d.e] || []) { if (x.s === 'off') t = undefined; else if (x.s === 'on' && t === undefined) t = (x.lc || x.lu) * 1000; } if (t) (this.dO ||= {})[d.e] = Math.min(this.dO[d.e] ?? Infinity, t); }
       this.hist.ok = 1;
-    } catch (e) { this.bad('기록', e); }
+      this.paN = 0;
+    } catch (e) { this.bad('기록', e); /* HA가 막 켜져 기록이 아직 준비되지 않았을 때. 1분 뒤 다시, 5번까지 */ clearTimeout(this.paT); if ((this.paN = (this.paN || 0) + 1) <= 5) this.paT = setTimeout(() => this.isConnected && !this.rp && this.past(), 6e4); }
     this.sync();
   }
   job(j) {
@@ -1574,9 +1584,9 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     const t1 = Date.now() - off * 864e5, t0 = t1 - 864e5, at = this.rp?.t; clearInterval(this.rpT); this.ck = null; this.S.classList.remove('ck'); this.setLv(1); const R = (this.rp = { t0, t1, off, t: off === 0 && !at ? t1 - 36e5 : clamp((at || t1) + (off - (this.rpO || 0)) * -864e5, t0, t1), sp: this.rp?.sp || 10 }); this.rpO = off; if (!this.lv) this.lv = 1; this.panel(); this.hS.textContent = '기록을 불러오는 중…';
     try {
       const air = new Set(Object.values(this.c.info?.air || {}).flatMap((a) => Object.values(a)).filter((e) => dom(e) === 'sensor')), ids = [...this.ids].filter((e) => this.h.states[e] && !air.has(e) && e !== 'sun.sun' && dom(e) !== 'camera'), iso = (t) => new Date(t).toISOString();
-      const [H, S] = await Promise.all([this.h.callWS({ type: 'history/history_during_period', start_time: iso(t0), end_time: iso(t1), entity_ids: ids, minimal_response: false, no_attributes: false, significant_changes_only: false }), air.size ? this.h.callWS({ type: 'recorder/statistics_during_period', start_time: iso(t0), end_time: iso(t1), statistic_ids: [...air], period: '5minute', types: ['mean'] }).catch(() => ({})) : {}]); if (this.rp !== R) return;
+      const [H, S] = await Promise.all([ids.length /* 빈 목록은 HA가 거절함 */ ? this.h.callWS({ type: 'history/history_during_period', start_time: iso(t0), end_time: iso(t1), entity_ids: ids, minimal_response: false, no_attributes: false, significant_changes_only: false }) : {}, air.size ? this.h.callWS({ type: 'recorder/statistics_during_period', start_time: iso(t0), end_time: iso(t1), statistic_ids: [...air], period: '5minute', types: ['mean'] }).catch(() => ({})) : {}]); if (this.rp !== R) return;
       const D = {}; for (const e of ids) { const live = this.h.states[e].attributes; D[e] = (H[e] || []).map((x) => ({ t: (x.lu || x.lc) * 1000, s: { entity_id: e, state: x.s, attributes: { ...(live.supported_features != null && { supported_features: live.supported_features }), ...x.a, entity_picture: undefined }, last_changed: iso((x.lc || x.lu) * 1000) } })); } for (const e of air) D[e] = (S[e] || []).map((x) => ({ t: x.start, s: { entity_id: e, state: String(x.mean), attributes: {} } }));
-      const E = []; for (const v of this.devs) { if (v.d === 'sensor' || v.any || v.onv || v.nock) continue; let p; for (const x of D[v.e] || []) { if (isDead(x.s) || x.s.state === 'unknown') continue; const o = isOn(v.e, x.s); if (p !== undefined && o !== p) E.push({ t: x.t, x: `${this.room(v.r).name} ${v.n} ${v.d === 'binary_sensor' || v.d === 'cover' ? (o ? '열림' : '닫힘') : v.d === 'vacuum' ? (o ? '청소 시작' : '청소 끝') : o ? '켜짐' : '꺼짐'}` }); p = o; } } R.E = E.sort((a, b) => a.t - b.t); R.D = D; R.no = !ids.some((e) => D[e].some((x) => !isDead(x.s) && x.s.state !== 'unknown')); /* 보관 기간이 지났거나 기록하지 않는 집. '변화 없음'과 다름 */ this.panel(); this.marks(); this.fitUi(); this.sync();
+      const E = []; for (const v of this.devs) { if (v.d === 'sensor' || v.any || v.onv || v.nock) continue; let p; for (const x of D[v.e] || []) { if (isDead(x.s) || x.s.state === 'unknown') continue; const o = isOn(v.e, x.s); if (p !== undefined && o !== p) E.push({ t: x.t, x: `${this.room(v.r).name} ${v.n} ${v.d === 'binary_sensor' || v.d === 'cover' ? (o ? '열림' : '닫힘') : v.d === 'vacuum' ? (o ? '청소 시작' : '청소 끝') : o ? '켜짐' : '꺼짐'}` }); p = o; } } R.E = E.sort((a, b) => a.t - b.t); R.D = D; R.no = !!ids.length && !ids.some((e) => D[e].some((x) => !isDead(x.s) && x.s.state !== 'unknown')); /* 보관 기간이 지났거나 기록하지 않는 집. '변화 없음'과 다름 */ this.panel(); this.marks(); this.fitUi(); this.sync();
     } catch (e) { this.bad('되돌려보기', e); this.rpClose(); this.toast('지난 기록을 불러오지 못했습니다'); }
   }
   rpClose() { this.S.classList.remove('rpl'); clearInterval(this.rpT); this.rp = null; this.rpO = 0; this.S.querySelectorAll('.fr,.tt').forEach((e) => e.remove()); this.seen = new Set(); this.panel(); this.marks(); this.fitUi(); this.sync(); }

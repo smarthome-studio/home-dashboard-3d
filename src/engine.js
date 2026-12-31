@@ -109,9 +109,9 @@ const isDead = (s) => !s || s.state === 'unavailable';
 const airT = (co, pm) => (co != null && (pm == null || coG(co) >= pmG(pm)) ? `CO₂ ${Math.round(co)}` : pm != null ? `먼지 ${Math.round(pm)}` : '');
 const wtemp = (w) => { const t = isDead(w) ? null : w.attributes?.temperature; return t == null || t === '' || !Number.isFinite(+t) ? null : +t; };
 /* 커튼·문이 열린 정도 0~100. 위치를 알려 주면 그대로, 아니면 상태로. 상태를 모르면 열렸다고 하지 않음 */
-const cvOp = (s) => s?.attributes?.current_position ?? (/^(open|opening|closing)$/.test(s?.state) ? 100 : 0);
 /* 기울기만 되는 블라인드: 열기·닫기가 없고 기울기 명령만 받음 */
 const cvTilt = (F) => F != null && !(F & 7) && !!(F & 48);
+const cvOp = (s) => { const a = s?.attributes || {}; return a.current_position ?? (cvTilt(a.supported_features) ? a.current_tilt_position : null) ?? (/^(open|opening|closing)$/.test(s?.state) ? 100 : 0); };
 const isOn = (id, s) => {
   if (isDead(s)) return false;
   const d = dom(id);
@@ -460,7 +460,7 @@ class Pop {
     load(); let n = 0; this.U.push(() => {
       if (++n % 24 === 0) load(); const c = this.k.tr0[id], b = bar && this.k.tr0[bar], k = `${c?.t}|${b?.t}|${c?.L.length}|${c?.er}`; if (k === k0) return; k0 = k; const L = c?.L || [];
       if (L.length < 3) { put(w, $h`<div class="pl"><h3>${name}</h3><span>${c ? (c.er ? '기록을 불러오지 못했습니다' : '아직 기록이 없습니다') : '불러오는 중…'}</span></div>`); return; }
-      const f = (x) => Math.round(x * (V === 't' ? 10 : 1)) / (V === 't' ? 10 : 1) + U, m = L.map((x) => x[1]), lo = Math.min(...m), hi = Math.max(...m); let a = Math.floor(lo), z = Math.ceil(hi); const mn = V === 't' ? 2 : 10; if (z - a < mn) { const q = (mn - z + a) / 2; a = Math.max(0, Math.floor(a - q)); z = a + Math.max(mn, Math.ceil(hi) - a); }
+      const f = (x) => Math.round(x * (V === 't' ? 10 : 1)) / (V === 't' ? 10 : 1) + U, m = L.map((x) => x[1]), lo = Math.min(...m), hi = Math.max(...m); let a = Math.floor(lo), z = Math.ceil(hi); const mn = V === 't' ? 2 : 10; if (z - a < mn) { const q = (mn - z + a) / 2; a = Math.floor(a - q); if (V !== 't') a = Math.max(0, a); z = a + Math.max(mn, Math.ceil(hi) - a); }
       const t1 = Date.now(), t0 = t1 - 864e5, X = (t) => (clamp((t - t0) / 864e5, 0, 1) * 300).toFixed(1), Y = (v) => (96 - ((v - a) / (z - a)) * 90).toFixed(1), P = L.map((x) => `${X(x[0])} ${Y(x[1])}`).join('L'), R = []; for (const [t, v] of b?.L || []) { if (v < 50) continue; const q = R[R.length - 1]; if (q && t - q[1] < 6e4) q[1] = t + 3e5; else R.push([t, t + 3e5]); }
       put(w, $h`<div class="pl"><h3>${name}</h3><span>최저 ${f(lo)} · 최고 ${f(hi)}</span></div><div class="gx"><div><i>${z}${U}</i><i>${Math.round(((a + z) / 2) * 10) / 10}${U}</i><i>${a}${U}</i></div><svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="지난 24시간 최저 ${f(lo)}, 최고 ${f(hi)}"><path d="M0 6H300M0 51H300M0 96H300" class="g0"/><path d="M${P}" class="g1"/></svg>${b ? $h`<svg class="hb" viewBox="0 0 300 6" preserveAspectRatio="none" aria-hidden="true">${$h`${R.map(([p, q]) => $h`<rect x="${X(p)}" y="0" width="${Math.max(1.5, X(q) - X(p)).toFixed(1)}" height="6"/>`)}`}</svg>` : ''}<p><span>${when(t0)}</span><span>지금</span></p></div>${b ? $h`<em><i></i>난방이 돌아간 시간</em>` : ''}`);
     });
@@ -657,7 +657,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   teardown() {
     for (const n of ['pointerup', 'pointercancel']) if (this['_' + n]) window.removeEventListener(n, this['_' + n], true); if (this.slp) this.wake(); clearInterval(this.idT); clearInterval(this.cmI); this.cmI = 0; clearTimeout(this.cmT); this.cmE = null; this.cmN = null; for (const n of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) window.removeEventListener(n, this.idEv, { capture: true }); this.gwM = null; this.bnE?.remove(); this.bnE = null;
     this.shStop?.(); /* 끄는 중에(아직 6px을 넘지 않았어도) 카드가 사라지면 다음에 뜰 때 3D가 쉬는 채로 남지 않게 */
-    this.popEnd(true); this.built = this.ready = this.up = false; this.tok = null; this.rec = null; clearTimeout(this.rtT); clearTimeout(this.cdT); this.cdT = 0; clearTimeout(this.scT); clearTimeout(this.snT); this.snT = 0; clearTimeout(this.pbT); clearTimeout(this.ldT); clearTimeout(this.mT); this.po = null; clearInterval(this.tm); clearInterval(this.cvI); this.cvI = 0; this.cvm = {}; clearInterval(this.rpT); this.rp = this.ck = null; this.ro?.disconnect(); cancelAnimationFrame(this.raf); this.raf = 0;
+    this.popEnd(true); this.built = this.ready = this.up = false; this.tok = null; this.rec = null; clearTimeout(this.rtT); clearTimeout(this.cdT); this.cdT = 0; clearTimeout(this.scT); clearTimeout(this.paT); clearTimeout(this.snT); this.snT = 0; clearTimeout(this.pbT); clearTimeout(this.ldT); clearTimeout(this.mT); this.po = null; clearInterval(this.tm); clearInterval(this.cvI); this.cvI = 0; this.cvm = {}; clearInterval(this.rpT); this.rp = this.ck = null; this.ro?.disconnect(); cancelAnimationFrame(this.raf); this.raf = 0;
     this.drop(); this.W = 0;
   }
   /* 주소 끝에 ?room=안방 또는 ?tab=조명(방·조명·온도·기기)을 붙이면 그 화면으로 바로 엶. 방은 이름이나 id */
@@ -1353,7 +1353,8 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
       }
       for (const d of this.c.info?.alert?.doors || []) { let t; for (const x of r[d.e] || []) { if (x.s === 'off') t = undefined; else if (x.s === 'on' && t === undefined) t = (x.lc || x.lu) * 1000; } if (t) (this.dO ||= {})[d.e] = Math.min(this.dO[d.e] ?? Infinity, t); }
       this.hist.ok = 1;
-    } catch (e) { this.bad('기록', e); }
+      this.paN = 0;
+    } catch (e) { this.bad('기록', e); /* HA가 막 켜져 기록이 아직 준비되지 않았을 때. 1분 뒤 다시, 5번까지 */ clearTimeout(this.paT); if ((this.paN = (this.paN || 0) + 1) <= 5) this.paT = setTimeout(() => this.isConnected && !this.rp && this.past(), 6e4); }
     this.sync();
   }
   job(j) {
@@ -1469,9 +1470,9 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     const t1 = Date.now() - off * 864e5, t0 = t1 - 864e5, at = this.rp?.t; clearInterval(this.rpT); this.ck = null; this.S.classList.remove('ck'); this.setLv(1); const R = (this.rp = { t0, t1, off, t: off === 0 && !at ? t1 - 36e5 : clamp((at || t1) + (off - (this.rpO || 0)) * -864e5, t0, t1), sp: this.rp?.sp || 10 }); this.rpO = off; if (!this.lv) this.lv = 1; this.panel(); this.hS.textContent = '기록을 불러오는 중…';
     try {
       const air = new Set(Object.values(this.c.info?.air || {}).flatMap((a) => Object.values(a)).filter((e) => dom(e) === 'sensor')), ids = [...this.ids].filter((e) => this.h.states[e] && !air.has(e) && e !== 'sun.sun' && dom(e) !== 'camera'), iso = (t) => new Date(t).toISOString();
-      const [H, S] = await Promise.all([this.h.callWS({ type: 'history/history_during_period', start_time: iso(t0), end_time: iso(t1), entity_ids: ids, minimal_response: false, no_attributes: false, significant_changes_only: false }), air.size ? this.h.callWS({ type: 'recorder/statistics_during_period', start_time: iso(t0), end_time: iso(t1), statistic_ids: [...air], period: '5minute', types: ['mean'] }).catch(() => ({})) : {}]); if (this.rp !== R) return;
+      const [H, S] = await Promise.all([ids.length /* 빈 목록은 HA가 거절함 */ ? this.h.callWS({ type: 'history/history_during_period', start_time: iso(t0), end_time: iso(t1), entity_ids: ids, minimal_response: false, no_attributes: false, significant_changes_only: false }) : {}, air.size ? this.h.callWS({ type: 'recorder/statistics_during_period', start_time: iso(t0), end_time: iso(t1), statistic_ids: [...air], period: '5minute', types: ['mean'] }).catch(() => ({})) : {}]); if (this.rp !== R) return;
       const D = {}; for (const e of ids) { const live = this.h.states[e].attributes; D[e] = (H[e] || []).map((x) => ({ t: (x.lu || x.lc) * 1000, s: { entity_id: e, state: x.s, attributes: { ...(live.supported_features != null && { supported_features: live.supported_features }), ...x.a, entity_picture: undefined }, last_changed: iso((x.lc || x.lu) * 1000) } })); } for (const e of air) D[e] = (S[e] || []).map((x) => ({ t: x.start, s: { entity_id: e, state: String(x.mean), attributes: {} } }));
-      const E = []; for (const v of this.devs) { if (v.d === 'sensor' || v.any || v.onv || v.nock) continue; let p; for (const x of D[v.e] || []) { if (isDead(x.s) || x.s.state === 'unknown') continue; const o = isOn(v.e, x.s); if (p !== undefined && o !== p) E.push({ t: x.t, x: `${this.room(v.r).name} ${v.n} ${v.d === 'binary_sensor' || v.d === 'cover' ? (o ? '열림' : '닫힘') : v.d === 'vacuum' ? (o ? '청소 시작' : '청소 끝') : o ? '켜짐' : '꺼짐'}` }); p = o; } } R.E = E.sort((a, b) => a.t - b.t); R.D = D; R.no = !ids.some((e) => D[e].some((x) => !isDead(x.s) && x.s.state !== 'unknown')); /* 보관 기간이 지났거나 기록하지 않는 집. '변화 없음'과 다름 */ this.panel(); this.marks(); this.fitUi(); this.sync();
+      const E = []; for (const v of this.devs) { if (v.d === 'sensor' || v.any || v.onv || v.nock) continue; let p; for (const x of D[v.e] || []) { if (isDead(x.s) || x.s.state === 'unknown') continue; const o = isOn(v.e, x.s); if (p !== undefined && o !== p) E.push({ t: x.t, x: `${this.room(v.r).name} ${v.n} ${v.d === 'binary_sensor' || v.d === 'cover' ? (o ? '열림' : '닫힘') : v.d === 'vacuum' ? (o ? '청소 시작' : '청소 끝') : o ? '켜짐' : '꺼짐'}` }); p = o; } } R.E = E.sort((a, b) => a.t - b.t); R.D = D; R.no = !!ids.length && !ids.some((e) => D[e].some((x) => !isDead(x.s) && x.s.state !== 'unknown')); /* 보관 기간이 지났거나 기록하지 않는 집. '변화 없음'과 다름 */ this.panel(); this.marks(); this.fitUi(); this.sync();
     } catch (e) { this.bad('되돌려보기', e); this.rpClose(); this.toast('지난 기록을 불러오지 못했습니다'); }
   }
   rpClose() { this.S.classList.remove('rpl'); clearInterval(this.rpT); this.rp = null; this.rpO = 0; this.S.querySelectorAll('.fr,.tt').forEach((e) => e.remove()); this.seen = new Set(); this.panel(); this.marks(); this.fitUi(); this.sync(); }

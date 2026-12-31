@@ -27,4 +27,6 @@ for (const [, y] of GD.matchAll(/^\| [^|]+ \| `(\{k: [^`]+\})` \|/gm)) { let f; 
 /* AI가 지시로 읽는 글에 주소, 숨은 글자, 보이지 않는 주석이 들어오면 실패 (포크·풀 리퀘스트로 지시를 심는 것을 막음) */
 for (const f of ['AI-GUIDE.md', 'example.yaml', 'AGENTS.md', 'CLAUDE.md', 'src/README.md']) { if (!fs.existsSync(R + f)) continue; const t = fs.readFileSync(R + f, 'utf8'); n++;
   if (/https?:\/\/|<!--|\bcurl\b|\bwget\b|[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]|[\u{E0000}-\u{E007F}]/iu.test(t)) fail(`${f}: 주소, 주석, 숨은 글자, 내려받기 명령은 넣지 않습니다`); }
+/* 사람과 AI가 함께 읽는 문서에는 주소가 있을 수 있으므로 보이지 않는 글자와 주석만 봄 */
+for (const f of ['SECURITY.md', ...fs.readdirSync(R + 'docs').filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f)]) { n++; if (/<!--|[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]|[\u{E0000}-\u{E007F}]/u.test(fs.readFileSync(R + f, 'utf8'))) fail(`${f}: 주석과 숨은 글자는 넣지 않습니다`); }
 console.log(`형식 검사 ${n}개, 실패 ${bad}`); process.exit(bad ? 1 : 0);

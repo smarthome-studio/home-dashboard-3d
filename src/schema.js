@@ -12,7 +12,7 @@ const SC = (() => {
   const map = (f, n = 200) => (v) => (ob(v) ? Object.fromEntries(Object.entries(v).slice(0, n).map(([k, q]) => [id(k), f(q)]).filter(([k, q]) => k && q !== X)) : X);
   /* 가구마다 다른 잔 속성: 이름은 자유, 값은 작은 수·짧은 글·참거짓과 그 묶음만 */
   const any = (v, d = 0) => (typeof v === 'number' || typeof v === 'boolean' ? (v === true || v === false ? v : num(-50, 50)(v)) : typeof v === 'string' ? str(200)(v) : d > 2 ? X : Array.isArray(v) ? v.slice(0, 40).map((q) => (q === null ? null : any(q, d + 1))).filter((q) => q !== X) : ob(v) ? map((q) => any(q, d + 1), 40)(v) : X);
-  const url = (v) => (typeof v === 'string' && v.length <= 300 && /^\/(local|api\/image\/serve)\/[^\\%\p{C}]+$/u.test(v) && !/\/\.{1,2}(\/|$)/.test(v) ? v : X);
+  const url = (v) => (typeof v === 'string' && v.length <= 300 && /^\/(local|api\/image\/serve)\/[^\\%\p{C}]+$/u.test(v) && !/\/\.{1,2}([/?#]|$)/.test(v) ? v : X);
 
   const cut = (v, w, h) => { if (!ob(v)) return X; const o = {}; for (const k of ['nw', 'ne', 'se', 'sw']) { const c = v[k]; if (!Array.isArray(c) || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) continue; o[k] = [Math.min(w, Math.max(0, c[0])), Math.min(h, Math.max(0, c[1])), ...(c[2] === 'win' || c[2] === 'big' ? [c[2]] : [])]; } return Object.keys(o).length ? o : X; };
   const box = (v) => { const q = Array.isArray(v) && v.length >= 4 ? v.slice(0, 4).map(pos) : []; return q.length === 4 && !q.includes(X) && q[2] > q[0] && q[3] > q[1] ? q : X; };
@@ -44,6 +44,8 @@ const SC = (() => {
   const jo = (s, a, b) => { const c = String(s).replace(/["')\]]+$/, '').slice(-1).charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? (c % 28 ? a : b) : `${a}(${b})`; };
   let W = [], at = ''; const say = (t) => { if (W.length < 200) W.push(t); };
   function obj(S, v, free) { const o = {}; for (const [k, q] of Object.entries(v)) { if (NO.test(k) || q == null) continue; const f = S[k]; if (!f && !free) { say(`${at}의 ${kn(k)}${jo(k, '은', '는')} 쓰지 않는 속성이라 뺐습니다`); continue; } const x = (f || any)(q); if (x === X) say(f === color ? `${at}의 ${kn(k)} ${u(q)}${jo(str(20)(q) ?? '', '은', '는')} 색이 아니라 뺐습니다. "#e8dcc8"처럼 쓰세요` : `${at}의 ${kn(k)} 값이 틀려 뺐습니다`); else { o[k] = x; if (f && typeof x === 'number' && Number.isFinite(+q) && x !== +q) say(`${at}의 ${k}가 너무 크거나 작아 ${x}로 바꿨습니다`); } } return o; }
+  /* id를 안 적은 내 카드(info.sys)에 번호를 붙여 둠. 정보 탭의 순서(tab)가 이 id를 가리키므로, 앞의 카드를 지워도 밀리지 않게. 편집 화면도 열 때 씀 */
+  const sysId = (L) => { if (!Array.isArray(L)) return; const T = new Set(L.map((q) => q?.id)); L.forEach((q, i) => { if (!ob(q) || q.id) return; let k = 's' + i; for (let n = 0; T.has(k); n++) k = `s${i}-${n}`; T.add((q.id = k)); }); };
   /* 설정 하나를 받아 {c: 걸러진 새 설정, er: 빠진 덩어리, wa: 고친 것}. 원본은 건드리지 않음 */
   const norm = (c) => {
     W = []; const er = [], bad = (t) => { if (er.length < 50) er.push(t); }; if (!ob(c)) return { c: null, er: ['설정이 아닙니다. AI가 준 코드 부분만 붙여 넣으세요'], wa: [] }; if (Array.isArray(c.cards) || Array.isArray(c.views)) return { c: null, er: ['대시보드 전체입니다. rooms로 시작하는 카드 설정만 넣으세요'], wa: [] };
@@ -55,7 +57,7 @@ const SC = (() => {
     if (furniture != null) o.furniture = all('furniture', 3000, (v, i) => { at = `${i + 1}번째 가구`; if (!ob(v)) return void bad(`${at}가 비었습니다`); if (typeof v.k === 'string') at = `가구 ${u(v.k)}`; const f = obj(FUR, v, true); if (!f.k || f.x === X || f.z === X) return void bad(`${i + 1}번째 가구에 k, x, z가 없습니다`); if (v.o != null && !f.o) return void bad(`${i + 1}번째 문의 o가 잘못됐습니다`); if (f.k === 'glb' && !/^\/local\/.+\.(glb|gltf)(\?[\w=.&-]*)?$/i.test(f.url || '')) return void bad(`${i + 1}번째 가구(glb)의 url은 /local/파일.glb 모양이어야 합니다`); if (f.room && !ids.has(f.room)) delete f.room; return f; });
     if (devices != null) o.devices = all('devices', 2000, (v, i) => { at = `${i + 1}번째 기기`; if (!ob(v) || !ent()(v.e)) return void bad(`${at}에 e(엔티티)가 없습니다`); at = `기기 ${u(v.e, 60)}`; if (!ent(...DOM)(v.e)) return void say(`${at}${jo(String(v.e), '은', '는')} 지원하지 않는 종류라 뺐습니다`); const d = obj(DEV, v); if (!ids.has(d.r)) return void bad(`${at}의 방 ${u(v.r)}이 없습니다`); if (v.p != null && !d.p) bad(`${at}의 위치가 잘못됐습니다`); return d; });
     at = '정보 탭'; if (ob(info)) {
-      o.info = obj(INFO, info); const I = o.info, lost = (Array.isArray(info.jobs) ? info.jobs.length : 0) - (I.jobs?.length || 0); if (lost > 0) say(`정보 탭의 jobs 가운데 ${lost}개는 값이 모자라 뺐습니다. plug에는 w(전력 센서)와 est(보통 걸리는 분)가 꼭 필요합니다`);
+      o.info = obj(INFO, info); const I = o.info; sysId(I.sys); const lost = (Array.isArray(info.jobs) ? info.jobs.length : 0) - (I.jobs?.length || 0); if (lost > 0) say(`정보 탭의 jobs 가운데 ${lost}개는 값이 모자라 뺐습니다. plug에는 w(전력 센서)와 est(보통 걸리는 분)가 꼭 필요합니다`);
       if (I.tab?.length) { const ok = new Set(['wx', 'ppl', 'mart', 'elec', 'bat', 'idle', 'fix', ...(I.sys || []).map((q) => q.id)]), no = I.tab.filter((k) => !ok.has(k)); if (no.length) { say(`정보 탭의 tab에 모르는 카드 ${no.slice(0, 5).map((q) => u(q)).join(', ')}${jo(no.at(-1), '을', '를')} 뺐습니다. 쓸 수 있는 것: wx, ppl, elec, bat, idle, sys에 만든 id`); I.tab = I.tab.filter((k) => ok.has(k)); if (!I.tab.length) delete I.tab; } }
     } else if (info != null) say('집의 info 값이 틀려 뺐습니다'); at = '테마'; if (ob(theme)) { const t = obj(THEME, theme); if (Object.keys(t).length) o.theme = t; } at = 'plan'; if (ob(plan)) o.plan = obj({ auto: bool, pass: list((v) => { const q = box(v); return q && (v[4] != null ? [...q, num(0.5, 6)(v[4]) ?? 2.1] : q); }, 200), base: list(box, 2000) }, plan);
     return { c: o, er, wa: W };
@@ -71,7 +73,14 @@ const SC = (() => {
     const I = c.info; if (!I) return; let cut = false; for (const k of ['air', 'with']) if (I[k]) { let n = 0; for (const id in I[k]) if (gone(id)) { delete I[k][id]; n++; } if (n && !Object.keys(I[k]).length) { delete I[k]; cut = true; } } for (const q of I.alert?.doors || []) if (gone(q.r)) delete q.r;
     if (cut && !Object.keys(I).length) delete c.info; /* 처음부터 비어 있던 것은 그대로 둠 */
   };
+  /* 적힌 값이 줄었는지. 이름은 남았어도 안의 목록이 비거나 짧아진 것, 다른 값을 더해 개수만 같은 것도 */
+  const lv = (v) => (v == null || v === false ? 0 : typeof v === 'object' ? Object.values(v).reduce((a, x) => a + lv(x), 0) : 1), sh = (a, b) => !!a && typeof a === 'object' && ((Array.isArray(a) && (b?.length || 0) < a.length) || (!Array.isArray(a) && Object.keys(a).some((k) => (a[k] != null && a[k] !== false && b?.[k] == null) || sh(a[k], b?.[k])))), shrunk = (a, b) => lv(b) < lv(a) || sh(a, b);
+  /* 예전 설정 a에서 b로 바꿀 때 사람에게 물어야 할 것. 편집 화면의 붙여넣기와 tools/check.mjs가 함께 씀. st: HA 상태 */
+  const asks = (a, b, st) => {
+    const nm = (e) => st[e]?.attributes?.friendly_name || e, z = (s) => String(s).replace(/\s/g, ''), P = new Set((a.devices || []).map((v) => `${v.e} ${v.n}`)), one = [...new Map((b.devices || []).map((v) => [`${v.e} ${v.n} ${!!v.confirm}`, v])).values()] /* 같은 기기가 두 번 있으면 둘 다 봄 */, x = a.info?.idle, y = b.info?.idle, k = (q) => JSON.stringify(q, Object.keys(q || {}).sort());
+    return { tap: b.tap === 'toggle' && a.tap !== 'toggle', named: one.filter((v) => /^(switch|cover)\./.test(v.e) && v.n != null && !risky(v.e, st[v.e]) && st[v.e] && z(v.n) !== z(nm(v.e)) && !P.has(`${v.e} ${v.n}`)), app: y?.n && y.n !== x?.n ? y.n : '', idle: !!x && !!y && k(x) !== k(y) };
+  };
   /* 물건 하나(가구 FUR, 기기 DEV)의 숫자를 형식이 받는 범위로 맞춤. 편집 화면이 고친 물건에 바로 쓰므로 보이는 것과 저장되는 것이 늘 같음 */
   const fit = (T, o, keep) => { const F = { FUR, DEV }[T]; for (const k in o) { const v = o[k]; if (!Object.hasOwn(F, k) || !(typeof v === 'number' || (Array.isArray(v) && v.length && v.flat().every((n) => typeof n === 'number')))) continue; const r = F[k](v); if (r !== X && JSON.stringify(r) !== JSON.stringify(v) && !keep?.(k, v)) o[k] = r; } return o; };
-  return { norm, risky, keys, dropRooms, fit };
+  return { norm, risky, keys, dropRooms, fit, asks, shrunk, sysId };
 })();
