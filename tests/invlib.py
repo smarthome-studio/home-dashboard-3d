@@ -212,6 +212,7 @@ class Hand:
                 stuck += 1; s.prev = set()
                 if not s.esc: break
                 s.p.keyboard.press('Escape')  # 누를 것이 없으면 열린 창을 닫고 다시 봄
+                settle(s.p)  # 닫히거나 겹쳐 바뀌는 동안에는 단추가 가려져 누를 것이 없어 보임. 화면이 멈춘 뒤에 다시 봄
         return k
     def find(s, text):
         """글자가 든, 지금 누를 수 있는 것을 눌러 줌. 없으면 False"""

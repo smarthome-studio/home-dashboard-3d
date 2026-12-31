@@ -199,7 +199,7 @@ for r in RUNS:
     for l in r.links: note('사용자가 눌러야 열리는 바깥 링크', re.sub(r'^(https?://[^/]+).*', r'\1', l[0]), [])
     # 시험이 헛돌지 않았는지: 실제로 여러 곳을 눌렀고, 나가야 할 것은 나갔음
     kinds = {k for _, k, _ in r.sent}; cmd = [d for _, k, d in r.sent if k == 'service' and not d.startswith(('["system_log"', '["notify"'))]; ai = [1 for ph, k, d in r.sent if k.startswith('clipboard') and MARK['방 이름'] in d and MARK['엔티티'] in d and not d.lstrip().startswith('{')]
-    ok(N + f'충분히 돌아다님 (누른 횟수 {r.steps}, {getattr(r, "sec", "?")}초)', r.steps.get('카드 누르기', 0) >= 30 and r.steps.get('카드 길게 누르기', 0) >= 5 and r.steps.get('편집', 0) >= 80 and r.steps.get('카드 편집 칸', 0) >= 5 and r.steps.get('고장', 0) >= 15, r.steps)
+    ok(N + f'충분히 돌아다님 (누른 횟수 {r.steps}, {getattr(r, "sec", "?")}초)', r.steps.get('카드 누르기', 0) >= 30 and r.steps.get('카드 길게 누르기', 0) >= 5 and r.steps.get('편집', 0) >= 80 and r.steps.get('카드 편집 칸', 0) >= 5 and r.steps.get('고장', 0) >= 15, (r.steps, [(n, h.log[-25:]) for n, h in r.hands]))
     ok(N + '돌아다니는 동안 기기 명령, 기록 조회, HA 창 열기, 저장, 자료 받기가 실제로 일어남 (아무것도 안 눌러서 조용한 것이 아님)', len(cmd) >= 5 and 'ws' in kinds and 'event:hass-more-info' in kinds and getattr(r, 'saved', False) and bool(ai), (len(cmd), sorted(kinds), getattr(r, 'saved', None), len(ai)))
     ok(N + '표식 찾기가 실제로 돎 (저장하는 설정에서 방 이름·엔티티 표식이 잡힘)', any(k == 'ws' and 'config/save' in d and {'방 이름', '엔티티'} <= set(marks_in(d)) for _, k, d in r.sent))
 

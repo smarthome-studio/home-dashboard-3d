@@ -61,8 +61,25 @@ def ver(case):  # 태그가 main의 코드인지, dist가 src와 같은지. npm�
     shutil.rmtree(d); return r.returncode,out,sha==at
 for c in ('그대로','later'): x=ver(c); ok('main에 있는 태그는 통과하고 그 커밋을 넘김 '+c,x[0]==0 and x[2],x)
 for c in ('branch','dist','main 없음','태그'): x=ver(c); ok('붙이지 않고 멈춤 '+c,x[0]!=0,x)
-ok('확인하는 작업에는 권한이 없고, 통과해야 붙임',V['permissions']=={} and J['needs']=='verify' and 'token' not in str(V).lower() and '${{' not in VR)
+ok('확인하는 작업에는 권한이 없고, 통과해야 붙임',V['permissions']=={} and J['needs']==['verify','tested'] and 'token' not in str(V).lower() and '${{' not in VR)
 ok('커밋 번호는 저장소의 코드를 돌리기 전 단계에서 정하고 그대로 넘김',VS[0]['id']=='pin' and 'npm' not in VS[0]['run'] and 'GITHUB_OUTPUT' not in VS[1]['run'] and V['outputs']=={'sha':'${{ steps.pin.outputs.sha }}'} and VS[1]['env']['SHA']=='${{ steps.pin.outputs.sha }}' and J['steps'][0]['env']['SHA']=='${{ needs.verify.outputs.sha }}')
+Q=Y['jobs']['tested']; QS=Q['steps'][0]
+def tst(first,then=None,force='false',sha='a'*40):  # 시험 결과: [(번호,계기,상태,결과)]. then은 기다린 뒤의 결과
+    d=tempfile.mkdtemp(); os.makedirs(d+'/bin'); json.dump({'now':first,'then':then,'log':[]},open(d+'/s.json','w'))
+    open(d+'/bin/gh','w').write('''#!/usr/bin/env python3
+import sys,os,json,subprocess
+P=os.environ['STORE']+'/s.json';S=json.load(open(P));A=sys.argv[1:];S['log'].append(A[:3])
+if A[:2]==['run','watch']: S['now']=S['then'];json.dump(S,open(P,'w'));sys.exit(1)
+json.dump(S,open(P,'w'));assert A[0]=='api' and 'head_sha='+'a'*40 in A[1]
+D={'workflow_runs':[dict(zip(('id','event','status','conclusion'),x)) for x in S['now']]}
+sys.exit(subprocess.run(['jq','-r',A[3]],input=json.dumps(D),text=True).returncode)
+'''); os.chmod(d+'/bin/gh',0o755)
+    x=subprocess.run(['bash','--noprofile','--norc','-eo','pipefail','-c',QS['run']],capture_output=True,text=True,env={'PATH':d+'/bin:'+os.environ['PATH'],'STORE':d,'SHA':sha,'FORCE':force,'GH_REPO':'a/b'}); L=json.load(open(d+'/s.json'))['log']; shutil.rmtree(d); return x.returncode,['run','watch'] in [q[:2] for q in L],x.stdout+x.stderr
+OKR=(1,'push','completed','success'); NO=(2,'push','completed','failure'); RUNG=(3,'push','in_progress',None)
+for n,a,want in (('통과',[OKR],0),('실패했다가 다시 돌려 통과',[NO,OKR],0),('실패',[NO],1),('취소',[(2,'push','completed','cancelled')],1),('돌린 적 없음',[],1),('풀 리퀘스트의 시험만 통과',[(1,'pull_request','completed','success')],1)): x=tst(a); ok('시험 '+n,(x[0]!=0)==bool(want) and not x[1],x)
+x=tst([RUNG],[OKR]); ok('도는 중이면 기다렸다가 통과하면 붙임',x[0]==0 and x[1],x); x=tst([RUNG],[NO]); ok('기다렸는데 실패하면 멈추고, 억지로 붙이는 법을 알려 줌',x[0]!=0 and x[1] and 'force' in x[2],x)
+x=tst([NO],force='true'); ok('force를 켜면 실패했어도 붙임',x[0]==0 and '보지 않고' in x[2],x); x=tst([NO],force=''); ok('릴리즈로 시작했을 때는 force가 아님',x[0]!=0,x); ok('이상한 커밋 번호면 멈춤',tst([OKR],sha='x')[0]!=0)
+ok('시험을 확인하는 작업은 읽기만 하고, 저장소의 코드를 받지 않음',Q['permissions']=={'actions':'read'} and Q['needs']=='verify' and '${{' not in QS['run'] and 'git' not in QS['run'].replace('github',''),QS['run'][:50])
 ok('다른 코드를 안 씀','uses:' not in T and not __import__('re').search(r'\b(npm|npx|curl|wget|node|pip3?|python3?|eval|source)\b',RUN))
 ok('셸에 값을 직접 끼워 넣지 않음','${{' not in RUN); ok('권한은 릴리즈 하나뿐',Y['permissions']=={} and J['permissions']=={'contents':'write'})
 ok('외부 사람이 시작할 수 없음',sorted(Y[True])==['release','workflow_dispatch'] and Y[True]['release']=={'types':['published']}); ok('붙일 파일은 정해진 여섯 개',len(ALL)==6 and all(f.endswith('.js') for f in ALL),ALL)

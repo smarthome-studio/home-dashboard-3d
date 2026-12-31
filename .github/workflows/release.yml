@@ -6,6 +6,8 @@
 # - 하나라도 다르면 본체부터 도로 지웁니다. 그러면 예전처럼 저장소의 dist로 설치됩니다.
 # - 붙이기 전에 다른 작업(verify)이 태그가 main에 있는 코드인지, dist가 src로 만든 것과 같은지 봅니다. 저장소의 코드를 실행하므로 권한을 하나도 주지 않습니다.
 # - 확인한 커밋의 번호를 붙이는 작업에 넘깁니다. 그 사이 태그가 다른 코드로 옮겨졌으면 붙이지 않습니다.
+# - 그 커밋의 시험이 모두 통과했는지 봅니다(tested). 아직 도는 중이면 끝날 때까지 기다리고, 실패했거나 돌린 적이 없으면 붙이지 않습니다.
+#   그래도 붙여야 하면 Actions > 이 작업 > Run workflow에서 태그를 적고 force를 켭니다.
 # - 붙이는 파일은 아래 FILES의 여섯 개뿐입니다. 하나라도 더 있거나 빠졌으면 멈춥니다. 카드 파일을 더하거나 뺄 때 함께 고치세요.
 # - 붙이는 작업(attach)은 외부 액션과 패키지를 쓰지 않고, 저장소의 코드도 실행하지 않습니다. 파일을 옮기기만 합니다.
 # - 저장소에서 릴리즈 변경 금지(immutable releases)를 켜면 게시한 뒤에 붙일 수 없으니 이 방식을 바꿔야 합니다.
@@ -19,6 +21,10 @@ on:
       tag:
         description: 파일을 붙일 릴리즈 (예 v1.5.0)
         required: true
+      force:
+        description: 시험을 통과하지 못했어도 붙이기
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -69,8 +75,33 @@ jobs:
           npm run build
           [ -z "$(git status --porcelain -- dist)" ] || die "dist가 src로 만든 것과 다릅니다."
           echo "$SHA의 dist가 src와 같습니다"
-  attach:
+  tested:
     needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      actions: read # 시험 결과를 읽는 데 필요. 저장소의 코드는 실행하지 않음
+    steps:
+      - name: 시험을 통과했는지
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ needs.verify.outputs.sha }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
+        run: |
+          set -euo pipefail
+          die() { echo "::error::$1 파일을 붙이지 않았습니다. 그래도 붙이려면 이 작업을 직접 시작하면서 force를 켜세요"; exit 1; }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "확인한 커밋의 번호를 받지 못했습니다."
+          if [ "$FORCE" = true ]; then echo "::warning::시험 결과를 보지 않고 붙입니다"; exit 0; fi
+          # 풀 리퀘스트의 시험은 다른 코드(합친 것)를 본 것이므로 세지 않음
+          runs() { gh api "repos/$GH_REPO/actions/workflows/test.yml/runs?head_sha=$SHA&per_page=50" --jq ".workflow_runs[] | select(.event != \"pull_request\") | select($1) | .id"; }
+          id=$(runs '.status != "completed"' | sed -n 1p)
+          if [ -z "$(runs '.conclusion == "success"')" ] && [ -n "$id" ]; then echo "시험 $id이 끝나기를 기다립니다"; gh run watch "$id" --interval 30 >/dev/null || true; fi
+          [ -n "$(runs '.conclusion == "success"')" ] || die "$SHA의 시험이 통과하지 않았습니다."
+          echo "$SHA의 시험이 통과했습니다"
+  attach:
+    needs: [verify, tested]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

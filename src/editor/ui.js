@@ -153,7 +153,7 @@ class Home3dEditor extends HTMLElement {
   /* 적용 전에 보여 줄 것: 위험한 기기의 다른 이름, 새로 바뀐 스위치·커튼 이름, 풀린 확인, 대기 화면 알림 */
   asks(o, r) {
     const H = [], A = SC.asks(this.c, o, this.hs?.states || {}), cap = (L) => [...L.slice(0, 8), ...(L.length > 8 ? [`그 밖에 ${L.length - 8}개`] : [])], /* 같은 기기가 두 번 있으면 둘 다 봄 */ one = [...new Map((o.devices || []).map((v) => [`${v.e} ${v.n} ${!!v.confirm}`, v])).values()], q = (e) => `HA의 "${this.ain(this.nm(e))}"`;
-    const nw = A.named, CF = new Set((this.c.devices || []).filter((v) => v.confirm).map((v) => v.e)), off = one.filter((v) => CF.has(v.e) && !v.confirm && !SC.risky(v.e, this.hs?.states[v.e]));
+    const nw = A.named, CF = new Set((this.c.devices || []).filter((v) => v.confirm).map((v) => v.e)), off = one.filter((v) => CF.has(v.e) && !v.confirm);
     if (r.top.length) H.push(['문을 여는 기기입니다. 이름이 맞는지 확인하세요', cap(r.top)]); if (nw.length) H.push(['이름을 HA와 다르게 바꾼 스위치나 커튼입니다', cap(nw.map((v) => `"${this.ain(v.n)}"은 ${q(v.e)} (${v.e})`))]); if (off.length) H.push(['누르면 한 번 더 확인하던 것이 풀립니다', cap(off.map((v) => `${q(v.e)} (${v.e})`))]);
     if (A.tap) H.push(['기기를 짧게 눌러도 바로 켜지고 꺼집니다', ['화면 > 조작에서 되돌릴 수 있습니다']]);
     { const a = this.c.info?.idle, b = o.info?.idle; if (A.app) H.push(['대기 화면에서 밝기를 바꾸려고 이 이름의 앱에 알림을 보냅니다', [A.app]]); else if (A.idle) H.push(['대기 화면의 밝기 설정이 바뀝니다', a.day !== b.day || a.night !== b.night ? [`낮 ${b.day ?? '-'}%, 밤 ${b.night ?? '-'}%`] : ['밝기를 바꿀 기기나 센서가 다름']]); } return H.map(([t, L]) => `\n\n${t}:\n${L.map((x) => '- ' + x).join('\n')}`).join('');
