@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; ROOT = os.path.dirname(
 SEED = int(os.environ.get('SEED', '1')); N = int(os.environ.get('N', '1500'))
 bad = []
 def ok(n, c, x=''):
-    print(('통과 ' if c else '실패 ') + n, '' if c else str(x)[:900]); c or bad.append(n)
+    print(('통과 ' if c else '실패 ') + n, '' if c else str(x)[:900 if 'SHOW' not in os.environ else 9000]); c or bad.append(n)
 
 # schema.js를 node로 불러 입력마다 [한 번 검사, 그 결과를 다시 검사, 입력이 바뀌었는지, 오류]를 돌려주는 작은 프로그램
 RUNNER = r"""
@@ -107,7 +107,18 @@ def check(c):
     for p, v in slots:
         if v is not None and not (isinstance(v, str) and ENT.match(v)): L.append(f'엔티티 자리에 엔티티가 아닌 값 {p}={str(v)[:40]}')
     return L
-F = {'던짐': [], '원본 바뀜': [], '오염': [], '성질': [], '멱등': [], '두 번째에 불평': []}
+def silent(a, b, p=''):
+    """넣은 값 a와 나온 값 b가 다른 곳. 뜻이 같은 것은 다르다고 하지 않음: null은 안 쓴 것, 따옴표로 쓴 숫자는 숫자, 1은 켜짐, 빈칸 정리"""
+    if a is None: return []
+    if isinstance(a, bool) or isinstance(b, bool): return [] if a == b else [p]
+    if isinstance(b, (int, float)):
+        try: return [] if not isinstance(a, (dict, list)) and float(a) == b else [p]
+        except ValueError: return [p]
+    if isinstance(a, dict) and isinstance(b, dict): return [x for k, v in a.items() if not (k == 'co' and 'co2' in b) and not (p == '' and re.match(r'^(view_layout|grid_options|layout_options|visibility)$', k)) for x in silent(v, b.get(k), f'{p}/{k}')]
+    if isinstance(a, list) and isinstance(b, list): return [f'{p} {len(a)}개→{len(b)}개'] if len([x for x in a if x is not None]) > len([x for x in b if x is not None]) else [x for i, v in enumerate([x for x in a if x is not None] if len(a) > len(b) else a) for x in silent(v, b[i], f'{p}/{i}')]
+    if isinstance(b, str) and isinstance(a, (str, int, float)): z = lambda t: re.sub(r'[\s\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]+', ' ', str(t)).strip(); return [] if z(a) == z(b) or (not isinstance(a, str) and float(a) == float(b)) else [p]
+    return [p]
+F = {'말없이 바뀜': [], '던짐': [], '원본 바뀜': [], '오염': [], '성질': [], '멱등': [], '두 번째에 불평': []}
 nc = 0
 for (c, log), r in zip(CASES, res['out']):
     if 'err' in r: F['던짐'].append((log[-3:], r['err'])); continue
@@ -117,6 +128,9 @@ for (c, log), r in zip(CASES, res['out']):
     if a['c'] is None: continue
     nc += 1; L = check(a['c'])
     if L: F['성질'].append((L[:3], log[-4:]))
+    if not a['er'] and not a['wa']:
+        q = silent(c, a['c'])
+        if q: F['말없이 바뀜'].append((q[:3], log[-3:]))
     a2 = r['a2']
     if a2['c'] != a['c']: F['멱등'].append((log[-4:], [p for (p, v), (p2, v2) in zip(walk(a['c']), walk(a2['c'])) if p != p2 or (not isinstance(v, (dict, list)) and v != v2)][:2]))
     elif a['c'].get('rooms') and (a2['er'] or a2['wa']) and not a['er']: F['두 번째에 불평'].append((log[-3:], (a2['er'] + a2['wa'])[:2]))
@@ -126,6 +140,7 @@ ok('어떤 입력에도 검사가 죽지 않음', not F['던짐'], F['던짐'][:
 ok('검사는 받은 설정을 건드리지 않음', not F['원본 바뀜'], F['원본 바뀜'][:2])
 ok('__proto__가 든 입력이 다른 객체를 오염시키지 않음', not F['오염'], F['오염'][:2])
 ok('통과한 설정에는 깨진 수·제어 문자·바깥 주소·없는 방 참조·겹친 id·뒤집힌 네모가 없음', not F['성질'], F['성질'][:3])
+ok('형식 검사가 무엇이든 바꾸거나 뺐으면 반드시 말함', not F['말없이 바뀜'], F['말없이 바뀜'][:int(os.environ.get('SHOW', '4'))])
 ok('통과한 설정을 다시 검사해도 한 글자도 안 바뀜 (멱등)', not F['멱등'], F['멱등'][:3])
 ok('깨끗이 통과한 설정을 다시 검사하면 불평이 없음', not F['두 번째에 불평'], F['두 번째에 불평'][:3])
 # 원본 집(지금과 예전 버전이 만든 것)은 오류 없이 통과하고 방·기기·가구 수가 그대로

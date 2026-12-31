@@ -62,11 +62,14 @@ class Q(BaseHTTPRequestHandler):
         elif n=='home3d-three.min.js': b=open(K+'home3d-three.min.js','rb').read();t='text/javascript'
         elif n.endswith('.js') and os.path.exists(K+n): b=open(K+n,'rb').read();t='text/javascript'
         elif p.startswith('/local/') and '..' not in p and os.path.exists(LOCAL+unquote(n)): b=open(LOCAL+unquote(n),'rb').read();t='model/gltf-binary'
-        else: s.send_response(404);s.end_headers();return
+        else:
+            if not re.match(r'^/(favicon|api/|local/|hacsfiles/icons)',p): MISS.append(p)
+            s.send_response(404);s.end_headers();return
         s.send_response(200);s.send_header('Content-Type',t+';charset=utf-8');s.end_headers();s.wfile.write(b)
 # 포트는 비어 있는 것을 운영체제가 줌. 정해 둔 번호는 함께 도는 다른 시험과 부딪힘 (PORT를 주면 그 번호)
 srv=ThreadingHTTPServer(('127.0.0.1',int(os.environ.get('PORT') or 0)),Q);PORT=srv.server_port;threading.Thread(target=srv.serve_forever,daemon=True).start()
-ERR=[]
+ERR=[];MISS=[] # MISS: 카드가 찾았는데 없던 파일. 끝날 때 실패로 알림(조용히 넘어가면 그림이나 모델이 빠진 것을 모름)
+atexit.register(lambda:MISS and print('실패 없는 파일을 찾음',sorted(set(MISS))[:8],flush=True))
 
 # 페이지에 넣는 관찰 도구. 카드 코드는 건드리지 않고, 브라우저가 주는 것(타이머, 화면 그리기 요청, 전환, 받기, 누르기)만 지켜봄
 PROBE=r'''(()=>{if(window.__h3d)return;

@@ -44,7 +44,7 @@ with sync_playwright() as pw:
             except Exception as e: o=None; print('  ',v,n,'예전 편집 화면:',str(e)[:160])
             OLD[n]=o or c; ok(f'{v} {n}: 예전 버전이 저장함',bool(o))
         # 예전 카드로 화면 설정을 남김
-        p.evaluate("()=>{localStorage.setItem('hd3d_br',JSON.stringify({'light.living':77}));localStorage.setItem('hd3d_idle','5');localStorage.setItem('hd3d_night','on')}"); p.evaluate("async()=>{const v=document.createElement('canvas');v.width=300;v.height=200;v.getContext('2d').fillRect(0,0,50,50);const f=await new Promise(r=>v.toBlob(b=>r(new File([b],'p.png',{type:'image/png'}))));ed.setConfig(ed.c);await ed.open();await ed.load(f);await __h3d.wait(500);ed.shut()}")
+        p.evaluate("()=>{localStorage.setItem('hd3d_br',JSON.stringify({b:80,l:5,f:80}));localStorage.setItem('hd3d_idle','5');localStorage.setItem('hd3d_night','1')}"); p.evaluate("async()=>{const v=document.createElement('canvas');v.width=300;v.height=200;v.getContext('2d').fillRect(0,0,50,50);const f=await new Promise(r=>v.toBlob(b=>r(new File([b],'p.png',{type:'image/png'}))));ed.setConfig(ed.c);await ed.open();await ed.load(f);await __h3d.wait(500);ed.shut()}")
         s0=p.evaluate(STO); go(NEW); ERR.clear(); s1=p.evaluate(STO); ok(f'{v}: 새 버전을 열어도 브라우저에 저장된 것이 그대로',s0==s1 or all(set(s0['D'][k])<=set(s1['D'].get(k,[])) for k in s0['D']) and s0['L']==s1['L'],(s0,s1))
         p.evaluate(SET,OLD['시험용']); p.evaluate("async()=>{await ed.open();await __h3d.wait(400)}"); r=p.evaluate("[ed.img?.w,ed.img?.h]"); p.evaluate("ed.shut()"); ok(f'{v}: 예전 버전에서 넣은 도면 사진이 그대로',r==[300,200],r)
         for n,o in OLD.items():
