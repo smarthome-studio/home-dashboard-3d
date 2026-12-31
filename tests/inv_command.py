@@ -45,7 +45,12 @@ def run(pw, hn, sn, deep):
     cut = lambda n: re.split(r'[\d.:°%]', n.replace('"', ''))[0].strip()[:14]  # 단추의 글자와 견줄 수 있게 이름의 앞부분만
     dn = tuple({cut(v['n']) for v in c.get('devices', []) if isinstance(v.get('n'), str) and len(cut(v['n'])) > 1})
     rooms = [cut(r['name']) for r in c['rooms'] if isinstance(r.get('name'), str) and len(cut(r['name'])) > 1][: (4 if deep else 2)]
-    def fresh(): p.evaluate("S=>{H.states={...S};H.connected=true;H.connection=H.connection||{}}", st0); mount(p, c); p.evaluate('!!card.v?.pop') and calm(); sim(p)  # 진짜 HA의 hass에는 늘 connection이 있음. 같은 설정이면 카드가 보던 화면을 그대로 다시 쓰므로, 앞 단계에서 열어 둔 창을 닫고 시작함
+    def fresh(): p.evaluate("S=>{H.states={...S};H.connected=true;H.connection=H.connection||{}}", st0); mount(p, c); tidy(); sim(p)  # 진짜 HA의 hass에는 늘 connection이 있음. 같은 설정이면 카드가 보던 화면을 그대로 다시 쓰므로, 앞 단계에서 열어 둔 창과 되돌려보기를 닫고 시작함
+    def tidy():
+        if p.evaluate('!!card.v?.pop'): calm()
+        x = p.evaluate('!!card.v?.rp') and next((e for e in p.evaluate(SEEJS) if '실시간으로' in e['key']), None)
+        if x: h.press(x['x'], x['y']); settle(p, '!card.v.rp')
+        left = p.evaluate("card.v?'pop rp ck slp'.split(' ').filter(k=>card.v[k]):[]"); left and ok(N + '열어 둔 창과 되돌려보기가 닫힘', False, left)
     h = Hand(p, touch); log = []
     def each_room(fn):
         for rm in rooms or ['']:
