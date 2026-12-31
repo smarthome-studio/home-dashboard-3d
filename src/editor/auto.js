@@ -9,7 +9,7 @@ const AK = [
   ['hall', /복도|hall|corridor/i], ['study', /서재|작업|컴퓨터|공부|사무|study|office|work/i], ['master', /안방|부부|master/i], ['bed', /./],
 ];
 /* 아이콘, 바닥, 작은 방, 양옆에 둘 때 세로 길이 */
-const AR0 = { out: ['mdi:tree'], bath: ['mdi:shower', 'btile', 1, 1.9], balcony: ['mdi:balcony', 'tile', 1, 1.6], closet: ['mdi:hanger', '', 1, 2], util: ['mdi:washing-machine', 'tile', 1, 1.9], entry: ['mdi:door', 'gtile', 1, 1.8], kitchen: ['mdi:silverware-fork-knife', '', 0, 2.8], living: ['mdi:sofa', '', 0, 3.6], hall: ['mdi:arrow-left-right', '', 1, 1.8], study: ['mdi:desk', '', 0, 2.9], master: ['mdi:bed-king', '', 0, 3.6], bed: ['mdi:bed', '', 0, 3.1] };
+const AR0 = { out: ['mdi:tree', '', 0, 3.1], bath: ['mdi:shower', 'btile', 1, 1.9], balcony: ['mdi:balcony', 'tile', 1, 1.6], closet: ['mdi:hanger', '', 1, 2], util: ['mdi:washing-machine', 'tile', 1, 1.9], entry: ['mdi:door', 'gtile', 1, 1.8], kitchen: ['mdi:silverware-fork-knife', '', 0, 2.8], living: ['mdi:sofa', '', 0, 3.6], hall: ['mdi:arrow-left-right', '', 1, 1.8], study: ['mdi:desk', '', 0, 2.9], master: ['mdi:bed-king', '', 0, 3.6], bed: ['mdi:bed', '', 0, 3.1] };
 const ROOM = /[방실룸]\s*\d*$|침실|아이|아기|손님|게스트|room|kid|guest|nursery/i;
 const kindOf = (n) => (AK.find(([, re]) => re.test(n)) || AK.at(-1))[0];
 const OPN = /^(door|window|opening|garage_door)$/;
@@ -76,7 +76,7 @@ Object.assign(Home3dEditor.prototype, {
       for (const [x, q] of P) {
         const r = RM.get(x), Q = x.dev.filter((e) => dom(e) === 'light'), nx = Math.ceil(Math.sqrt(Q.length)), nz = Math.ceil(Q.length / nx), used = {}; const at = (e, i) => {
           const D = dom(e), k = (used[D] = (used[D] || 0) + 1) - 1, w = WN.get(x); if (D === 'light') { const j = Q.indexOf(e); return [q[0] + (((j % nx) + 0.5) / nx) * (q[2] - q[0]), q[1] + ((Math.floor(j / nx) + 0.5) / nz) * (q[3] - q[1])]; } if (TV.has(e)) return TV.get(e);
-          if (D === 'lock' && main) return [main.x, main.z + 0.12, 1.05]; if (D === 'cover' && w) return [clamp((w[0] + w[2]) / 2 + k * 0.6, q[0] + 0.1, q[2] - 0.1), clamp((w[1] + w[3]) / 2, q[1] + 0.1, q[3] - 0.1), 2]; if (D === 'camera') return [q[2] - 0.3, q[1] + 0.3 + k * 0.4, 2.1]; if (D === 'climate') return [q[0] + 0.4 + k * 0.5, q[1] + 0.25, 1.3];
+          if (D === 'lock' && main) return [main.x, main.z + 0.12, 1.05]; if (D === 'cover' && w) return [clamp((w[0] + w[2]) / 2 + k * 0.6, q[0] + 0.1, q[2] - 0.1), clamp((w[1] + w[3]) / 2, q[1] + 0.1, q[3] - 0.1), 2]; if (D === 'camera') return [q[2] - 0.3, Math.min(q[1] + 0.3 + k * 0.4, q[3] - 0.1), 2.1]; if (D === 'climate') return [Math.min(q[0] + 0.4 + k * 0.5, q[2] - 0.1), q[1] + 0.25, 1.3];
           return [clamp(q[0] + 0.5 + (i % 4) * 0.6, q[0] + 0.2, q[2] - 0.2), clamp(q[3] - 0.5 - Math.floor(i / 4) * 0.5, q[1] + 0.2, q[3] - 0.2)]; };
         x.dev.forEach((e, i) => { const p = at(e, i), v = this.mkDev(e, r, r3(p[0]), r3(p[1])); if (dom(e) === 'camera' && /^(master|bed|bath|closet)$/.test(x.k)) v.show = 'off'; if (p[2] != null) v.p[2] = p[2]; d.devices.push(v); });
         const o = { room: r.id }, one = (D, k, f, y) => { const e = ent(x, D)[0], v = e && d.devices.find((b) => b.e === e); if (!v || f?.(e) === false) return; const g = put(k, v.p[0], v.p[1], 0, q, { ...o, ...y, set: { e } }); if (g) { v.p[0] = g.x; v.p[1] = g.z; } };
