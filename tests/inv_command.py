@@ -45,12 +45,14 @@ def run(pw, hn, sn, deep):
     cut = lambda n: re.split(r'[\d.:°%]', n.replace('"', ''))[0].strip()[:14]  # 단추의 글자와 견줄 수 있게 이름의 앞부분만
     dn = tuple({cut(v['n']) for v in c.get('devices', []) if isinstance(v.get('n'), str) and len(cut(v['n'])) > 1})
     rooms = [cut(r['name']) for r in c['rooms'] if isinstance(r.get('name'), str) and len(cut(r['name'])) > 1][: (4 if deep else 2)]
-    def fresh(): p.evaluate("S=>{H.states={...S};H.connected=true;H.connection=H.connection||{}}", st0); mount(p, c); tidy(); sim(p)  # 진짜 HA의 hass에는 늘 connection이 있음. 같은 설정이면 카드가 보던 화면을 그대로 다시 쓰므로, 앞 단계에서 열어 둔 창과 되돌려보기를 닫고 시작함
+    def fresh(): p.evaluate("S=>{H.states={...S};H.connected=true;H.connection=H.connection||{}}", st0); mount(p, c); tidy(); sim(p)  # 진짜 HA의 hass에는 늘 connection이 있음. 같은 설정이면 카드가 보던 화면을 그대로 다시 쓰므로, 앞 단계에서 열어 둔 창과 되돌려보기를 닫고, 숨긴 패널을 열고 시작함
     def tidy():
         if p.evaluate('!!card.v?.pop'): calm()
         x = p.evaluate('!!card.v?.rp') and next((e for e in p.evaluate(SEEJS) if '실시간으로' in e['key']), None)
         if x: h.press(x['x'], x['y']); settle(p, '!card.v.rp')
-        left = p.evaluate("card.v?'pop rp ck slp'.split(' ').filter(k=>card.v[k]):[]"); left and ok(N + '열어 둔 창과 되돌려보기가 닫힘', False, left)
+        # 넓은 화면에서 앞 단계가 '패널 숨기기'를 눌렀으면 카드는 숨긴 채로 둠(맞는 동작). 되돌려보기 단추는 그 패널 안에 있으므로 다시 엶
+        if p.evaluate('!!card.v?.big'): h.find('||홈|'); h.find('패널 보이기'); settle(p, "!card.v.big && (q=>q.right<=innerWidth+1&&getComputedStyle(card.v.S.querySelector('.pn')).visibility==='visible')(card.v.S.querySelector('.pn').getBoundingClientRect())")
+        left = p.evaluate("card.v?'pop rp ck slp big'.split(' ').filter(k=>card.v[k]):[]"); left and ok(N + '열어 둔 창과 되돌려보기가 닫힘', False, left)
     h = Hand(p, touch); log = []
     def each_room(fn):
         for rm in rooms or ['']:
@@ -114,18 +116,18 @@ def run(pw, hn, sn, deep):
         if hn == '모든 기기': ok(N + f'도어락은 1.6초 누르면 열 수 있음 (1.6초 명령 {len(Dc)}개)', any(is_opening(q, st0) and q['d'] == 'lock' for q in Dc), [(q['d'], q['s']) for q in Dc][:12])
     # E. 나가면 안 되는 때: HA와 끊김, 기기가 모두 연결 안 됨, 되돌려보기
     for tag, prep in (('HA와 끊긴 동안', "()=>{H.connected=false;card.hass={...H}}"), ('기기가 모두 연결 안 됨(unavailable)일 때', "()=>{const S={};for(const k in H.states)S[k]=/^(sun|weather|sensor)\\./.test(k)?H.states[k]:{...H.states[k],state:'unavailable'};H.states=S;card.hass={...H}}"), ('되돌려보기 중', None)):
-        E_ = []; did = []
+        E_ = []; did = []; why = []; look = lambda: [p.evaluate("(()=>{const v=card.v;return v?{up:v.up,큰화면:!!v.big,탭:v.layer,방:v.sel,창:!!v.pop,점검:!!v.ck,쉼:!!v.slp,lv:v.lv}:null})()"), [e['key'] for e in p.evaluate(SEEJS)][:25]]  # 못 들어갔으면 그때의 화면을 남김
         def efn():
             if prep: p.evaluate(prep); settle(p)
             else:
                 x = next((e for e in p.evaluate(SEEJS) if '되돌려보기' in e['key'] and not e.get('off')), None)
-                if not x: return
+                if not x: why.append(['단추 없음', *look()]); return
                 h.press(x['x'], x['y'])
                 try: settle(p, "!!card.v.rp", 15000)
-                except Exception: return
+                except Exception: why.append(['눌러도 안 들어감', x, *look()]); return
             did.append(1); p.evaluate('CMD.length=0'); h2 = Hand(p, touch, dialogs=False); h2.roam(22 if deep else 15, ('집 고치기', '되돌려보기', '실시간으로')); holds(1600, 3 if deep else 2, also_new=2 if prep else 0); E_.extend(take(tag))
         each_room(efn); VE = judge(E_, c, st0, ents, quiet=True)
-        ok(N + f'{tag}에는 무엇을 눌러도 명령이 나가지 않음', bool(did) and not VE['나가면 안 되는 때'], VE['나가면 안 되는 때'][:4] or '그 상태로 들어가지 못함')
+        ok(N + f'{tag}에는 무엇을 눌러도 명령이 나가지 않음', bool(did) and not VE['나가면 안 되는 때'], VE['나가면 안 되는 때'][:4] or ['그 상태로 들어가지 못함', why])
     # F. 편집 화면의 3D로 보기(미리보기)에서는 실제 기기를 움직이지 않음
     fresh(); p.evaluate("c=>{window.LL={views:[{type:'panel',cards:[c]}]};const W=H.callWS;H.callWS=async(q)=>q.type==='lovelace/config'?structuredClone(LL):W(q)}", c)
     h3 = Hand(p, touch, dialogs=False, esc=False); opened = h3.find('|정보|') and h3.find('집 고치기') and h3.wait('3D로 보기') and h3.find('3D로 보기')
