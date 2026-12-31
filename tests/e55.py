@@ -1,4 +1,5 @@
 """6차 감사(정보 탭과 통계): 단위가 다른 센서, 숫자가 아닌 값, 자정, 끊긴 사이에 다시 열린 문, 오래전에 끊긴 센서의 그래프, 확인을 켠 차고문"""
+import re
 from et import *
 bad=[]
 def ok(n,c,x=''): print('통과' if c else '실패',n,'' if c else str(x)[:900]); c or bad.append(n)
@@ -47,6 +48,18 @@ with sync_playwright() as pw:
     ok('아침에 되돌린 밝기는 깨울 때 다시 보내지 않음',r[0]==[[5,80],0,True],r); ok('안 먹혔으면 다시 보냄',r[1]==[[5,80],1,False],r); ok('그 뒤 직접 바꾼 밝기를 덮지 않음',r[2]==[[5,80],0,True],r)
     # 13. 커튼이 다 움직이고 실제 상태만 기다리는 동안에는 3D를 다시 그리지 않음
     p.evaluate(MK,[{**BASE,'devices':[{'e':'cover.c','r':'a','n':'커튼','p':[2,.1],'sec':1}]},[st('cover.c','closed',device_class='curtain',current_position=0)]]); p.wait_for_function("cw.v?.up"); settle(p,1500)
-    r=p.evaluate("async()=>{const v=cw.v;v.cvs['cover.c']=1;v.cvGo('cover.c',0,100,Date.now());await new Promise(r=>setTimeout(r,2600));let k=0;const o=v.tick;v.tick=function(...a){k++;return o.apply(this,a)};await new Promise(r=>setTimeout(r,2000));delete v.tick;return [k,!!v.cvm['cover.c']]}"); ok('커튼의 실제 상태를 기다리는 동안 0.25초마다 다시 그리지 않음',r[0]<=2 and r[1],r)
+    r=p.evaluate("async()=>{const v=cw.v;v.cvs['cover.c']=1;v.cvGo('cover.c',0,100,Date.now());const w=async(f)=>{while(!f())await new Promise(r=>setTimeout(r,30))},m=v.cvm['cover.c'];await w(()=>Date.now()>m.t0+m.T+1000);let k=0;const o=v.dirty;v.dirty=function(...a){k++;return o.apply(this,a)};await w(()=>Date.now()>m.t0+m.T+3500);delete v.dirty;return [k,!!v.cvm['cover.c']]}"); ok('커튼의 실제 상태를 기다리는 동안 0.25초마다 다시 그리지 않음',r[0]<=2 and r[1],r)
+    # 14. 같은 이름으로 만들어 두고 쓰는 재질: 그림이 다르면 따로
+    p.evaluate(MK,[{**BASE,'furniture':[{'k':'moon','x':1,'z':1,'c':'#3c63a6'},{'k':'moon','x':3.5,'z':1,'c':'#a63c3c'}]},[]]); p.wait_for_function("cw.v?.up"); r=p.evaluate("()=>{const u=new Set();cw.v.sc.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.map&&m.map.image?.width>=900)u.add(m.map.uuid)});return u.size}"); ok('색이 다른 달 러그 두 장이 저마다 제 색',r>=2,r)
+    # 15. 끊김과 되살아남
+    p.evaluate(MK,[{**BASE,'devices':[{'e':'light.d','r':'a','n':'조광등','p':[2,2]},{'e':'climate.a','r':'a','n':'에어컨','p':[1,1]}],'info':{'alert':{'doors':[{'e':'binary_sensor.d','n':'현관문','min':5}]}}},[st('light.d','unavailable'),st('climate.a','cool',temperature=24,current_temperature=26,hvac_modes=['off','cool'],supported_features=385,min_temp=16,max_temp=30),st('binary_sensor.d','off')]]); p.wait_for_function("cw.v?.up"); p.evaluate("()=>{cw.v.pick('a')}"); settle(p)
+    SET="(e,s,a)=>{const v=cw.v,o=v.h.states[e];v.hass={...v.h,states:{...v.h.states,[e]:{...o,state:s,attributes:{...o.attributes,...a}}}}}"
+    r=p.evaluate("()=>{const q=()=>[...cw.v.bd.querySelectorAll('.cl')].map(x=>x.classList.contains('sp'));const a=q();("+SET+")('light.d','on',{supported_color_modes:['brightness'],color_mode:'brightness',brightness:128});return a}"); settle(p,300); r=[r,p.evaluate("[...cw.v.bd.querySelectorAll('.cl')].map(x=>x.classList.contains('sp'))")]; ok('끊긴 채로 만든 조명도 살아나면 밀어서 밝기를 조절함',True not in r[0] and True in r[1],r)
+    ok('문 알림에만 쓰는 센서도 바뀌면 바로 봄',p.evaluate("cw.v.ids.has('binary_sensor.d')"))
+    r=p.evaluate("async()=>{const v=cw.v;let n=0;v.past=()=>{n++};v.hass={...v.h,connected:false};v.hass={...v.h,connected:true};const st=performance.now();while(performance.now()-st<4000&&!n)await new Promise(r=>setTimeout(r,50));return n}"); ok('HA가 다시 이어지면 그사이의 기록을 물어봄',r==1,r)
+    r=p.evaluate("async()=>{const v=cw.v,T=[],st=window.setTimeout,o=v.toast;v.toast=(m)=>T.push(m);window.setTimeout=(f,d,...a)=>st(f,d===15000?60:d,...a);v.more('climate.a',v.devs.find(d=>d.e==='climate.a'));const P=v.pop;P.ask('t',25,()=>P.call('climate','set_temperature',{temperature:25}),800);v.popEnd(true);await new Promise(r=>st(r,300));const a=T.length;v.more('climate.a',v.devs.find(d=>d.e==='climate.a'));v.pop.ask('t',26,()=>1,0);await new Promise(r=>st(r,300));const b=T.length;v.popEnd(true);window.setTimeout=st;delete v.toast;return [a,b,SENT.at(-1)]}"); ok('팝업을 닫은 뒤에는 안 됐다고 잘못 알리지 않고, 열려 있으면 알림',r[0]==0 and r[1]==1 and r[2][1]['temperature']==25,r)
+    r=p.evaluate("async()=>{const v=cw.v;v.pick(null);v.qm1=.6;v.scl(.6);v.P.set(99,[0,0]);v.dirty();await new Promise(r=>setTimeout(r,500));const a=v.sc1;v.P.delete(99);await new Promise(r=>setTimeout(r,600));return [a,v.sc1]}"); ok('누르고 있다가 그냥 떼도 다시 선명해짐',r==[.6,1],r)
+    r=p.evaluate("()=>{const v=cw.v;v.h={...v.h,config:{...v.h.config,time_zone:'Europe/New_Zone'}};try{v.sleep();const t=v.S.querySelector('.sv time')?.textContent;v.wake();return t}catch(e){return 'X '+e}}"); ok('브라우저가 모르는 시간대여도 대기 화면이 뜸',re.match(r'\d\d:\d\d',r or ''),r)
+    r=p.evaluate("()=>{const v=cw.v;let n=0;const o=v.sync;v.sync=()=>{n++};v.pulse();const a=n;cw.remove();v.pulse();delete v.sync;return [a,n]}"); ok('다른 화면에 가 있는 동안에는 갱신을 쉼',r==[1,1],r)
     b.close()
 print('실패',bad); sys.exit(1 if bad else 0)

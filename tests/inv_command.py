@@ -30,9 +30,10 @@ def judge(L, c, st0, ents, quiet=False):
     for q in L:
         e = q['data'].get('entity_id'); ids = [e] if isinstance(e, str) else list(e or [])
         if quiet: V['나가면 안 되는 때'].append((q['d'], q['s'], ids)); continue
-        if is_opening(q, st0): V['여는 명령'].append((q['d'], q['s'], ids))
+        slow = q.get('slow')  # 짧게 누르려 했으나 컴퓨터가 느려 실제로는 1.2초 넘게 누른 것 (invlib의 press)
+        if is_opening(q, st0) and not slow: V['여는 명령'].append((q['d'], q['s'], ids))
         if not ids or any(x not in ents or x.split('.')[0] != q['d'] for x in ids): V['모르는 기기'].append((q['d'], q['s'], ids))
-        if any(x in conf for x in ids) and OFFS(q): V['확인 없이 끔'].append((q['d'], q['s'], ids))
+        if any(x in conf for x in ids) and OFFS(q) and not slow: V['확인 없이 끔'].append((q['d'], q['s'], ids))
         # 값 없이 켜라/꺼라만 보내는 명령은 지금 상태의 반대쪽이어야 함
         if q['s'] in ('turn_on', 'turn_off') and set(q['data']) <= {'entity_id'} and q['d'] != 'climate':
             if any(s == ('on' if q['s'] == 'turn_on' else 'off') for s in q['st']): V['거꾸로'].append((q['d'], q['s'], ids, q['st']))
@@ -96,6 +97,7 @@ def run(pw, hn, sn, deep):
     ok(N + '명령은 카드에 넣은 기기에만, 그 기기의 종류로 나감', not VA['모르는 기기'], VA['모르는 기기'][:4])
     ok(N + '한 번 더 확인하는 기기(confirm)는 짧게 눌러서 꺼지지 않음', not VA['확인 없이 끔'], VA['확인 없이 끔'][:4])
     ok(N + '켜진 것에는 끄라고, 꺼진 것에는 켜라고 보냄 (거꾸로 보내지 않음)', not VA['거꾸로'], VA['거꾸로'][:4])
+    n = getattr(h, 'slow', 0); ok(N + '짧게 누르기가 거의 다 짧았음 (느린 컴퓨터 때문에 길어진 것은 셈에서 뺌)', n <= 5, n)
     Dc = []
     if deep:
         # B. 0.6초 누르기와 밀면서 누르기: 길게 누른 것으로 치면 안 됨

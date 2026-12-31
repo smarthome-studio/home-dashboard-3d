@@ -72,6 +72,7 @@ const slant = (rooms) => {
 /* 바닥 덮는 면: 볼록한 테두리를 부채꼴로 */
 const fanQ = (q, P, I, y) => { const n = P.length / 3, O = outl(q); for (const [x, z] of O) P.push(x, y, z); for (let i = 1; i < O.length - 1; i++) I.push(n, n + i + 1, n + i); return O; };
 const MEDU = (u) => (typeof u === 'string' && /^\/api\/(media_player_proxy|image_proxy)\/[a-z_]+\.[a-z0-9_]+\?/.test(u) ? u : '');
+/* 오래된 웹뷰는 새로 생긴 시간대 이름(Europe/Kyiv 등)을 몰라 오류를 냄. 그때는 기기의 시간대로 */ const tzOk = (z) => { try { new Intl.DateTimeFormat('en', { timeZone: z }); return z; } catch (e) { return undefined; } };
 const CAMU = (u) => (typeof u === 'string' && /^\/api\/camera_proxy\/camera\.[a-z0-9_]+\?/.test(u) ? u : '');
 const camG = async (u) => { const r = await fetch(u, { cache: 'no-store', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' }); if (!r.ok) throw 0; const b = await r.blob(); if (!/^image\/(jpeg|png|webp|gif)/.test(b.type) || b.size > 2e7) throw 0; const i = new Image(); i.alt = ''; i.src = URL.createObjectURL(b); try { await i.decode(); } finally { URL.revokeObjectURL(i.src); } return i; };
 const MAXL = 24, CB = 0.136; let WH = 2.3; /* 천장 높이. 설정 height로 바뀜 */
@@ -529,7 +530,7 @@ class Pop {
   val(key, act) { const w = this.wt[key]; if (!w) return act; if (!w.s && w.v === act) { clearTimeout(w.x); delete this.wt[key]; return act; } return w.v; }
   ask(key, v, fn, ms) {
     const o = this.wt[key]; if (o) { clearTimeout(o.s); clearTimeout(o.x); } const w = (this.wt[key] = { v }), drop = () => { if (this.wt[key] === w) { clearTimeout(w.x); delete this.wt[key]; this.upd(); return true; } };
-    w.go = () => { clearTimeout(w.s); w.s = 0; w.x = setTimeout(() => { if (drop()) this.k.toast(`${this.n}: 아직 반영되지 않았습니다`); }, 15000); Promise.resolve(fn(w.v)).then((r) => r === false && drop()); }; if (ms) w.s = setTimeout(w.go, ms); else w.go(); this.upd();
+    w.go = () => { clearTimeout(w.s); w.s = 0; w.x = setTimeout(() => { /* 닫은 팝업은 상태를 더 보지 않으므로 반영됐는지 모름. 실패라고 하지 않음(HA가 거절한 것은 call이 알림) */ if (drop() && !this.dead) this.k.toast(`${this.n}: 아직 반영되지 않았습니다`); }, 15000); Promise.resolve(fn(w.v)).then((r) => r === false && drop()); }; if (ms) w.s = setTimeout(w.go, ms); else w.go(); this.upd();
   }
   flush() { for (const w of Object.values(this.wt)) if (w.s) w.go(); }
   call(d, s, data, e = this.v.e, held) { return this.k.call(d, s, data || {}, e, held); }
@@ -680,7 +681,7 @@ class Pop {
   /* 카메라: HA가 쓰는 실시간 영상 카드를 그대로 넣음. 없으면 사진을 10초마다 새로 받음 */
   cam() {
     this.el.classList.add('cam'); const e = this.v.e, w = this.put(el('div', 'cv0')), t = el('p', '', '카메라에 연결하는 중'); w.append(t); this.stat = () => ['', '']; let C = null, im = null, fail = 0, sq = 0, sn = 0;
-    const still = () => { const u = CAMU(this.st(e)?.attributes.entity_picture); if (this.dead || !u || document.hidden) return; const me = ++sq; camG(u).then((n) => { if (this.dead || me < sn || !this.ok()) return; sn = me; /* 늦게 온 옛 화면이 새 화면이나 끊김 안내를 덮지 않게 */ n.alt = this.n; im?.remove(); w.append((im = n)); t.hidden = true; delete w.dataset.old; fail = 0; }, () => { if (this.dead || me < sn) return; if (!im) { t.hidden = false; t.textContent = '카메라가 응답하지 않습니다'; } else if (++fail > 2) w.dataset.old = '멈춘 화면입니다. 카메라가 응답하지 않습니다'; }); };
+    const still = () => { const u = CAMU(this.st(e)?.attributes.entity_picture); if (this.dead || !u || document.hidden || !this.k.isConnected) return; const me = ++sq; camG(u).then((n) => { if (this.dead || me < sn || !this.ok()) return; sn = me; /* 늦게 온 옛 화면이 새 화면이나 끊김 안내를 덮지 않게 */ n.alt = this.n; im?.remove(); w.append((im = n)); t.hidden = true; delete w.dataset.old; fail = 0; }, () => { if (this.dead || me < sn) return; if (!im) { t.hidden = false; t.textContent = '카메라가 응답하지 않습니다'; } else if (++fail > 2) w.dataset.old = '멈춘 화면입니다. 카메라가 응답하지 않습니다'; }); };
     const only = this.k.c.cam === 'still', snap = () => { if (this.cI || this.dead) return; still(); this.cI = setInterval(still, only && !this.k.camM?.get(e)?.bat ? 3000 : 10000); };
     const go = async () => { if (C || this.cS) return; this.cS = 1; try { if (only || !window.loadCardHelpers) throw 0; const H = await window.loadCardHelpers(); if (this.dead) return; const c = H.createCardElement({ type: 'picture-entity', entity: e, camera_view: 'live', show_name: false, show_state: false, tap_action: { action: 'none' }, hold_action: { action: 'none' }, double_tap_action: { action: 'none' } }); c.hass = this.k.h; C = c; w.append(c); t.hidden = true; } catch (x) { snap(); } };
     this.U.push(() => { const ok = this.ok(); if (!ok) { t.hidden = false; t.textContent = '카메라 연결이 끊겨 있습니다'; if (C) C.hidden = true; if (im) im.hidden = true; return; } if (C) { C.hidden = false; C.hass = this.k.h; t.hidden = true; } else if (im) { im.hidden = false; t.hidden = true; } go(); });
@@ -705,7 +706,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     this.devs = (c.devices || []).map((d) => { const v = { ...d, d: dom(d.e), ...(CF.has(d.e) && { confirm: true }) }; /* 이름을 안 적은 기기는 HA의 이름으로 */ if (!v.n) Object.defineProperty(v, 'n', { enumerable: true, configurable: true, get: () => this.h?.states[d.e]?.attributes?.friendly_name || d.e }); return v; });
     { const seen = new Set(this.devs.map((v) => v.e)), add = (e, x, z, y, win) => { if (typeof e !== 'string' || !e.startsWith('binary_sensor.') || seen.has(e)) return; const at = (px, pz) => c.rooms.find((r) => r.rects.some((q) => px >= q[0] && px <= q[2] && pz >= q[1] && pz <= q[3])), T0 = [[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].map(([a, b]) => at(x + a, z + b)).filter(Boolean), r = T0.sort((a, b) => (win ? 0 : !!b.small - !!a.small))[0]; if (!r) return; seen.add(e); const k = win ? '창문' : '문', n = this.devs.filter((v) => v.r === r.id && v.op && v.n.startsWith(k)).length; this.devs.push({ e, r: r.id, n: n ? `${k} ${n + 1}` : k, p: [x, z, y], d: 'binary_sensor', op: 1, win }); };
       for (const q of c.windows || []) if (q[7]?.e) add(q[7].e, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2, (q[4] ?? 0.06) + 0.6, true); for (const f of c.furniture || []) if (f.o && f.e) add(f.e, (f.o[0] + f.o[2]) / 2, (f.o[1] + f.o[3]) / 2, 1.3, false); }
-    this.ids = new Set([...this.devs.map((d) => d.e), ...c.rooms.flatMap((r) => [r.temp, r.presence].filter(Boolean)), ...this.devs.flatMap((d) => [...Object.values(d.any || {}), ...(d.txt || []).map((q) => q[1])]), c.weather, 'sun.sun', c.info?.robot?.map, ...Object.values(c.info?.air || {}).flatMap((a) => Object.values(a)), ...Object.values(c.info?.out || {}), ...Object.values(c.info?.wx || {}), ...(c.info?.jobs || []).flatMap((j) => [j.e, j.end, j.dry, j.door, j.w, j.bat]), ...[...(c.info?.check?.parts || []), ...(c.info?.check?.flags || [])].map((q) => q.e)].filter(Boolean));
+    this.ids = new Set([...this.devs.map((d) => d.e), ...c.rooms.flatMap((r) => [r.temp, r.presence].filter(Boolean)), ...this.devs.flatMap((d) => [...Object.values(d.any || {}), ...(d.txt || []).map((q) => q[1])]), c.weather, 'sun.sun', c.info?.robot?.map, ...Object.values(c.info?.air || {}).flatMap((a) => Object.values(a)), ...Object.values(c.info?.out || {}), ...Object.values(c.info?.wx || {}), ...(c.info?.alert?.doors || []).map((d) => d.e), ...(c.info?.jobs || []).flatMap((j) => [j.e, j.end, j.dry, j.door, j.w, j.bat]), ...[...(c.info?.check?.parts || []), ...(c.info?.check?.flags || [])].map((q) => q.e)].filter(Boolean));
     /* 3D와 되돌려보기에는 쓰지 않고 목록에만 나오는 값 */
     this.xi = new Set([...(c.info?.people || []), ...(c.info?.mart || []), ...(c.info?.sys || []).flatMap((g) => g.r.flatMap((q) => [q, { e: q.s }, { e: q.sz }, { e: q.tp }, { e: q.to }]))].map((q) => q.e).concat((c.info?.jobs || []).flatMap((j) => j.cnt || [])).filter(Boolean));
     if (this.built) { this.teardown(); this.start(); }
@@ -721,6 +722,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     if (o && !ch) for (const id of this.xi) if (o.states[id] !== h.states[id]) { ch = true; break; }
     /* 정보 탭은 배터리처럼 집 밖의 센서도 보여 주므로 늘 새로 그리되, 집과 상관없는 변화는 1초에 한 번만. 기기가 수천 개면 매번 다 훑는 것이 부담이 됨 */
     if (!ch && this.cards()) this.cdT ||= setTimeout(() => { this.cdT = 0; if (this.h && this.isConnected && this.cards()) this.sync(true); }, 1000);
+    /* 끊겼다 다시 이어짐: 그사이의 일(세탁기가 계속 돌았는지, 문이 언제 열렸는지)은 기록에 물어봄 */ if (o && o.connected === false && h.connected !== false) { clearTimeout(this.paT); this.paN = 0; this.paT = setTimeout(() => this.isConnected && !this.rp && this.past(), 3000); }
     if (o && this.pop) this.pop.see(o, h);
     if (ch) this.sync(!sc);
   }
@@ -827,7 +829,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   busyH() { return !!this.P?.size || !!this.sdg || performance.now() - (this.dT ?? -1e9) < 1000; }
   calmV() { return !this.sel && !this.moved && this.layer === 'room' && !this.rp && !this.ck && !this.slp && this.lv === 1; }
   async poster() {
-    try { await new Promise((r) => requestAnimationFrame(r)); if (!this.h || !this.W) return; const k = this.sig(), v = await pic((o) => o.get(k)); if (!v || this.up) return; const im = await createImageBitmap(v.b); if (this.up || !this.calmV() || !this.h || this.sig() !== k) return; this.po = { k, im }; this.dirty(); } catch (e) { /* 저장소를 못 쓰면 도면으로 */ } finally { this.pw = 0; if (!this.up) this.dirty(); }
+    try { await new Promise((r) => requestAnimationFrame(r)); if (!this.h || !this.W) return; const k = this.sig(), v = await pic((o) => o.get(k)); if (!v || this.up) return; const im = await createImageBitmap(v.b); if (this.up || !this.calmV() || !this.h || this.sig() !== k) return; this.po?.im.close?.(); this.po = { k, im }; this.dirty(); } catch (e) { /* 저장소를 못 쓰면 도면으로 */ } finally { this.pw = 0; if (!this.up) this.dirty(); }
   }
   /* 움직임이 멎은 기본 화면을 조명 상태마다 한 번씩 보관 */
   snap() {
@@ -916,7 +918,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   bgd() {
     const s = this.st('sun.sun'), a = s?.attributes || {}, el0 = a.elevation ?? (s?.state === 'above_horizon' ? 32 : -30), d = sstep(-7, 8, el0), cl = CLD[this.c.weather && this.st(this.c.weather)?.state] || 0, w = Math.exp(-((el0 - 1) ** 2) / 40) * (1 - cl * 0.7), L = (c) => hx(c).map(lin), k = [['#141e42','#2a4080','#56404f','#2c3860'],['#0a0f21','#131b38','#221c2f','#151c31'],['#05070f','#080c1a','#0b0a12','#080a14']].map(([n, y, o, g]) => `rgb(${mixc(mixc(mixc(L(n), L(y), d), L(o), w * 0.55), L(g), cl * d * 0.5).map((v) => Math.round(gam(v) * 255))})`), v0 = `radial-gradient(120% 90% at 42% 38%,${k.map((c, i) => c + ' ' + [0, 48, 100][i] + '%').join(',')})`, B = this.thB, v = B ? `radial-gradient(120% 90% at 42% 38%,rgb(${tM(B, WT, 0.07)}) 0,rgb(${B}) 48%,rgb(${tM(B, [0, 0, 0], tL(B) > 0.3 ? 0.09 : 0.35)}) 100%)` : v0;
     if (this.bgk !== v) this.S.style.background = this.bgk = v; this.csA = d * ({ partlycloudy: 0.27, cloudy: 0.2, windy: 0.26, 'windy-variant': 0.28, rainy: 0.2, pouring: 0.24, lightning: 0.26, 'lightning-rainy': 0.26, snowy: 0.14, 'snowy-rainy': 0.16 }[this.st(this.c.weather)?.state] || 0); this.csV = /windy/.test(this.st(this.c.weather)?.state) ? 3 : 1; this.csD();
-    if (this.csA > 0.02) this.csT ||= setInterval(() => { if (!this.isConnected || !(this.csA > 0.02)) { clearInterval(this.csT); this.csT = 0; return; } if (!document.hidden && !this.hz && !this.sdg && !this.cards() && !this.sel && !this.still && !this.calm && !this.P?.size) this.csD(); }, 125);
+    if (this.csA > 0.02) this.csT ||= setInterval(() => { if (!this.isConnected || !(this.csA > 0.02)) { clearInterval(this.csT); this.csT = 0; return; } if (!document.hidden && !this.hz && !this.sdg && !this.slp?.bk && !this.cards() && !this.sel && !this.still && !this.calm && !this.P?.size) this.csD(); }, 125);
   }
   /* 구름 그림자가 집과 바닥 위를 천천히 지나감. 오른쪽 목록은 덮지 않음 */
   csD() {
@@ -1060,8 +1062,10 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     box.append(top); let li;
     this.press(top, (e) => this.tap(v, box, e), () => this.more(v.e, v), this.guard(v)); if (this.rich(v)) { box.classList.add('sp'); top.title = '아이콘을 누르면 켜고 끄기, 옆으로 밀면 밝기, 나머지를 누르면 조절'; } if (v.d !== 'light' || this.rich(v)) { box.classList.add('pop'); { const c = document.createElement('ha-icon'); c.setAttribute('icon', 'mdi:chevron-right'); top.append(c); } } { const f = v.d !== 'light' && this.can(v), a = v.d === 'cover' ? '여닫기' : '켜고 끄기'; if (f || v.d === 'cover') top.title = f && this.qk(v) ? `누르면 ${a}, 길게 누르면 조절` : `누르면 조절, 길게 누르면 ${a}`; }
     const bo = v.boiler && !withRoom && /_boilreo$/.test(v.e); if (bo) box.classList.add('bo'); if (this.rich(v)) this.slideBar(v, box, top, bg);
+    const r0 = this.rich(v);
     const upd = () => {
       const L = this.look(v);
+      /* 끊긴 채로 만든 조명이 살아나 밝기를 조절할 수 있게 됨: 밀기와 팝업이 붙도록 목록을 다시 만듦 */ if (!r0 && v.d === 'light' && !this.rp && this.rich(v)) this.rcT ||= setTimeout(() => { this.rcT = 0; if (!this.isConnected || this.rp) return; const y = this.bd.scrollTop; this.panel(); this.sync(); this.bd.scrollTop = y; }, 50);
       /* 냉장고처럼 값이 여러 개인 기기: 한 칸에 들어가게 값만. 문이 열리면 그것만, 칸 이름은 팝업에서 */
       if (v.txt && !L.dead) { top.setAttribute('aria-label', `${this.nm(v)} ${L.t}`); const q = v.txt.map(([, id]) => this.st(id)).filter((x) => !isDead(x) && x.state !== 'unknown').map((x) => v.tm?.[x.state] ?? x.state + '°').join(' · '); L.t = v.d === 'binary_sensor' && L.on ? '문 열림' : q || '정보 없음'; } else if (v.txt) top.removeAttribute('aria-label');
       box.classList.toggle('on', L.on); box.classList.toggle('dead', L.dead); box.classList.toggle('pend', !!this.pend[v.e]); box.style.setProperty('--c', L.c); if (box.ck !== L.c) { box.ck = L.c; const [ct, bf] = inkOn(L.c); box.style.setProperty('--ct', ct); box.style.setProperty('--bf', bf); } box.style.setProperty('--f', L.on ? `color-mix(in srgb,${L.c} 75%,transparent)` : 'rgb(var(--w,255 255 255)/.18)');
@@ -1274,7 +1278,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     this.brSend(D, p.b); this.brT = setTimeout(() => this.brBack(n + 1), n ? 12000 : 5000);
   }
   slpUpd() {
-    const s = this.slp, z = this.h.config?.time_zone, d = new Date(), F = (o) => { const c = (s.fm ||= {}), i = JSON.stringify(o); return (c[i] ||= new Intl.DateTimeFormat('ko-KR', { timeZone: z, ...o })).format(d); }, hh = +F({ hour: 'numeric', hourCycle: 'h23' }).replace(/\D/g, ''), N = this.c.info?.alert?.night || [23, 6], w = this.c.weather && this.st(this.c.weather), al = (this.alL || []).slice(0, 3); s.nt = N[0] > N[1] ? hh >= N[0] || hh < N[1] : hh >= N[0] && hh < N[1]; s.bk = s.nt && !this.nvH; s.el.classList.toggle('nh', s.nt && !s.bk); if (this.S.classList.contains('nt') !== s.bk) { this.S.classList.toggle('nt', s.bk); this.dirty(); }
+    const s = this.slp, z = tzOk(this.h.config?.time_zone), d = new Date(), F = (o) => { const c = (s.fm ||= {}), i = JSON.stringify(o); return (c[i] ||= new Intl.DateTimeFormat('ko-KR', { timeZone: z, ...o })).format(d); }, hh = +F({ hour: 'numeric', hourCycle: 'h23' }).replace(/\D/g, ''), N = this.c.info?.alert?.night || [23, 6], w = this.c.weather && this.st(this.c.weather), al = (this.alL || []).slice(0, 3); s.nt = N[0] > N[1] ? hh >= N[0] || hh < N[1] : hh >= N[0] && hh < N[1]; s.bk = s.nt && !this.nvH; s.el.classList.toggle('nh', s.nt && !s.bk); if (this.S.classList.contains('nt') !== s.bk) { this.S.classList.toggle('nt', s.bk); this.dirty(); }
     /* 번인 줄이기: 시계는 1분마다 다른 자리로, 집과 시계는 10분마다 좌우(세로 화면은 위아래)를 바꾸고, 10분 뒤 더 어둡게, 밤에는 검은 바탕에 시계만 */
     const mn = Math.floor(Date.now() / 6e4), fl = Math.floor(mn / 10) % 2; if (s.fl !== fl) { s.fl = fl; this.fitUi(); this.frame(); } s.el.classList.toggle('fl', !!fl); s.el.classList.toggle('dm', Date.now() - s.at > 6e5); this.brDim(s);
     const k = [mn, fl, this.W, this.H, s.bk, s.nt, w?.state, w?.attributes?.temperature, al.map((a) => a.n + a.t)].join(); if (s.k === k) return; s.k = k;
@@ -1369,7 +1373,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   elW(e) { const s = e && this.st(e), v = parseFloat(s?.state); return !e || isDead(s) || !Number.isFinite(v) ? null : v * this.uK(e, WATT); }
   /* 10일 예보. 15분마다 새로 받음 */
   async fcLoad() {
-    const id = this.c.weather; if (!id || !this.h?.callWS || Date.now() - (this.fcT || 0) < 9e5) return; this.fcT = Date.now(); try { const sf = this.st(id)?.attributes.supported_features, ty = sf == null || sf & 1 ? 'daily' : sf & 4 ? 'twice_daily' : sf & 2 ? 'hourly' : ''; if (!ty) { this.fc = []; return; } const r = await this.h.callWS({ type: 'call_service', domain: 'weather', service: 'get_forecasts', service_data: { type: ty }, target: { entity_id: id }, return_response: true }); this.fc = byDay(r?.response?.[id]?.forecast); FCN = Math.min(10, this.fc.length); if (this.cards()) this.icUpd(); } catch (e) { this.fcT = Date.now() - 84e4; if (!this.fc) { this.fc = []; if (this.cards()) this.icUpd(); } }
+    const id = this.c.weather, dN = new Date().toDateString(); if (!id || !this.h?.callWS || (Date.now() - (this.fcT || 0) < 9e5 && this.fcY === dN)) return; this.fcT = Date.now(); this.fcY = dN; /* 날짜가 바뀌면 바로 새로 */ try { const sf = this.st(id)?.attributes.supported_features, ty = sf == null || sf & 1 ? 'daily' : sf & 4 ? 'twice_daily' : sf & 2 ? 'hourly' : ''; if (!ty) { this.fc = []; return; } const r = await this.h.callWS({ type: 'call_service', domain: 'weather', service: 'get_forecasts', service_data: { type: ty }, target: { entity_id: id }, return_response: true }); this.fc = byDay(r?.response?.[id]?.forecast); FCN = Math.min(10, this.fc.length); if (this.cards()) this.icUpd(); } catch (e) { this.fcT = Date.now() - 84e4; if (!this.fc) { this.fc = []; if (this.cards()) this.icUpd(); } }
   }
   /* ---------- 정보 탭: 카드마다 내용이 바뀐 것만 고침 ---------- */
   icUpd() {
@@ -1433,7 +1437,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   /* 색을 고를 때만 섭씨로. 글자는 HA가 주는 단위 그대로 */
   cel(id, v) { const a = this.st(id)?.attributes; return (a?.unit_of_measurement || a?.temperature_unit || this.h?.config?.unit_system?.temperature) === '°F' ? (v - 32) / 1.8 : v; }
   num(id) { const s = id && this.st(id); if (isDead(s)) return null; const v = dom(id) === 'climate' ? s.attributes.current_temperature : parseFloat(s.state); return Number.isFinite(v) ? v : null; }
-  pulse() { if (this.up && this.clk && this.isConnected && !document.hidden) { this.clk(); this.dirty(); } if (!this.ready || !this.h || document.hidden || this.rp) return; const n = Date.now(), gap = n - (this.tkT || n); this.tkT = n; if (gap > 9e4) return this.past(); if (this.vw()) this.sync(); else this.sync(true); }
+  pulse() { if (this.up && this.clk && this.isConnected && !document.hidden) { this.clk(); this.dirty(); } if (!this.ready || !this.h || !this.isConnected || document.hidden || this.rp) return; const n = Date.now(), gap = n - (this.tkT || n); this.tkT = n; if (gap > 9e4) return this.past(); if (this.vw()) this.sync(); else this.sync(true); }
   badge() {
     const jn = this.c.info.jobs?.filter((j) => { const o = this.job(j); return o.act || o.done; }).length || 0;
     const cn = this.checks().filter((x) => x.u === 0).length, sn = this.sysBad().length, bg = (k, n, t) => { const Q = this.segB.find((b) => b.k === k), x = n ? String(n) : ''; if (!Q) return; if (!Q.bg) Q.append((Q.bg = el('u'))); if (Q.bg.textContent !== x) { Q.bg.textContent = x; Q.title = n ? t : ''; } }; bg('etc', jn + cn, `가전 ${jn}개, 급한 점검 ${cn}건`); bg('info', sn, `시스템 이상 ${sn}건`);
@@ -1636,7 +1640,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   at(x, z) { return this.c.rooms.find((r) => r.rects.some((R) => inQ(R, x, z))); }
   mat(g, color, o = {}) {
     if (this.tn && typeof color === 'string') color = this.tn[color.toLowerCase()] || color;
-    const tt = o.t ?? (this.inF ? skin(color, o) : 0), k = [g, color, JSON.stringify(o.k || ''), o.r, o.v, o.n, o.s, o.m, tt].join(); if (this.mc[k]) return this.mc[k];
+    const tt = o.t ?? (this.inF ? skin(color, o) : 0), k = [g, color, JSON.stringify(o.k || ''), o.map?.id, o.r, o.v, o.n, o.s, o.m, tt].join(); if (this.mc[k]) return this.mc[k];
     const m = new T.MeshStandardMaterial({ color, roughness: o.r ?? 0.85, metalness: o.m || 0, map: o.map || null, side: o.side || T.FrontSide, transparent: !!o.a, opacity: o.a || 1, vertexColors: !!o.v, depthWrite: !o.a, alphaTest: o.cut ? 0.5 : 0 });
     if (!o.map && !o.k && !o.a && !o.v) m.userData.mg = [g, o.side || 0, o.r ?? 0.85, o.m || 0, o.n || 0, o.s || 0, tt]; const G = (this.lg[g] ||= { n: { value: 0 }, p: { value: Array.from({ length: MAXL }, () => new T.Vector4()) }, c: { value: Array.from({ length: MAXL }, () => new T.Vector3()) } });
     const sk = !!o.mg && !this.slow(), gz = sk ? ['vR.x', 'vR.y'] : !this.slow() && /^scr/.test(o.k || '') && o.r < 0.3 ? [(o.r).toFixed(3), '0.'] : null;
@@ -2135,7 +2139,7 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
   /* 천 갓: 해당 조명이 켜지면 그 색으로 빛남 */
   shade(G, e, r1, r2, h, x, y, z) { const m = new T.MeshStandardMaterial({ color: '#f2e6cf', roughness: 0.95, side: T.DoubleSide }), o = new T.Mesh(new T.CylinderGeometry(r1, r2, h, 40, 1, true), m); o.position.set(x, y + h / 2, z); o.userData.dyn = true; G.add(o); if (e) { this.ids.add(e); this.moving.push(() => { const s = this.st(e), a = isOn(e, s); m.emissive.setRGB(...(a ? lightRGB(s).map((v) => v / 255) : [0, 0, 0]), T.SRGBColorSpace); m.emissiveIntensity = a ? 0.35 + (0.5 * (s.attributes.brightness ?? 255)) / 255 : 0; }); } return o; }
   /* 그림판 하나를 만들어 재질로. k는 겹치지 않는 이름 */
-  pict(M, k, w, h, f, o) { const P = (this.pcT ||= new Map()), id = [k, w, h].join(); let x = P.get(id); if (!x) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', TX2), w, h); x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 8; P.set(id, x); /* 방이 달라도 같은 그림은 한 번만 만들고 올림 */ } return M('#ffffff', { map: x, k: id, r: 0.7, ...o }); }
+  pict(M, k, w, h, f, o) { const P = (this.pcT ||= new Map()), id = [k, w, h].join(); let x = P.get(id); if (!x) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', TX2), w, h); x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 8; P.set(id, x); /* 방이 달라도 같은 그림은 한 번만 만들고 올림 */ } return M('#ffffff', { map: x, k, r: 0.7, ...o }); }
   /* 벽의 월패드, 3구 스위치, 온도 조절기, 스피커 */
   pads(G, mesh, M, L, zf) {
     const B = (w, h, d, c, x, y, z, r, o) => mesh(this.rbox(w, h, d, r), M(c, { t: 0, ...o }), x, y, z, G), P = (w, h, m, x, y, z) => mesh(new T.PlaneGeometry(w, h), m, x, y, z, G);
@@ -3573,6 +3577,8 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
   }
   /* 움직이는 동안만 그리는 해상도를 낮춤(느린 기기). 멈추면 바로 선명하게 */
   scl(x) { if ((this.sc1 || 1) === x || !this.R) return; this.sc1 = x; this.R.setPixelRatio(this.pr * x); this.R.setSize(this.W, this.H, false); this.kept = false; }
+  /* 멈추면 선명하게. 손을 대고 있는 동안에는 기다렸다가 뗀 뒤에 */
+  scB() { this.scT = setTimeout(() => { this.scT = 0; if (this.P.size) return this.scB(); if (this.slp?.sw && !this.slp.bk) return; this.scl(1); this.dirty(); }, 180); }
   dirty() { this.need = true; if (!this.raf && this.W) this.raf = requestAnimationFrame((t) => this.tick(t)); }
   tick(t) {
     this.raf = 0; if (this.hz && !this.up) { this.need = true; this.lt = 0; return; } if (this.sdg && this.up) { this.need = true; this.lt = 0; return; } /* 목록 카드가 움직이는 동안에는 3D를 쉼. 끝나면 drop()이 다시 그림 */ if (this.hf && this.up) { const l = this.hf - performance.now(); /* 실루엣에서 3D로 부드럽게 바뀌는 0.5초 동안에는 무거운 그리기를 미루고 아이콘만 맞춤. 화면을 움직이면 바로 그림 */ if (l > 0 && !this.P?.size && ['x', 'z', 'th', 'ph', 'r', 'ox', 'oy'].every((q) => Math.abs((this.goal[q] || 0) - (this.view[q] || 0)) < 0.01)) { if (this.sv) { this.sv = false; this.solve(); } this.lt = 0; this.need = true; clearTimeout(this.hfT); this.hfT = setTimeout(() => this.up && this.dirty(), l + 10); if (this.place(0.35)) this.raf = requestAnimationFrame((q) => this.tick(q)); return; } this.hf = 0; } if (this.cards() || this.slp?.bk) { this.need = this.idle = false; this.lt = 0; return; } /* 정보 탭에서는 3D를 그리지 않음 */ if (!this.up) return this.tick0(t); if (this.hz) { this.need = true; this.lt = 0; return; }
@@ -3583,7 +3589,7 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
     for (const D of this.doors) { const q = D.live?.(); if (q == null) continue; if (Math.abs(q - D.v) > 0.001) { D.v += clamp(q - D.v, -0.06, 0.06); D.set(D.v); this.R.shadowMap.needsUpdate = this.aoD = true; } D.t = D.v; /* 다 움직인 뒤 실제 상태를 기다리는 동안에는 다시 그리지 않음 */ if (q !== D.q || Math.abs(q - D.v) > 0.001) go = true; D.q = q; }
     for (const D of this.doors) if (Math.abs(D.t - D.v) > 0.002) { D.v += (D.t - D.v) * Math.min(1, dt * 4); if (D.set) D.set(D.v); else D.G.rotation.y = D.a + (D.b - D.a) * D.v; this.R.shadowMap.needsUpdate = true; go = this.aoD = true; }
     if (this.sv && (!this.P.size || this.mk.some((m) => m.tx == null))) { this.sv = false; this.solve(); }
-    if (this.qm1 < 1 && this.up) { if (go || sw || this.P.size && this.sc1 < 1) { clearTimeout(this.scT); this.scT = 0; this.scl(sw ? Math.max(this.qm1, 0.72) : this.qm1); } /* 팬만 도는 동안에는 미루지 않음. 미루면 팬이 켜져 있는 내내 흐릿함 */ if (this.sc1 < 1 && !this.scT) this.scT = setTimeout(() => { this.scT = 0; if (this.P.size || (this.slp?.sw && !this.slp.bk)) return; this.scl(1); this.dirty(); }, 180); }
+    if (this.qm1 < 1 && this.up) { if (go || sw || this.P.size && this.sc1 < 1) { clearTimeout(this.scT); this.scT = 0; this.scl(sw ? Math.max(this.qm1, 0.72) : this.qm1); } /* 팬만 도는 동안에는 미루지 않음. 미루면 팬이 켜져 있는 내내 흐릿함 */ if (this.sc1 < 1 && !this.scT) this.scB(); }
     if (this.draw(k, lite0 && !go && (spin || this.fineN() > 0))) go = true; this.rcd = false; if (this.fd && this.vkey() !== this.vk) { this.shed(); this.plan(); } if (go || this.need) this.dirty(); else if ((spin || (this.fineN() && this.fineL())) && !sw && !document.hidden) { this.idle = true; this.raf = requestAnimationFrame((q) => this.tick(q)); } else this.lt = 0; if (!go && !this.need && !(this.sc1 < 1) && this.calmV()) this.snap();
   }
   aim(v) {

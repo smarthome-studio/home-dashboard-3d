@@ -328,7 +328,7 @@
 
   /* ── 도면 사진 ── */
   async load(f) {
-    const g0 = this.dg, me = (this.ldF = f); /* 연달아 고르면 마지막 것만. 먼저 고른 것이 늦게 읽혀도 덮지 않음 */ try { const b = await createImageBitmap(f); if (this.ldF !== me || this.dg !== g0) return; const k = Math.min(1, 2200 / Math.max(b.width, b.height)), c = h$('canvas'); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height); this.img = { src: c.toDataURL('image/jpeg', 0.85), w: c.width, h: c.height, s: c.width / 12, op: 0.6 }; this.say = ''; this.saveI(); this.fitI(); this.all(); } catch { if (this.ldF !== me || this.dg !== g0) return; this.say = '이 파일은 열 수 없습니다. PDF나 CAD 도면은 화면을 캡처해 JPG나 PNG로 골라 주세요'; this.all(); }
+    const g0 = this.dg, me = (this.ldF = f); /* 연달아 고르면 마지막 것만. 먼저 고른 것이 늦게 읽혀도 덮지 않음 */ try { const b = await createImageBitmap(f); if (this.ldF !== me || this.dg !== g0) return b.close?.(); const k = Math.min(1, 2200 / Math.max(b.width, b.height)), c = h$('canvas'); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height); b.close?.(); this.img = { src: c.toDataURL('image/jpeg', 0.85), w: c.width, h: c.height, s: c.width / 12, op: 0.6 }; this.say = ''; this.saveI(); this.fitI(); this.all(); } catch { if (this.ldF !== me || this.dg !== g0) return; this.say = '이 파일은 열 수 없습니다. PDF나 CAD 도면은 화면을 캡처해 JPG나 PNG로 골라 주세요'; this.all(); }
   }
   async saveI() { const o = this.img; if ((await idb('readwrite', (s) => s.put(o, this.ik))) == null && this.dg && this.img === o && o) { this.say = '도면 사진을 이 브라우저에 저장하지 못했습니다. 지금은 쓸 수 있지만, 닫았다 열면 다시 골라야 합니다'; this.all(); } }
   fitI() { if (!this.d.rooms.length) this.fitV(); }
@@ -375,7 +375,7 @@
   no3U() { if (!this.no3) return; const t = !!this.tr; this.no3.replaceChildren(h$('span', '', t ? '시험하는 중입니다. 실제 기기는 그대로입니다' : '눌러 봐도 실제 기기는 움직이지 않습니다')); if (t) this.no3.append(this.btn('실제 상태로', '', () => this.trS(null))); }
   cf3() { return { ...this.out(), type: 'custom:home-dashboard-3d', edit: false, preview: true, ...(this.sp3 && { mini: true }) }; }
   mk3() { const c = document.createElement('home-dashboard-3d'); try { c.setConfig(this.cf3()); } catch (e) { this.say = '3D로 띄우지 못했습니다: ' + e.message; return null; } c.hass = this.safe(); return c; }
-  kil(c) { if (!c) return; clearTimeout(c.v?.dt); c.v?.teardown?.(); c.remove(); }
+  kil(c) { if (!c) return; c.remove(); /* 떼어 낼 때 나중에 치우라는 예약이 걸리므로, 뗀 뒤에 풀고 바로 치움 */ clearTimeout(c.v?.dt); c.v?.teardown?.(); }
   /* 고친 집을 다시 그림. 다 그려진 뒤에 바꿔 끼워 깜빡이지 않고, 보던 각도를 그대로 씀 */
   re3() {
     if (!this.v3) return; if (this.n3) { this.r3 = true; return; } this.r3 = false; if (!this.d.rooms.length) return this.prev(false);
