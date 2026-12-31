@@ -413,12 +413,16 @@ class Pop {
   }
   /* 두 칸짜리 켜기/끄기 */
   /* 켜졌는지 모름: 켜기와 끄기 둘 다 누를 수 있고, 어느 쪽도 눌린 모습이 아님 */
-  dunno() { return this.s()?.state === 'unknown' && !this.wt.pw; }
-  onoff(a, b, isOnF, on, off, hold) {
-    const w = this.put(el('div', 'sgm')), A = this.btn(a, 'a', () => on()), Z = this.btn(b, 'z', () => { if (Z.hx) { Z.hx = false; return; } if (hold) return isOnF() || this.dunno() ? this.k.toast('실수로 끄지 않도록, 길게 눌러야 꺼집니다') : 0; off(); }); if (hold) this.k.hold(Z, () => this.ok() && (isOnF() || this.dunno()) && (() => off())); w.append(A, Z); w.setAttribute('role', 'group'); w.setAttribute('aria-label', '전원');
-    this.U.push(() => { const o = isOnF(), d = !this.ok(); A.setAttribute('aria-pressed', String(!d && o)); Z.setAttribute('aria-pressed', String(!d && !o && !this.dunno())); A.disabled = Z.disabled = d; if (hold) this.txt(Z, (o || this.dunno()) && !d ? b : '끄기'); }); return w;
+  dunno() { return this.s()?.state === 'unknown' && !this.wt.pw && !this.wt.md; }
+  /* 지금 켜졌는지. 모르면 null: 방금 누른 '끔'을 이미 그런 것으로 여기지 않고 응답을 기다림 */
+  now() { const s = this.s(); return s?.state === 'unknown' ? null : isOn(this.v.e, s); }
+  /* free: 실제 상태를 알 수 없는 기기(리모컨). 꺼진 것으로 보여도 끌 수 있음 */
+  onoff(a, b, isOnF, on, off, hold, free) {
+    const can = () => isOnF() || free || this.dunno();
+    const w = this.put(el('div', 'sgm')), A = this.btn(a, 'a', () => on()), Z = this.btn(b, 'z', () => { if (Z.hx) { Z.hx = false; return; } if (hold) return can() ? this.k.toast('실수로 끄지 않도록, 길게 눌러야 꺼집니다') : 0; off(); }); if (hold) this.k.hold(Z, () => this.ok() && can() && (() => off())); w.append(A, Z); w.setAttribute('role', 'group'); w.setAttribute('aria-label', '전원');
+    this.U.push(() => { const o = !!isOnF(), d = !this.ok(); A.setAttribute('aria-pressed', String(!d && o)); Z.setAttribute('aria-pressed', String(!d && !o && !this.dunno())); A.disabled = Z.disabled = d; if (hold) this.txt(Z, can() && !d ? b : '끄기'); }); return w;
   }
-  power(on = '켜기', off = '끄기', hold = !!this.v.confirm) { if (hold) off = `길게 눌러 ${off}`; const f = () => this.val('pw', isOn(this.v.e, this.s())), go = (t) => this.ask('pw', t, () => this.call(this.v.d, t ? 'turn_on' : 'turn_off', {}, undefined, hold && !t)); return this.onoff(on, off, f, () => f() || go(true), () => (f() || this.dunno()) && go(false), hold); }
+  power(on = '켜기', off = '끄기', hold = !!this.v.confirm) { if (hold) off = `길게 눌러 ${off}`; const f = () => this.val('pw', this.now()), go = (t) => this.ask('pw', t, () => this.call(this.v.d, t ? 'turn_on' : 'turn_off', {}, undefined, hold && !t)); return this.onoff(on, off, f, () => f() || go(true), () => (f() || this.dunno()) && go(false), hold); }
   /* −/+ : 잘못 스쳐도 한 칸만 바뀜. 연달아 누르면 마지막 값만 한 번 보냄 */
   step(label, o) {
     const w = this.put(el('div', 'pt')), m = this.btn('', '', () => mv(-1)), p = this.btn('', '', () => mv(1)), c = el('div', '', $h`<small></small><b></b><span></span>`), R = () => { const a = +o.min(), b = +o.max(); return [a, b]; }, get = () => this.val(o.key, o.get());
@@ -460,7 +464,7 @@ class Pop {
 
   /* ---------- 기기별 ---------- */
   climate() {
-    const v = this.v, A = () => this.a(), on = () => this.val('md', this.s()?.state) !== 'off', H = !(A().hvac_modes || ['heat']).some((m) => m === 'cool' || m === 'heat_cool'), cf = !!v.confirm, set = (m, held) => this.ask('md', m, () => this.call('climate', 'set_hvac_mode', { hvac_mode: m }, undefined, held)); let last = 'heat';
+    const v = this.v, A = () => this.a(), on = () => !['off', 'unknown'].includes(this.val('md', this.s()?.state)), H = !(A().hvac_modes || ['heat']).some((m) => m === 'cool' || m === 'heat_cool'), cf = !!v.confirm, set = (m, held) => this.ask('md', m, () => this.call('climate', 'set_hvac_mode', { hvac_mode: m }, undefined, held)); let last = 'heat';
     this.stat = () => { const s = this.s(), a = A(), h = this.k.heat(v.e), t = this.val('t', a.temperature); if (s.state === 'off') return ['꺼져 있음', H ? '켜면 온도를 조절할 수 있습니다' : '아래에서 고르면 켜집니다']; if (H && t >= 27 && this.k.h?.config?.unit_system?.temperature !== '°F') return [ACT[a.hvac_action] || tr(s.state), '평소보다 높은 온도입니다']; if (h) return ['난방 중', h.m == null ? (h.c < h.g ? `${h.g}°까지 데우는 중` : '') : this.k.heatT(h)]; return [(a.hvac_action && ACT[a.hvac_action]) || tr(s.state), this.since()]; };
     /* 방금 누르고 아직 반영되지 않은 쪽의 값도 함께 보냄. HA의 값을 보내면 먼저 누른 것이 되돌아감 */ const two = (k) => this.val(k, A()[k]);
     if (A().target_temp_low != null && A().target_temp_high != null && A().temperature == null) for (const [n, k] of [['최저 온도', 'target_temp_low'], ['최고 온도', 'target_temp_high']]) this.step(n, { key: k, u: '°', get: () => A()[k] ?? null, min: () => (k === 'target_temp_high' ? two('target_temp_low') : A().min_temp) ?? 7, max: () => (k === 'target_temp_low' ? two('target_temp_high') : A().max_temp) ?? 30, st: () => A().target_temp_step || 1, dis: () => !on(), set: (t) => this.call('climate', 'set_temperature', { target_temp_low: two('target_temp_low'), target_temp_high: two('target_temp_high'), [k]: t }), sub: () => (k === 'target_temp_low' && A().current_temperature != null ? `지금 방은 ${Math.round(A().current_temperature * 10) / 10}°` : '') });
@@ -475,7 +479,7 @@ class Pop {
     this.chart(this.airOf('ts'), 't', '지난 24시간 방 온도');
   }
   fan() {
-    const v = this.v, A = () => this.a(), f = A().supported_features || 0, on = () => this.val('pw', isOn(v.e, this.s())), t = this.airOf('t'), pm = this.sib(/^sensor\..*_pm2_5$/), co = this.sib(/^sensor\..*_carbon_dioxide$/), sp = A().percentage_step || 1, big = sp >= 24;
+    const v = this.v, A = () => this.a(), f = A().supported_features || 0, on = () => this.val('pw', this.now()), t = this.airOf('t'), pm = this.sib(/^sensor\..*_pm2_5$/), co = this.sib(/^sensor\..*_carbon_dioxide$/), sp = A().percentage_step || 1, big = sp >= 24;
     this.stat = () => { if (!on()) return ['꺼져 있음', this.since()]; const p = A().percentage; const m = A().preset_mode; return [m === 'auto' ? '켜짐 · 자동' : !p ? (m ? `켜짐 · ${PL.pre[m] || this.fmt(v.e, 'preset_mode', m)}` : '켜짐') : big && Math.round(100 / sp) === 3 ? `켜짐 · ${['약하게', '보통', '강하게'][clamp(Math.round(p / sp) - 1, 0, 2)]}` : `켜짐 · ${p}%`, this.since()]; };
     this.power(); const auto = (A().preset_modes || []).includes('auto');
     if (f & 1 && big) { const N = Math.round(100 / sp), nm = N === 3 ? ['약하게', '보통', '강하게'] : Array.from({ length: N }, (_, i) => `${i + 1}단`), P = nm.map((n, i) => [i + 1, n]); this.pick('바람 세기', { cols: auto ? N + 1 : N, dis: () => !on(), list: () => (auto ? [...P, ['auto', '자동']] : P), cur: () => this.val('sp', !on() ? null : A().preset_mode === 'auto' ? 'auto' : Math.round((A().percentage || 0) / sp) || null), pick: (x) => this.ask('sp', x, () => (x === 'auto' ? this.call('fan', 'set_preset_mode', { preset_mode: x }) : this.call('fan', 'set_percentage', { percentage: Math.min(100, Math.round(x * sp)) }))) }); }
@@ -488,7 +492,7 @@ class Pop {
   }
   a_(e) { const s = this.st(e); return isDead(s) ? null : dom(e) === 'climate' ? s.attributes.current_temperature : Math.round(+s.state * 10) / 10; }
   humid() {
-    const v = this.v, A = () => this.a(), on = () => this.val('pw', isOn(v.e, this.s())), sp = this.sib(/^select\..*_speed$/); this.stat = () => [on() ? (A().action === 'idle' ? '목표 습도 유지 중' : `${this.k.hmN(v)} 중`) : '꺼져 있음', this.since()];
+    const v = this.v, A = () => this.a(), on = () => this.val('pw', this.now()), sp = this.sib(/^select\..*_speed$/); this.stat = () => [on() ? (A().action === 'idle' ? '목표 습도 유지 중' : `${this.k.hmN(v)} 중`) : '꺼져 있음', this.since()];
     this.power(); this.step('목표 습도', { key: 'h', u: '%', get: () => A().humidity ?? null, min: () => A().min_humidity ?? 30, max: () => A().max_humidity ?? 70, st: () => A().target_humidity_step || 5, dis: () => !on(), set: (h) => this.call('humidifier', 'set_humidity', { humidity: h }), sub: () => (A().current_humidity != null ? `지금 ${Math.round(A().current_humidity)}%` : '') });
     this.pick(`${this.k.hmN(v)} 방식`, { cols: 4, dis: () => !on(), list: () => (A().available_modes || []).map((m) => [m, this.fmt(v.e, 'mode', m)]), cur: () => this.val('m', A().mode), pick: (m) => this.ask('m', m, () => this.call('humidifier', 'set_mode', { mode: m })) });
     this.sel('바람 세기', sp, PL.wind, { dis: () => !on(), sort: PL.wd }); this.chart(this.sib(/^sensor\..*_humidity$/) || this.airOf('h'), 'h', '지난 24시간 습도');
@@ -499,14 +503,14 @@ class Pop {
     this.slide('열린 정도', { key: 'p', min: () => 0, max: () => 100, get: p, f: (x) => (x <= 0 ? (this.s()?.state === 'unknown' && this.a().current_position == null ? '알 수 없음' : '닫힘') : x >= 100 ? '모두 열림' : x + '%'), show: () => !!(this.a().supported_features & 4) && !this.k.mustHold('cover', 'set_cover_position', { position: 101 }, v.e), set: (x) => { delete this.wt.p; return this.call('cover', 'set_cover_position', { position: x }); } });
   }
   light() {
-    const v = this.v, A = () => this.a(), M = () => A().supported_color_modes || [], on = () => this.val('pw', isOn(v.e, this.s())); this.stat = () => [on() ? (A().brightness && this.k.rich(v) ? `켜짐 · ${Math.max(1, Math.round(A().brightness / 2.55))}%` : '켜짐') : '꺼짐', this.since()]; this.power();
+    const v = this.v, A = () => this.a(), M = () => A().supported_color_modes || [], on = () => this.val('pw', this.now()); this.stat = () => [on() ? (A().brightness && this.k.rich(v) ? `켜짐 · ${Math.max(1, Math.round(A().brightness / 2.55))}%` : '켜짐') : '꺼짐', this.since()]; this.power();
     this.slide('밝기', { key: 'b', show: () => this.k.rich(v), min: () => 1, max: () => 100, get: () => (!on() ? 1 : A().brightness ? Math.max(1, Math.round(A().brightness / 2.55)) : null), f: (x) => (on() || this.wt.b ? x + '%' : '밀면 켜집니다'), set: (x) => this.call('light', 'turn_on', { brightness_pct: x }) });
     this.slide('색온도', { key: 'k', cls: 'ct', show: () => M().includes('color_temp'), min: () => A().min_color_temp_kelvin || 2000, max: () => A().max_color_temp_kelvin || 6500, get: () => A().color_temp_kelvin ?? null, f: (x) => (x < 3000 ? '따뜻한 빛' : x < 4600 ? '중간 빛' : '하얀 빛'), dis: () => !on(), set: (x) => this.call('light', 'turn_on', { color_temp_kelvin: x }) });
     if (M().some((m) => /^(xy|hs|rgb|rgbw|rgbww)$/.test(m))) { const w = this.sec('색', () => (on() ? '' : '켜면 고를 수 있습니다')), g = el('div', 'hu'), bs = HUE.map(([n, h, s]) => { const b = this.btn('', '', () => this.call('light', 'turn_on', { hs_color: [h, s] })); b.setAttribute('aria-label', n); b.title = n; b.style.background = `hsl(${h} ${s}% 60%)`; return b; }); g.append(...bs); w.append(g); this.U.push(() => bs.forEach((b) => (b.disabled = !this.ok() || !on()))); }
   }
   media() {
     const v = this.v, A = () => this.a(), f = () => A().supported_features || 0, S = () => this.s()?.state, act = () => !['off', 'standby', 'unavailable', 'unknown'].includes(S()), as = !!A().assumed_state; this.stat = () => [!act() ? '꺼져 있음' : A().media_title || (S() === 'on' || S() === 'idle' ? '켜져 있음' : tr(S())), [A().media_artist, A().app_name || A().source].filter(Boolean).join(' · ') || (as ? '실제 전원과 다를 수 있습니다' : '')];
-    if (f() & 384) { if (as) this.onoff('켜기', '끄기', () => act(), () => this.call('media_player', 'turn_on'), () => this.call('media_player', 'turn_off')); else { const w = this.power(), b = w?.querySelectorAll?.('button'); /* 켜기나 끄기 한쪽만 되는 기기 */ if (b?.length === 2) { b[0].hidden = !(f() & 128); b[1].hidden = !(f() & 256); } } }
+    if (f() & 384) { if (as) this.onoff('켜기', v.confirm ? '길게 눌러 끄기' : '끄기', () => act(), () => this.call('media_player', 'turn_on'), () => this.call('media_player', 'turn_off', {}, undefined, !!v.confirm), !!v.confirm, true); else { const w = this.power(), b = w?.querySelectorAll?.('button'); /* 켜기나 끄기 한쪽만 되는 기기 */ if (b?.length === 2) { b[0].hidden = !(f() & 128); b[1].hidden = !(f() & 256); } } }
     this.step('소리', { key: 'v', u: '', show: () => act() && A().volume_level != null && !!(f() & 4), get: () => (A().volume_level == null ? null : Math.round(A().volume_level * 100)), min: () => 0, max: () => 100, st: () => (A().device_class === 'tv' ? 1 : 5), set: (x) => this.call('media_player', 'volume_set', { volume_level: x / 100 }), sub: () => (A().is_volume_muted ? '음소거 중' : '') });
     const w = this.put(el('div', 'gb')); w.style.setProperty('--n', 4); const B = [['mdi:skip-previous', '이전', 16, 'media_previous_track'], ['mdi:play-pause', '재생 · 멈춤', 16385, 'media_play_pause'], ['mdi:skip-next', '다음', 32, 'media_next_track'], ['mdi:volume-off', '음소거', 8, 'volume_mute']].map(([i, n, m, s]) => { const b = this.btn('', '', () => this.call('media_player', s, s === 'volume_mute' ? { is_volume_muted: !A().is_volume_muted } : {})); put(b, icon(i)); b.setAttribute('aria-label', n); b.title = n; b.m = m; w.append(b); return b; });
     this.U.push(() => { w.hidden = !act(); for (const b of B) { b.hidden = !(f() & b.m); b.disabled = !this.ok(); if (b.m === 8) b.setAttribute('aria-pressed', String(!!A().is_volume_muted)); } });
