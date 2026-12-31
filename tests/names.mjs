@@ -1,13 +1,14 @@
 /* 코드 규칙 검사. node tests/names.mjs [dist 폴더]
    1) 선언하지 않은 이름, 상수에 대입, 없는 this.메서드() 2) 태그가 든 글자는 $h로만, innerHTML은 put 안에서만 3) on... 처리기가 false를 돌려주지 않음 */
 import ts from 'typescript'; import { fileURLToPath } from 'url';
-const D = process.argv[2] || fileURLToPath(new URL('../dist/', import.meta.url)), F = ['home-dashboard-3d.js', 'home-dashboard-3d-editor.js'].map((f) => D + f).filter((f) => ts.sys.fileExists(f)), K = ts.SyntaxKind;
+const U = (p) => fileURLToPath(new URL(p, import.meta.url)), D = (process.argv[2] || U('../dist')).replace(/\/*$/, '/'), F = [...['home-dashboard-3d.js', 'home-dashboard-3d-editor.js'].map((f) => D + f), /* 이 둘은 dist에서 줄여 놓으므로 원본을 봄 */ U('../src/glb.js'), U('../src/guide.js')], K = ts.SyntaxKind;
+for (const f of F) if (!ts.sys.fileExists(f)) { console.log('실패 검사할 파일이 없음: ' + f); process.exit(1); }
 const P = ts.createProgram(F, { allowJs: true, checkJs: true, noEmit: true, noResolve: true, skipLibCheck: true, types: [], target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, lib: ['lib.es2023.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'] });
 const B = [], say = (s, n, m) => B.push(`${s.fileName.split('/').pop()}:${s.getLineAndCharacterOfPosition(n.getStart ? n.getStart() : n).line + 1} ${m}`);
 for (const f of F) {
   let puts = 0; const s = P.getSourceFile(f); for (const d of ts.getPreEmitDiagnostics(P, s)) if ([2304, 2552, 2662, 2663, 18004, 2448, 2588, 1117].includes(d.code) || d.code < 2000) say(s, d.start, ts.flattenDiagnosticMessageText(d.messageText, ' '));
   (function v(n, inPut) {
-    if (ts.isVariableDeclaration(n) && n.name.getText() === 'put') { inPut = true; if (/innerHTML/.test(n.getText()) && ++puts > 1) say(s, n, 'innerHTML을 쓰는 put은 src/html.js의 것 하나뿐이어야 합니다'); }
+    if (ts.isVariableDeclaration(n) && n.name.getText() === 'put') { inPut = true; if (/innerHTML|outerHTML|insertAdjacentHTML/.test(n.getText()) && ++puts > 1) say(s, n, 'innerHTML을 쓰는 put은 src/html.js의 것 하나뿐이어야 합니다'); }
     /* 카드는 밖으로 아무것도 보내지 않고, 글자를 코드로 돌리지 않음 */
     if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && /(^|\.)(eval|Function|WebSocket|XMLHttpRequest|EventSource|sendBeacon|importScripts)$/.test(n.expression.getText())) say(s, n, `${n.expression.getText()}은 쓰지 않습니다`);
     if (ts.isCallExpression(n) && /(^|\.)fetch(WithAuth)?$/.test(n.expression.getText()) && /^[`'"]\s*(https?:)?\/\//i.test(n.arguments[0]?.getText() || '')) say(s, n, '외부 주소에 접속하지 않습니다');
@@ -22,6 +23,6 @@ for (const f of F) {
     ts.forEachChild(n, (c) => v(c, inPut));
   })(s, false);
   /* 클래스에 없는 this.메서드() */
-  ts.forEachChild(s, function c(n) { if (ts.isClassLike(n)) { const M = new Set(), ext = !!n.heritageClauses; (function w(m) { if (ts.isBinaryExpression(m) && /^this\.\w+$/.test(m.left.getText())) M.add(m.left.name.text); ts.forEachChild(m, w); })(n); for (const m of n.members) if (m.name) M.add(m.name.getText()); for (const x of s.text.matchAll(/^  (?:async )?(\w+)\(/gm)) M.add(x[1]); /* 다른 파일에서 덧붙이는 메서드 */ (function w(m) { if (ts.isClassLike(m) && m !== n) return; if (ts.isCallExpression(m) && ts.isPropertyAccessExpression(m.expression) && m.expression.expression.kind === K.ThisKeyword && !m.questionDotToken) { const k = m.expression.name.text; if (!M.has(k) && !(ext && k in { append: 1, toggleAttribute: 1, attachShadow: 1, dispatchEvent: 1, replaceChildren: 1, addEventListener: 1, removeEventListener: 1, getBoundingClientRect: 1, querySelector: 1, remove: 1, closest: 1, setAttribute: 1, contains: 1 })) say(s, m, `this.${k}()가 없습니다`); } ts.forEachChild(m, w); })(n); } ts.forEachChild(n, c); });
+  ts.forEachChild(s, function c(n) { if (ts.isClassLike(n)) { const M = new Set(), ext = !!n.heritageClauses; (function w(m) { if (ts.isBinaryExpression(m) && /^(=|\|\|=|&&=|\?\?=)$/.test(m.operatorToken.getText()) && /^this\.\w+$/.test(m.left.getText())) M.add(m.left.name.text); ts.forEachChild(m, w); })(n); for (const m of n.members) if (m.name) M.add(m.name.getText()); /* Object.assign(이 클래스.prototype, ...)로 덧붙인 것만. 다른 클래스의 메서드는 없는 것 */ for (const x of s.text.matchAll(new RegExp(`Object\\.assign\\(${n.name?.getText()}\\.prototype, \\{([\\s\\S]*?)^\\}\\);`, 'gm'))) for (const y of x[1].matchAll(/^  (?:async )?(\w+)\(/gm)) M.add(y[1]); /* 다른 파일에서 덧붙이는 메서드 */ (function w(m) { if (ts.isClassLike(m) && m !== n) return; if (ts.isCallExpression(m) && ts.isPropertyAccessExpression(m.expression) && m.expression.expression.kind === K.ThisKeyword && !m.questionDotToken) { const k = m.expression.name.text; if (!M.has(k) && !(ext && k in { append: 1, toggleAttribute: 1, attachShadow: 1, dispatchEvent: 1, replaceChildren: 1, addEventListener: 1, removeEventListener: 1, getBoundingClientRect: 1, querySelector: 1, remove: 1, closest: 1, setAttribute: 1, contains: 1 })) say(s, m, `this.${k}()가 없습니다`); } ts.forEachChild(m, w); })(n); } ts.forEachChild(n, c); });
 }
 for (const b of B) console.log('실패 ' + b); console.log(`규칙 검사 끝: ${B.length}건`); process.exit(B.length ? 1 : 0);

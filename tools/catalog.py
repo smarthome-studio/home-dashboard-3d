@@ -103,7 +103,7 @@ if __name__=='__main__':
     probe=[]
     for g,k,n,f in items:
         kk=k.split('#')[0]; probe.append((k,'',{**f,'k':kk}))
-    cat.L=[]
+    cat.L=[]; no=[]; import sys
     from render import *
     PW=sync_playwright().start(); 
     import types
@@ -125,7 +125,7 @@ if __name__=='__main__':
     dim=lambda b:[b[3]-b[0],b[4]-b[1],b[5]-b[2]]
     for g,k,n,f in items:
         r=R[k]
-        if 'err' in r: print('안 됨',k,n,r['err']); continue
+        if 'err' in r: print('안 됨',k,n,r['err']); no.append(k); continue
         nat=''
         for q,ax in (('w',0),('d',2),('h',1),('H',1)):
             a=R.get(k+'|'+q) or R.get(k+'|'+q+'?'); b=r if f.get(q) else R.get(k+'|'+q+'0')
@@ -134,12 +134,13 @@ if __name__=='__main__':
         out.append([g,k,n,f,r['b'],nat,pal]+([1] if k in HIDE else [])); ims.append(Image.open(io.BytesIO(base64.b64decode(r['u'].split(',')[1]))).resize((104,104),Image.LANCZOS))
         for m,(vn,o) in enumerate(VAR.get(k,[])):
             q=R[f'{k}~{m}']
-            if 'err' in q: print('종류 안 됨',k,vn,q['err']); continue
+            if 'err' in q: print('종류 안 됨',k,vn,q['err']); no.append(k+'#'+str(vn)); continue
             if q['u']==r['u']: print('똑같음',k,vn); continue
             tt=sum(a for _,a in q['c']) or 1
             out.append([g,(k+'.' if '#' in k else k+'#')+f'v{m+1}',n+' · '+vn,{a:b for a,b in {**f,**o}.items() if b is not None},q['b'],nat,[c.lower() for c,a in q['c'] if a/tt>.05][:4],2,k]); ims.append(Image.open(io.BytesIO(base64.b64decode(q['u'].split(',')[1]))).resize((104,104),Image.LANCZOS))
     N=20; s=Image.new('RGB',(N*104,(len(ims)+N-1)//N*104),(117,128,143))
     for i,m in enumerate(ims): s.paste(m,(i%N*104,i//N*104))
     s.save('/tmp/sprite.png'); s.save('/tmp/sprite.webp',quality=74,method=6); b=open('/tmp/sprite.webp','rb').read()
+    if no: sys.exit(f'그리지 못한 가구가 있어 목록을 바꾸지 않았습니다: {no}')
     open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'src/assets.js'),'w').write('/* 가구 목록과 그림. 편집 화면의 가구 탭에서만 불러옵니다. [분류, 종류, 이름, 기본 설정, 크기 [x0,y0,z0,x1,y1,z1], 설정으로 바뀌는 치수, 색, 1=숨김 2=종류, 종류의 대표] */\nexport const COLS = %d;\nexport const LINK = %s;\nexport const ITEMS = [\n%s\n];\nexport const SPRITE = "data:image/webp;base64,%s";\n'%(N,json.dumps(LK),',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in out),base64.b64encode(b).decode()))
     print(len(out),'종, 그림',len(b)//1024,'KB'); print({k:[x[5],x[6][:3]] for x in out for k in [x[1]]})

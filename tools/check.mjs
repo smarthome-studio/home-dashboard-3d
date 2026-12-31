@@ -21,10 +21,11 @@ const read = async (f) => { const t = fs.readFileSync(f === '-' ? 0 : f, 'utf8')
 const cards = (o, out = []) => { if (Array.isArray(o)) o.forEach((q) => cards(q, out)); else if (o && typeof o === 'object') { if (o.type === TYPE || (Array.isArray(o.rooms) && !o.views && !o.cards)) out.push(o); else Object.values(o).forEach((q) => cards(q, out)); } return out; };
 const n = (c, k) => (Array.isArray(c?.[k]) ? c[k].length : 0), same = (a, b) => String(a).replace(/\s/g, '') === String(b).replace(/\s/g, '');
 
+const size0 = (v) => (v && typeof v === 'object' ? Object.keys(v).length : v == null ? 0 : 1);
 const L = cards(await read(file)), P = prevF ? cards(await read(prevF)) : [];
 const S = statesF ? Object.fromEntries((await read(statesF)).map((s) => [s.entity_id, s])) : null;
 if (!L.length) { console.log(`실패: ${TYPE} 카드가 없습니다`); process.exit(1); }
-let bad = 0; console.log(`home-dashboard-3d ${VER} 형식으로 검사, 카드 ${L.length}개`);
+let bad = 0; if (L.length < P.length) { bad++; console.log(`실패: 이 카드가 ${P.length}개에서 ${L.length}개로 줄었습니다. 사용자에게 확인하세요`); } console.log(`home-dashboard-3d ${VER} 형식으로 검사, 카드 ${L.length}개`);
 L.forEach((c, i) => {
   const er = [], wa = [], r = SC.norm(structuredClone(c)); er.push(...r.er); wa.push(...r.wa);
   if (c.type !== TYPE) er.push(`type이 ${TYPE}가 아닙니다`);
@@ -34,7 +35,7 @@ L.forEach((c, i) => {
   if (!P[i] && o.info?.idle?.n) wa.push(`대기 화면이 ${o.info.idle.n}에 알림을 보냅니다. 사용자의 기기가 맞는지 보세요`);
   if (P[i]) {
     for (const [k, t] of [['rooms', '방'], ['walls', '벽'], ['windows', '창문'], ['furniture', '가구']]) if (!(k === 'walls' && o.plan?.auto) && n(o, k) < n(P[i], k) && n(o, k) >= n(P[i], k) * 0.75) wa.push(`${t} ${n(P[i], k)}개 → ${n(o, k)}개로 줄었습니다. 부탁받은 것이 맞는지 보세요`);
-    /* 통째로 빠진 것. 값을 바꾼 것은 말하지 않음 */ const p = SC.norm(structuredClone(P[i])).c || {}, miss = [...Object.keys(p).filter((k) => o[k] == null), ...Object.keys(p.info || {}).filter((k) => o.info && o.info[k] == null).map((k) => 'info.' + k)]; if (miss.length) er.push(`예전 설정에 있던 ${miss.join(', ')}가 없습니다. 일부만 쓴 것이 아닌지 사용자에게 확인하세요`);
+    /* 통째로 빠진 것. 값을 바꾼 것은 말하지 않음 */ const p = SC.norm(structuredClone(P[i])).c || {}, miss = [...Object.keys(p).filter((k) => o[k] == null), ...Object.keys(p.info || {}).filter((k) => o.info && (o.info[k] == null || (size0(p.info[k]) && !size0(o.info[k])))).map((k) => 'info.' + k)]; if (miss.length) er.push(`예전 설정에 있던 ${miss.join(', ')}가 없습니다. 일부만 쓴 것이 아닌지 사용자에게 확인하세요`);
     if (o.info?.idle?.n && o.info.idle.n !== p.info?.idle?.n) er.push('대기 화면이 알림을 보낼 앱(info.idle.n)이 새로 들어 있습니다. 사용자에게 확인하세요');
   }
   { const pc = new Set((P[i]?.devices || []).filter((v) => v.confirm).map((v) => v.e)); for (const e of pc) if (!(o.devices || []).some((q) => q.e === e) && n(o, 'devices') >= n(P[i], 'devices')) er.push(`끌 때 한 번 더 확인하던 ${e}가 빠졌습니다. 사용자에게 확인하세요`); for (const v of o.devices || []) if (pc.has(v.e) && !(o.devices || []).some((q) => q.e === v.e && q.confirm)) er.push(`${v.e}의 confirm(끌 때 한 번 더 확인)이 풀렸습니다. 사용자에게 확인하세요`); }

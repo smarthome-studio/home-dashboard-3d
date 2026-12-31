@@ -67,7 +67,7 @@ M = [
     ('M66', E, "{ target_temp_low: two('target_temp_low'), target_temp_high: two('target_temp_high'), [k]: t }", "{ target_temp_low: A().target_temp_low, target_temp_high: A().target_temp_high, [k]: t }", '두 목표 온도를 연달아 바꾸면 먼저 것이 되돌아감', 'e47'),
     ('M67', E, 'const W = this.wl[j.w] || {}', 'const W = Object.values(this.wl)[0] || {}', '전력으로 보는 가전들이 기록을 나눠 씀', 'e47'),
     ('M68', E, 'if (this.hz) { this.need = true; this.lt = 0; return; }', '', '숨긴 카드가 계속 그림', 'e47'),
-    ('M69', E, 'this.reGl(300);', '', '떠난 사이 그래픽을 잃으면 빈 화면으로 남음', 'e47'),
+    ('M69', E, 'this.reGl(300); /* 떠나', '/* 떠나', '떠난 사이 그래픽을 잃으면 빈 화면으로 남음', 'e47'),
     ('M70', U, 'n(o, k) < n(c, k) && !(', 'n(o, k) < n(c, k) * 0.75 && !(', 'AI 답에서 가구가 조금 빠지면 알리지 않음', 'e47'),
     ('M71', U, "box.type === 'search' && box.value", 'false', '찾기 칸의 Esc가 글자를 지우지 않음', 'e47'),
     ('M72', E, 'R.no ? ', 'false ? ', '기록이 없는 날을 변화 없음이라고 함', 'e47'),
@@ -88,7 +88,7 @@ M = [
     ('M94', E, "return !!this.a().assumed_state || this.dunno();", "return this.dunno();", '리모컨 기기를 보이는 상태로만 막음', 'e49'),
     ('M95', E, ": v.d === 'lock' || SC.risky(v.e, s); }", ": v.d === 'lock'; }", '열린 차고문이 하나씩 확인에서 빠짐', 'e49'),
     ('M96', E, "if (!T || lost) {", "if (!T) {", '만드는 사이 그래픽을 잃으면 도면으로 남음', 'e49'),
-    ('M97', E, "if (++this.clN > 5) return this.reGl(6e5);", "if (++this.clN > 5) return;", '그래픽을 여러 번 잃으면 빈 채로 남음', 'e49'),
+    ('M97', E, "return this.retry(Math.max(5e3, this.clT + 601e3 - Date.now()));", "return;", '그래픽을 여러 번 잃으면 도면인 채로 남음', 'e51'),
     ('M98', E, "if (L0?.D && L0.dy === dy) L.D = L0.D;", "", '전력을 새로 받지 못하면 오늘 쓴 양이 사라짐', 'e49'),
     ('M99', U, "...(n(c, 'rooms') && { face:", "...(true && { face:", '빈 집에 붙여 넣어도 줄었다고 물음', 'e49 e40'),
     ('M100', U2, "if (R?.rects.length !== 1) return false;", "return false;", '잘린 자리에만 있는 방이 저장할 때 사라짐', 'e48'),
@@ -109,6 +109,19 @@ M = [
     ('M115', U, "this.c = { ...hk, ", "this.c = { ", '백업의 카드 자리가 안 돌아옴', 'e50'),
     ('M116', U, "this.wd = !!this.d.plan.auto || this.wk() !== this.w0;", "this.wd = !!this.d.plan.auto || this.wd;", '되돌린 뒤 원래 있던 창문을 지움', 'e50'),
     ('M117', U, "topY(p.f) > 0.1 /*", "p.f.k !== 'rug' /*", '매트 위 책상의 노트북이 떨어짐', 'e50'),
+    ('M118', E, "if (v.d !== 'light' && this.qk(v) && this.can(v)) return this.act(v);", "", '짧게 눌러 켜고 끄는 옵션이 안 먹음', 'e51'),
+    ('M119', E, "this.c.tap === 'toggle' && !(v.confirm &&", "this.c.tap === 'toggle' && !(false && v.confirm &&", '옵션을 켜면 끌 때 확인하는 기기에 길게 누르기가 없어짐', 'e51'),
+    ('M120', E, "if (v.confirm && isOn(v.e, s)) return this.more(v.e, v);", "", '끌 때 확인하는 조명의 팝업을 못 엶', 'e51'),
+    ('M121', E, "if (gl.isContextLost()) throw new Error('그래픽을 잃음');", "", '만드는 사이 그래픽을 잃으면 빈 화면', 'e51'),
+    ('M122', E, "if (this.rtU && !this.up && !this.ldg) this.retry(", "if (false) this.retry(", '떠나 있던 카드가 3D를 다시 시도하지 않음', 'e51'),
+    ('M123', E, "setTimeout(() => lose(e.pointerId));", "", '뗀 손가락이 남음', 'e51'),
+    ('M124', E, "this.noP?.(); this.S?.querySelectorAll('.cl.sp').forEach((b) => b.slx?.());", "", '누른 채 떠난 손가락과 막대가 굳음', 'e51'),
+    ('M125', E, "...(CF.has(d.e) && { confirm: true })", "", '두 자리 중 한쪽에서 끌 수 없음', 'e51'),
+    ('M126', E, "(v.d === 'cover' && SC.risky(v.e, s) && isDead(s)) ||", "", '끊긴 차고문이 확인에서 빠짐', 'e51'),
+    ('M127', E, "o.s = '새 버전이 있는지 알 수 없음'; o.q = 1;", "o.s = '최신';", '비교하지 못한 버전을 최신이라고 함', 'e51'),
+    ('M128', E, "r[id]?.some((x) => x.change != null) ?", "r[id]?.length ?", '값 없는 통계를 0kWh라고 함', 'e51'),
+    ('M129', U, "if (o.tap === 'toggle' && this.c.tap !== 'toggle')", "if (false)", 'AI가 누르기 방식을 바꿔도 묻지 않음', 'e51'),
+    ('M130', E, "if (this.hz && !this.up) {", "if (false) {", '가려진 동안에도 도면을 그림', 'e51'),
     ('M92', E, "if (this.dead) return; this.again(); for", "if (this.dead) return; for", '창을 연 동안 바뀐 기능의 조작부가 안 나옴', 'e47'),
     ('M89', E, "|| (!this.pend[v.e] && !this.on(v) && (v.any ?", "|| (false && (v.any ?", '연결이 끊긴 기기를 꺼졌다고 함', 'e47'),
     ('M90', U, "...[...T, ...I, ...F].map(", "...[...T, ...I].map(", 'AI 답에서 문에 이어 둔 센서가 빠진 것을 안 알림', 'e47'),
@@ -150,7 +163,7 @@ def plant_check(root):
     return out
 def run_test(tmp, spec, log):
     """시험 하나를 임시 사본에서 돌림. (실패했는가, 초, 까닭)"""
-    name, _, envs = spec.partition('@'); env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', PORT=str(random.randint(20000, 29000)))
+    name, _, envs = spec.partition('@'); env = dict({k: v for k, v in os.environ.items() if k not in ('H3D_ART', 'H3D_TMP', 'DIST')}, PYTHONDONTWRITEBYTECODE='1', H3D_ART=tmp + 'art',  PORT=str(random.randint(20000, 29000)))
     for kv in filter(None, envs.split(',')): k, _, v = kv.partition('='); env[k] = v
     c = ['node', name] if name.endswith('.mjs') else [sys.executable, name + '.py']; t0 = time.time()
     try: r = subprocess.run(c, cwd=tmp + 'tests', env=env, capture_output=True, text=True, timeout=int(os.environ.get('LIMIT', '900'))); s = r.stdout + r.stderr; code = r.returncode
@@ -205,7 +218,9 @@ def main():
                         if fl and not every: break
                     row['state'] = '잡음' if row.get('by') else '놓침'
             finally:
-                if f: open(tmp + f, 'w').write(src); build()
+                if f:
+                    open(tmp + f, 'w').write(src)
+                    if build().returncode: raise SystemExit(f'{id} 뒤에 원래 코드로 되돌려 빌드하지 못함')
             # 잡았다는 시험이 버그 없이도 실패하면 잡은 것이 아님. 처음 잡은 시험마다 안 심은 코드로 한 번 돌려 봄
             if f and row.get('by') and row['by'] != '빌드':
                 if row['by'] not in base_ok: base_ok[row['by']] = not run_test(tmp, row['by'], f'{logs}base-{row["by"].split("@")[0]}.log')[0]

@@ -52,5 +52,7 @@ with sync_playwright() as pw:
     # 매트 위 책상과 모니터
     for k in ('rug','shag','mat2','rugr'):
         c={'type':T_,'plan':{'auto':True},'rooms':[{'id':'a','name':'거실','rects':[[0,0,6,4]]}],'furniture':[{'k':k,'x':4.4,'z':2,'w':3,'d':2.4},{'k':'desk','x':5.55,'z':2,'w':1.2,'d':.6,'r':-90},{'k':'laptop','x':5.55,'z':2,'gy':.73}]}; p.evaluate(O,c); p.evaluate("()=>ed.edit(()=>ed.resize({t:'room',i:0,n:0},'r',[4.8,2],-1.2,0),true)"); r=p.evaluate("ed.d.furniture.filter(f=>!f.o).map(f=>[f.k,f.x])"); ok(f'{k} 위에 걸친 책상의 노트북은 책상을 따라감',r[1][1]<5.4 and abs(r[1][1]-r[2][1])<.02,r)
+    # 벽에 붙은 선반은 밑에 깔린 매트가 아니라 벽을 따라감
+    c={'type':T_,'plan':{'auto':True},'rooms':[{'id':'a','name':'거실','rects':[[0,0,6,4]]}],'furniture':[{'k':'shag','x':3,'z':2,'w':5.6,'d':2.4},{'k':'laptop','x':5.7,'z':2,'gy':1.2}]}; p.evaluate(O,c); p.evaluate("()=>ed.edit(()=>ed.resize({t:'room',i:0,n:0},'r',[4.8,2],-1.2,0),true)"); r=p.evaluate("ed.d.furniture.filter(f=>!f.o).map(f=>[f.k,f.x])"); ok('벽 쪽의 물건은 매트가 아니라 벽을 따라감',r[1][1]<4.8 and abs(r[1][1]-4.5)<.05,r)
     ok('오류 없음',not [e for e in ERR if 'PAGE' in e],[e for e in ERR if 'PAGE' in e][:3]); b.close()
 print('실패',bad); sys.exit(bool(bad))
