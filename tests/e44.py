@@ -45,7 +45,7 @@ with sync_playwright() as pw:
       const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=()=>{throw new DOMException('x','QuotaExceededError')};await ed.load(A);await __h3d.wait(300);IDBObjectStore.prototype.put=put;const say=ed.say;await ed.load(B);await __h3d.wait(300);const s2=ed.say;ed.shut();return [w,say,s2]}""",C)
     ok('도면 사진을 연달아 고르면 마지막 것이 남음',r[0]==90,r); ok('도면 사진을 저장하지 못하면 알려 줌',r[1].startswith('도면 사진을 이 브라우저에') and not r[2].startswith('도면 사진을 이'),r)
     # 6) 날짜는 24시간이 아니라 달력으로 셈 (서머타임이 있는 곳)
-    b.close(); src=open(ROOT+'src/engine.js').read(); i=src.index('const when = '); w=re.sub(r'\bh\$|\bel\b','0',src[i:src.index('\n',i)]); w='\n'.join(re.search(q,src).group(0) for q in (r'let TZ;.*',r'const p2 = .*',r'const hm = .*'))+'\n'+w # 날짜를 나누는 함수들도 함께
+    b.close(); src=open(ROOT+'src/engine.js').read(); i=src.index('const when = '); w=re.sub(r'\bh\$|\bel\b','0',src[i:src.index('\n',i)]); w='\n'.join(re.search(q,src).group(0) for q in (r'let TZ;.*',r'const zt = .*',r'const p2 = .*',r'const hm = .*'))+'\n'+w # 날짜를 나누는 함수들도 함께
     import subprocess
     r=subprocess.run(['node','-e',w+";const R=Date;const at=(n,d)=>{globalThis.Date=class extends R{constructor(...a){a.length?super(...a):super(n)}static now(){return n}};const o=when(d);globalThis.Date=R;return o};const D=(...a)=>new R(...a).getTime();console.log(JSON.stringify([at(D(2027,2,15,0,30),D(2027,2,14,1,0)),at(D(2027,10,8,0,30),D(2027,10,7,0,10)),at(D(2027,2,14,23,30),D(2027,2,14,0,10))]))"],capture_output=True,text=True,env={**os.environ,'TZ':'America/New_York'}); ok('서머타임이 바뀌는 날에도 오늘·어제가 맞음',r.returncode==0 and [x[:2] for x in json.loads(r.stdout)]==['어제','어제','오늘'],[r.stdout,r.stderr[-300:]])
 # 9) HA 로그: 이름·기기 id·주소·자리는 가리고, 원인을 찾을 오류 글과 파일 이름은 남김
