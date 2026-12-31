@@ -63,7 +63,7 @@ class Q(BaseHTTPRequestHandler):
         elif n.endswith('.js') and os.path.exists(K+n): b=open(K+n,'rb').read();t='text/javascript'
         elif p.startswith('/local/') and '..' not in p and os.path.exists(LOCAL+unquote(n)): b=open(LOCAL+unquote(n),'rb').read();t='model/gltf-binary'
         else:
-            if not re.match(r'^/(favicon|api/|local/|hacsfiles/icons)',p): MISS.append(p)
+            if not re.match(r'^/(favicon|api/|local/|hacsfiles/icons|x$)',p): MISS.append(p)
             s.send_response(404);s.end_headers();return
         s.send_response(200);s.send_header('Content-Type',t+';charset=utf-8');s.end_headers();s.wfile.write(b)
 # 포트는 비어 있는 것을 운영체제가 줌. 정해 둔 번호는 함께 도는 다른 시험과 부딪힘 (PORT를 주면 그 번호)
