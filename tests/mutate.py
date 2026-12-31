@@ -69,6 +69,8 @@ M = [
     ('M68', E, 'if (this.hz) { this.need = true; this.lt = 0; return; }', '', '숨긴 카드가 계속 그림', 'e47'),
     ('M69', E, 'this.reGl(300);', '', '떠난 사이 그래픽을 잃으면 빈 화면으로 남음', 'e47'),
     ('M70', U, 'n(o, k) < n(c, k) && !(', 'n(o, k) < n(c, k) * 0.75 && !(', 'AI 답에서 가구가 조금 빠지면 알리지 않음', 'e47'),
+    ('M71', U, "box.type === 'search' && box.value", 'false', '찾기 칸의 Esc가 글자를 지우지 않음', 'e47'),
+    ('M72', E, 'R.no ? ', 'false ? ', '기록이 없는 날을 변화 없음이라고 함', 'e47'),
     ('M39', U, "this.tool = null; b.push(JSON.stringify(this.d));", "this.tool = null;", '되돌리면 다시 하기가 쌓이지 않음', ED),
     ('M40', U, "if (JSON.stringify(this.d) !== was) this.mark(was); this.all(); }", "this.mark(was); this.all(); }", '바뀐 것이 없어도 되돌리기 칸이 늘고 다시 하기가 지워짐', 'e43 ' + ED),
     ('M41', U, 'if (this.und.length > 80) this.und.shift(); this.red.length = 0;', 'if (this.und.length > 80) this.und.shift();', '새로 고친 뒤에도 예전 다시 하기가 남음', 'e43 ' + ED),

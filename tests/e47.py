@@ -32,6 +32,10 @@ with sync_playwright() as pw:
     # 기다리는 사이 다른 화면으로 가면 늦게 끝난 것이 덮지 않음
     r=p.evaluate("async([c,t])=>{ed.dg&&ed.shut();ed.setConfig(c);ed.small();for(const d of ed.shadowRoot.querySelectorAll('details'))d.open=true;ed.shadowRoot.querySelector('details.ai textarea').value=t;out.length=0;[...ed.shadowRoot.querySelectorAll('button')].find(b=>/확인하고 적용/.test(b.textContent)).click();ed.open();await __h3d.wait(700);const r=[out.length,ed.c.furniture.length];ed.shut();return r}",[CUR,json.dumps(NEW,ensure_ascii=False)]); ok('AI 답을 적용하는 사이 편집을 열면 적용하지 않음',r==[0,5],r)
     r=p.evaluate("async(c)=>{ed.setConfig(c);ed.small();const B=(re)=>[...ed.shadowRoot.querySelectorAll('button')].find(b=>re.test(b.textContent));B(/자동으로 만들기/).click();await __h3d.wait(500);out.length=0;const g=ed.shadowRoot.querySelector('button.go');g.click();B(/^뒤로/).click();await __h3d.wait(700);return [!!g,out.length]}",{'type':T_,'rooms':[],'devices':[]}); ok('자동 만들기를 누르고 바로 뒤로 가면 집이 생기지 않음',r==[True,0],r); b.close()
+    # 찾기 칸의 Esc는 찾던 말만 지우고 편집 화면을 닫지 않음
+    b,p=page(pw,1200,800,draw=False); p.evaluate("async(c)=>{ed.setConfig(c);ed.sp3=false;await ed.open();ed.tab='dev';ed.all()}",{'type':T_,'rooms':R,'devices':[{'e':'light.living','r':'a','p':[1,1],'n':'등'}]}); settle(p,200); p.evaluate_handle("[...ed.dg.querySelectorAll('input')].find(i=>i.type==='search')").as_element().click(); p.keyboard.type('living'); r=[]
+    for _ in range(3): p.keyboard.press('Escape'); settle(p,100); r.append(p.evaluate("[!!ed.dg?.isConnected,ed.q,ed.shadowRoot.activeElement?.type||'']"))
+    ok('찾기 칸에서 Esc: 글자 지움 → 칸에서 나옴 → 닫음',r[0]==[True,'','search'] and r[1][0] and r[1][2]!='search' and not r[2][0],r); b.close()
     # 카드
     b,p=page(pw,1200,800); ERR.clear()
     D=[st('climate.two','heat_cool',hvac_modes=['off','heat_cool'],target_temp_low=20,target_temp_high=24,min_temp=7,max_temp=35),st('cover.tilt','closed',supported_features=240),st('cover.cur','closed',supported_features=11),st('media_player.on','on',supported_features=128),st('media_player.off','on',supported_features=256),st('fan.pre','on',supported_features=8,preset_mode='natural',preset_modes=['sleep','natural']),st('binary_sensor.net','on',device_class='connectivity'),st('binary_sensor.door','on',device_class='door'),st('sensor.w1','50'),st('sensor.w2','0')]
@@ -47,6 +51,10 @@ with sync_playwright() as pw:
     a=pop('fan.pre')[0]; ok('바람 종류만 있는 선풍기는 지금 종류를 보임','켜짐 ·' in a,a[:80]); a=[p.evaluate("(e)=>cw.v.look(cw.v.devs.find(v=>v.e===e)).t",e) for e in ('binary_sensor.net','binary_sensor.door')]; ok('연결 센서는 연결됨, 문 센서는 열림',a==['연결됨','열림'],a); p.evaluate("cw.v.popEnd(true)")
     # 숨긴 카드는 그리지 않고, 다시 보이면 이어서 그림
     p.evaluate(MK,[{'type':T_,'rooms':R,'devices':[{'e':'fan.ceil','r':'a','n':'팬','p':[2,2]}],'furniture':[{'k':'fan','x':2,'z':2,'e':'fan.ceil'}]},[st('fan.ceil','on')]]); p.wait_for_function("cw.v?.up"); p.wait_for_function("cw.v.idle",timeout=20000); a=p.evaluate(CNT,1500); p.evaluate("cw.style.display='none'"); p.wait_for_function("cw.v.hz",timeout=10000); z=p.evaluate(CNT,1500); p.evaluate("cw.style.display='block'"); p.wait_for_function("!cw.v.hz",timeout=10000); r=p.evaluate(CNT,1500); ok('숨긴 카드는 그리지 않고, 다시 보이면 이어서 그림',a>0 and z<=2 and r>0,(a,z,r))
+    # 되돌려보기: 기록이 없는 날과 변화가 없는 날을 다르게 말함
+    r=[]
+    for h in ({},{'light.rp':[{'s':'on','a':{},'lu':1}]}): p.evaluate("(h)=>{window.WS0??=H.callWS;H.callWS=async(q)=>q.type.startsWith('history')?h:WS0(q)}",h); p.evaluate(MK,[{'type':T_,'rooms':R,'devices':[{'e':'light.rp','r':'a','n':'등','p':[2,2]}]},[st('light.rp','on')]]); p.wait_for_function("cw.v?.up"); p.evaluate("cw.v.rpOpen(3)"); settle(p,200); r.append(p.evaluate("cw.v.hS.textContent")); p.evaluate("cw.v.rpClose()")
+    p.evaluate("()=>{H.callWS=WS0}"); ok('기록이 없는 날과 변화가 없는 날을 다르게 말함',r==['이날의 기록이 HA에 없습니다','이날은 변화가 없습니다'],r)
     # 그래픽을 잃은 채 다른 화면에 갔다 와도 다시 만듦
     p.evaluate("()=>{window.R1=cw.v.R0;R1.getContext().getExtension('WEBGL_lose_context').loseContext()}"); p.wait_for_function("R1.getContext().isContextLost()"); p.evaluate("cw.remove()"); real(p,4600,'잃은 뒤 다시 만드는 4초가 떠나 있는 동안 지나가게'); p.evaluate("document.body.append(cw)")
     try: p.wait_for_function("cw.v.up&&cw.v.R0&&cw.v.R0!==R1&&!cw.v.R0.getContext().isContextLost()",timeout=60000); r=True
