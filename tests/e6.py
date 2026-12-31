@@ -27,6 +27,10 @@ with sync_playwright() as pw:
     p.evaluate("()=>{ed.setTool(null);window.F0=fetch;window.HO={};window.fetch=(u,o)=>/late\\d/.test(u)?new Promise(r=>{HO[u]=()=>r(new Response('',{status:404}))}):F0(u,o)}"); i=p.get_by_label('파일 주소')
     for u in ('/local/late1.glb','/local/late2.glb'): i.fill(u); B(p,'불러오기'); p.wait_for_function("(u)=>!!HO[u]",arg=u)
     p.evaluate("()=>HO['/local/late1.glb']()"); settle(p,200); r=p.evaluate("ed.sd.querySelector('p[role=status]').textContent"); p.evaluate("()=>HO['/local/late2.glb']()"); p.wait_for_function("ed.sd.querySelector('p[role=status].er')"); p.evaluate("()=>{fetch=F0}"); ok('먼저 누른 파일의 늦은 실패가 지금 읽는 안내를 덮지 않음','읽고 있습니다' in r,r)
+    # 주소창에서 복사한 한글 주소. 그래도 /local/ 밖은 받지 않음
+    glb('의자 하나.glb',S); from urllib.parse import quote; O_=p.evaluate("location.origin"); n=len(REQ); L=[]
+    for u in ('/local/의자 하나.glb','/local/'+quote('의자 하나.glb'),O_+'/local/'+quote('의자 하나.glb')): r=go(u); (r[0] and p.evaluate("ed.tool.g.url")=='/local/의자 하나.glb') or L.append((u,r))
+    n=len(REQ); K=[u for u in ('/local/%2e%2e/api/x.glb','/local/%252e%252e/api/x.glb',O_+'/api/x.glb','/%6cocal/../api/x.glb') if go(u)[0] is not None or any('/api/' in x for x in REQ[n:])]; ok('주소창에서 복사한 한글 이름 3D 파일도 읽고, /local/ 밖은 여전히 받지 않음',not L and not K,(L,K))
     # 3D 파일이 부르는 그림도 /local/ 안의 것만. HA의 다른 주소는 부르지 않음
     from PIL import Image; Image.new('RGB',(4,4),(200,30,30)).save(LOCAL+'tex.png'); n=len(REQ); L=[]
     for k,x in enumerate(('/api/webhook/h3d','../api/h3d','/local/../api/h3d','/local/%2e%2e/api/h3d','/local/..%2fapi/h3d','/auth/h3d','tex.png')): glb(f'ref{k}.glb',S,img=x); r=go(f'/local/ref{k}.glb'); r[0] or L.append((x,r))

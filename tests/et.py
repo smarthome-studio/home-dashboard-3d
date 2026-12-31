@@ -16,6 +16,7 @@
 """
 import json,re,threading,os,sys,io,atexit,shutil,subprocess,tempfile
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';K=os.environ.get('DIST') or ROOT+'dist/'
 ME=os.path.splitext(os.path.basename(sys.argv[0] or 'x'))[0] or 'x'
@@ -60,7 +61,7 @@ class Q(BaseHTTPRequestHandler):
         if p=='/': b=(HTML%(json.dumps(IC),json.dumps(not os.environ.get('SPLIT')),json.dumps(HASS),json.dumps(C0))).encode();t='text/html'
         elif n=='home3d-three.min.js': b=open(K+'home3d-three.min.js','rb').read();t='text/javascript'
         elif n.endswith('.js') and os.path.exists(K+n): b=open(K+n,'rb').read();t='text/javascript'
-        elif p.startswith('/local/') and '..' not in p and os.path.exists(LOCAL+n): b=open(LOCAL+n,'rb').read();t='model/gltf-binary'
+        elif p.startswith('/local/') and '..' not in p and os.path.exists(LOCAL+unquote(n)): b=open(LOCAL+unquote(n),'rb').read();t='model/gltf-binary'
         else: s.send_response(404);s.end_headers();return
         s.send_response(200);s.send_header('Content-Type',t+';charset=utf-8');s.end_headers();s.wfile.write(b)
 # 포트는 비어 있는 것을 운영체제가 줌. 정해 둔 번호는 함께 도는 다른 시험과 부딪힘 (PORT를 주면 그 번호)

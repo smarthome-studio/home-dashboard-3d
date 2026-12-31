@@ -87,7 +87,7 @@
 | `height` | 천장 높이(m). 2에서 4 사이, 기본 2.3 |
 | `wall`, `outer` | 집 전체의 벽 색, 바깥벽 색 |
 | `face` | 도면 아래쪽이 향하는 방위각. 남 180, 서 270, 동 90, 북 0. 햇빛 방향에 쓰임 |
-| `view` | 대시보드를 열 때 보는 각도 `[좌우, 위아래]`(도). 기본 `[13, 34]`. 좌우 -180~180, 위아래 12(위에서)~71(옆에서). 방에 `th`가 없으면 방을 고를 때도 씀 |
+| `view` | 대시보드를 열 때 보는 각도 `[좌우, 위아래]`(도). 기본 `[13, 34]`. 좌우 -180~180, 위아래 12(위에서)~71(옆에서). 방에 `th`가 없으면 방을 고를 때도 씀. `th`는 편집 화면이 만드는 값이라(단위도 다름) 새로 쓰지 않고, 있으면 그대로 둠 |
 | `theme` | 화면 색. `{preset: gray}`처럼 씀. `gray`, `black`, `green`, `brown`, `light`(흰색), `cream`(밝은 크림색), `ha`(HA 테마). 없으면 밤하늘. 따로 정하려면 `bg` 바탕, `panel` 패널, `chip` 단추, `ac` 강조, `on` 켜진 조명, `tx` 글자를 `"#rrggbb"`로, `opacity` 패널 진하기 0~100 |
 | `touch` | `3d`면 한 손가락으로 집을 돌림. 없으면 지도처럼 한 손가락으로 옮김 |
 | `check` | `true`면 홈 탭에 켜진 기기를 차례로 보는 **하나씩 확인** 단추가 나옴. 없으면 안 나옴 |
@@ -528,7 +528,7 @@ info:
 
 ```yaml
 info:
-  tab: [wx, ppl, elec, u1, bat, idle]     # 보일 카드와 순서: wx 날씨, ppl 가족, elec 전력, bat 배터리, idle 대기 화면, 그리고 sys에 만든 id만 됨. 빈 목록이면 정보 탭이 사라짐
+  tab: [wx, ppl, elec, u1, bat, idle]     # 보일 카드와 순서: wx 날씨, ppl 가족, elec 전력, bat 배터리, idle 대기 화면, 그리고 sys에 만든 id만 됨. 이미 mart나 fix가 있으면 그대로 둠. 빈 목록이면 정보 탭이 사라짐
   wx: {pm10: sensor.pm10, pm25: sensor.pm25, feel: sensor.feels_like}   # 날씨 카드에 더할 센서
   people: [{e: person.me, n: 나}]   # 안 쓰면 person 모두
   bat: {hide: [sensor.old_battery]} # 배터리 카드에서 뺄 것
