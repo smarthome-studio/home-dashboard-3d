@@ -5,9 +5,12 @@ const D = process.argv[2] || fileURLToPath(new URL('../dist/', import.meta.url))
 const P = ts.createProgram(F, { allowJs: true, checkJs: true, noEmit: true, noResolve: true, skipLibCheck: true, types: [], target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, lib: ['lib.es2023.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'] });
 const B = [], say = (s, n, m) => B.push(`${s.fileName.split('/').pop()}:${s.getLineAndCharacterOfPosition(n.getStart ? n.getStart() : n).line + 1} ${m}`);
 for (const f of F) {
-  const s = P.getSourceFile(f); for (const d of ts.getPreEmitDiagnostics(P, s)) if ([2304, 2552, 2662, 2663, 18004, 2448, 2588, 1117].includes(d.code) || d.code < 2000) say(s, d.start, ts.flattenDiagnosticMessageText(d.messageText, ' '));
+  let puts = 0; const s = P.getSourceFile(f); for (const d of ts.getPreEmitDiagnostics(P, s)) if ([2304, 2552, 2662, 2663, 18004, 2448, 2588, 1117].includes(d.code) || d.code < 2000) say(s, d.start, ts.flattenDiagnosticMessageText(d.messageText, ' '));
   (function v(n, inPut) {
-    if (ts.isVariableDeclaration(n) && n.name.getText() === 'put') inPut = true;
+    if (ts.isVariableDeclaration(n) && n.name.getText() === 'put') { inPut = true; if (/innerHTML/.test(n.getText()) && ++puts > 1) say(s, n, 'innerHTML을 쓰는 put은 src/html.js의 것 하나뿐이어야 합니다'); }
+    /* 카드는 밖으로 아무것도 보내지 않고, 글자를 코드로 돌리지 않음 */
+    if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && /(^|\.)(eval|Function|WebSocket|XMLHttpRequest|EventSource|sendBeacon|importScripts)$/.test(n.expression.getText())) say(s, n, `${n.expression.getText()}은 쓰지 않습니다`);
+    if (ts.isCallExpression(n) && /(^|\.)fetch(WithAuth)?$/.test(n.expression.getText()) && /^[`'"]\s*(https?:)?\/\//i.test(n.arguments[0]?.getText() || '')) say(s, n, '외부 주소에 접속하지 않습니다');
     if (ts.isPropertyAccessExpression(n) && /^(innerHTML|outerHTML|insertAdjacentHTML)$/.test(n.name.text) && !inPut) say(s, n, `${n.name.text}은 put()으로만 씁니다`);
     if (ts.isClassLike(n)) { const M = new Set(), nm = (m) => m.name?.getText(); for (const m of n.members) if (ts.isMethodDeclaration(m)) { if (M.has(nm(m))) say(s, m, `메서드 ${nm(m)}이 두 번 있어 앞엣것이 사라집니다`); M.add(nm(m)); } ts.forEachChild(n, function f(q) { if (ts.isClassLike(q)) return; if (ts.isBinaryExpression(q) && q.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isPropertyAccessExpression(q.left) && q.left.expression.kind === ts.SyntaxKind.ThisKeyword && M.has(q.left.name.text)) say(s, q, `this.${q.left.name.text}에 값을 넣어 같은 이름의 메서드가 가려집니다`); ts.forEachChild(q, f); }); }
     /* x.onkeydown = (e) => e.key === 'Enter' && ... 처럼 false를 돌려주면 브라우저가 그 입력을 버림 (글자가 안 들어감) */

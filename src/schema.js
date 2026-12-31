@@ -67,7 +67,7 @@ const SC = (() => {
   /* 방을 지울 때 그 방을 가리키던 것을 모두 정리하는 유일한 곳. 위 표에 방 id를 담는 속성을 더하면 여기에도 더함 (tests/e43.py가 빠진 곳을 잡음).
      남겨 두면 나중에 같은 id를 받은 새 방이 물려받음. 기기는 방과 함께 빠지고, 가구는 표시만 지움 */
   const dropRooms = (c, gone) => {
-    c.devices = (c.devices || []).filter((v) => !gone(v.r)); for (const f of c.furniture || []) if (gone(f.room)) delete f.room;
+    c.devices = (c.devices || []).filter((v) => !gone(v.r)); for (const v of c.devices) if (v.al && gone(v.al)) delete v.al; for (const f of c.furniture || []) if (gone(f.room)) delete f.room;
     const I = c.info; if (!I) return; let cut = false; for (const k of ['air', 'with']) if (I[k]) { let n = 0; for (const id in I[k]) if (gone(id)) { delete I[k][id]; n++; } if (n && !Object.keys(I[k]).length) { delete I[k]; cut = true; } } for (const q of I.alert?.doors || []) if (gone(q.r)) delete q.r;
     if (cut && !Object.keys(I).length) delete c.info; /* 처음부터 비어 있던 것은 그대로 둠 */
   };

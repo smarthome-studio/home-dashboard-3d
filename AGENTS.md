@@ -52,6 +52,7 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |
 | 기기 명령, 저장, 개인정보, 설정 형식의 약속 | `cd tests && python3 inv_command.py` (`inv_save` `inv_privacy` `inv_schema`) |
 | 시험 자체 | 관련 번호로 `python3 tests/mutate.py M35` (`--list`로 봄). 일부러 심은 버그를 시험이 잡는지 확인 |
+| 예전 버전의 데이터가 남는지 | `cd tests && python3 upgrade.py` (`git fetch --tags` 뒤에). `npm test`에는 들어 있지 않고, GitHub가 main에 올릴 때마다 약속 시험 셋과 함께 돌림 |
 | 릴리즈 작업 | `python3 tests/release.py` |
 
 ## 가구 모델 하나 더하기

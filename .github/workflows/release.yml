@@ -4,7 +4,8 @@
 # - 본체(home-dashboard-3d.js)는 맨 나중에 붙입니다. 본체가 없는 동안 마켓플레이스는 저장소의 dist를 받으므로,
 #   붙이는 도중에 설치해도 일부만 받는 일이 없습니다.
 # - 하나라도 다르면 본체부터 도로 지웁니다. 그러면 예전처럼 저장소의 dist로 설치됩니다.
-# - 외부 액션과 패키지를 쓰지 않고, 저장소의 코드도 실행하지 않습니다. 파일을 옮기기만 합니다.
+# - 붙이기 전에 다른 작업(verify)이 태그가 main에 있는 코드인지, dist가 src로 만든 것과 같은지 봅니다. 저장소의 코드를 실행하므로 권한을 하나도 주지 않습니다.
+# - 붙이는 작업(attach)은 외부 액션과 패키지를 쓰지 않고, 저장소의 코드도 실행하지 않습니다. 파일을 옮기기만 합니다.
 # - 저장소에서 릴리즈 변경 금지(immutable releases)를 켜면 게시한 뒤에 붙일 수 없으니 이 방식을 바꿔야 합니다.
 name: 릴리즈에 카드 파일 붙이기
 
@@ -24,7 +25,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: main의 코드인지, dist가 src와 같은지
+        shell: bash
+        env:
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}.git
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          die() { echo "::error::$1 파일을 붙이지 않았습니다. 설치는 저장소에서 됩니다"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "태그 이름이 v1.2.3 모양이 아닙니다."
+          git init -q src
+          cd src
+          git fetch -q --filter=blob:none "$SOURCE" "refs/heads/main:refs/remotes/o/main" "refs/tags/$TAG:refs/tags/$TAG"
+          git merge-base --is-ancestor "$TAG^{commit}" refs/remotes/o/main || die "$TAG가 main에 없는 코드입니다."
+          git remote add origin "$SOURCE"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git checkout -q "$TAG"
+          npm ci --no-audit --no-fund
+          npm run build
+          [ -z "$(git status --porcelain -- dist)" ] || die "dist가 src로 만든 것과 다릅니다."
+          echo "$TAG는 main에 있고 dist가 src와 같습니다"
   attach:
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -60,14 +88,20 @@ jobs:
             names | grep -qx "$MAIN" && echo "::error::본체를 지우지 못했습니다. 릴리즈의 첨부 파일을 직접 지워 주세요" || true
             die "파일을 붙이지 못해 되돌렸습니다. 설치는 예전처럼 저장소에서 됩니다"
           }
+          # 우리 파일이 아닌 것이 붙어 있으면 그것도 설치되므로, 건드리기 전에 멈춤
+          other=$(names | while read -r n; do [ -z "$n" ] || [ -f "$n" ] || echo "$n"; done)
+          [ -z "$other" ] || die "릴리즈에 모르는 파일이 붙어 있습니다. 지우고 다시 실행해 주세요: $(echo $other)"
+          got() { gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets[] | "\(.digest) \(.name)"' | sort; }
           trap undo EXIT
 
           # 다시 실행한 때: 본체를 먼저 떼어 그동안은 저장소에서 받게 함
           if names | grep -qx "$MAIN"; then gh release delete-asset "$TAG" "$MAIN" --yes; fi
           for f in *.js; do [ "$f" = "$MAIN" ] || gh release upload "$TAG" "$f" --clobber; done
+          # 나머지가 제대로 올라갔는지 본 뒤에 본체를 붙임. 틀린 파일이 설치되는 순간이 없게
+          got > ../got.txt
+          diff <(grep -v " $MAIN\$" ../want.txt) ../got.txt || exit 1
           gh release upload "$TAG" "$MAIN" --clobber
-
-          gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '.assets[] | "\(.digest) \(.name)"' | sort > ../got.txt
+          got > ../got.txt
           diff ../want.txt ../got.txt || exit 1
           trap - EXIT
           echo "$TAG에 $(wc -l < ../got.txt)개를 붙였고 내용이 모두 같습니다" | tee -a "$GITHUB_STEP_SUMMARY"

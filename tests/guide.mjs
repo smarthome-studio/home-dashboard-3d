@@ -15,6 +15,8 @@ const GD = fs.readFileSync(R + 'AI-GUIDE.md', 'utf8'), HID = { TOP: 'check previ
 for (const [t, L] of Object.entries(SC.keys)) for (const k of L) { n++; if (!new RegExp('(^|[^\\w])' + k + '(`|:)', 'm').test(GD) && !HID[t].split(' ').includes(k)) fail(`${t}의 ${k}가 AI-GUIDE.md에 없음`); }
 /* 목록의 가구가 모두 문서의 표에 있는지 (빠지면 python3 tools/gtab.py) */
 const { ITEMS } = await import('../src/assets.js'); for (const it of ITEMS) if (!it[7]) { n++; if (!GD.includes(`| ${it[2]} | \`{k: ${it[1].split('#')[0]}`)) fail(`가구 ${it[2]}가 AI-GUIDE.md의 표에 없음`); }
+/* 놓을 수 있는 가구는 눌렀을 때 이름이 떠야 함 */
+{ const K = fs.readFileSync(R + 'src/engine.js', 'utf8'), i = K.indexOf('const NM = {'), T = K.slice(i, K.indexOf('};', i)); for (const k of new Set(ITEMS.map((x) => x[1].split('#')[0]))) if (!['box', 'part', 'pillar'].includes(k)) { n++; if (!new RegExp(`\\b${k}: `).test(T)) fail(`가구 ${k}의 이름이 engine.js의 NM에 없음`); } }
 /* 표의 설정이 형식표를 그대로 통과하는지 */
 for (const [, y] of GD.matchAll(/^\| [^|]+ \| `(\{k: [^`]+\})` \|/gm)) { let f; try { f = yaml.load(y); } catch { fail('표를 읽을 수 없음 ' + y); continue; } chk('표 ' + y, { ...base, furniture: [{ x: 1, z: 1, ...f }] }); }
 /* 형식표가 받는 기기 종류는 카드의 종류 표(KIND)에도 있어야 함. 한쪽만 더하면 카드가 안 뜸 */

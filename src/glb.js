@@ -9,7 +9,7 @@ export const okUrl = (u) => typeof u === 'string' && /^\/(?![\/\\])/.test(u) && 
 const read = async (u) => {
   if (typeof u !== 'string' || !/^\/local\/[^\\%\t\n\r]+$/.test(u) || !new URL(u, location.origin).pathname.startsWith('/local/')) throw new Error('/local/ 로 시작하는 파일만 넣을 수 있습니다');
   if (!okUrl(u)) throw new Error('/local/로 시작하는 .glb 또는 .gltf 주소만 쓸 수 있습니다');
-  const r = await fetch(u, { signal: AbortSignal.timeout?.(20000) }); if (r.status === 404) throw new Error('파일이 없습니다. /config/www/ 폴더에 넣었는지, 이름의 대소문자가 같은지 확인하세요'); if (!r.ok) throw new Error('파일을 받지 못했습니다 (' + r.status + ')');
+  const r = await fetch(u, { redirect: 'error', signal: AbortSignal.timeout?.(20000) }); if (r.status === 404) throw new Error('파일이 없습니다. /config/www/ 폴더에 넣었는지, 이름의 대소문자가 같은지 확인하세요'); if (!r.ok) throw new Error('파일을 받지 못했습니다 (' + r.status + ')');
   if (+r.headers.get('content-length') > MAX) throw new Error('파일이 40MB를 넘습니다. 더 작은 파일을 쓰세요'); const b = await r.arrayBuffer(); if (b.byteLength > MAX) throw new Error('파일이 40MB를 넘습니다. 더 작은 파일을 쓰세요');
   const mg = new T.LoadingManager(); mg.setURLModifier((x) => (inLocal(x) ? x : 'data:,')); const L = new GLTFLoader(mg); let G; try { G = await L.parseAsync(b, T.LoaderUtils.extractUrlBase(u)); } catch (e) { const m = String(e?.message || e); throw new Error(/draco|ktx2|meshopt|basisu/i.test(m) ? '압축된(Draco, KTX2, Meshopt) 파일은 열 수 없습니다. 압축 없이 내보낸 GLB를 쓰세요' : '3D 파일을 읽지 못했습니다: ' + m.slice(0, 90)); }
   const S = G.scene || G.scenes?.[0]; if (!S) throw new Error('파일 안에 모양이 없습니다'); S.updateMatrixWorld(true); const P = [], B = new T.Box3(), v = new T.Vector3(); let tri = 0;
