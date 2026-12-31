@@ -80,6 +80,7 @@ M = [
     ('M79', E, "m ? `${m}개 알 수 없음` : ", '', '모르는 기기뿐인 방을 모두 꺼짐이라고 함', 'e47'),
     ('M80', 'src/glb.js', '(inLocal(x) ? x', '(own(x) ? x', '3D 파일이 HA의 다른 주소를 부름', 'e6'),
     ('M81', U2, "catch (e) { if (this.dg !== g0 || this.gq !== me) return; say.className", 'catch (e) { say.className', '앞 파일의 늦은 실패가 새 안내를 덮음', 'e6'),
+    ('M82', U, "없어짐`), ...IL,", "없어짐`),", 'AI 답에서 문 알림 목록이 비어도 알리지 않음', 'e47'),
     ('M39', U, "this.tool = null; b.push(JSON.stringify(this.d));", "this.tool = null;", '되돌리면 다시 하기가 쌓이지 않음', ED),
     ('M40', U, "if (JSON.stringify(this.d) !== was) this.mark(was); this.all(); }", "this.mark(was); this.all(); }", '바뀐 것이 없어도 되돌리기 칸이 늘고 다시 하기가 지워짐', 'e43 ' + ED),
     ('M41', U, 'if (this.und.length > 80) this.und.shift(); this.red.length = 0;', 'if (this.und.length > 80) this.und.shift();', '새로 고친 뒤에도 예전 다시 하기가 남음', 'e43 ' + ED),
