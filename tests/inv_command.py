@@ -116,7 +116,7 @@ def run(pw, hn, sn, deep):
         if hn == '모든 기기': ok(N + f'도어락은 1.6초 누르면 열 수 있음 (1.6초 명령 {len(Dc)}개)', any(is_opening(q, st0) and q['d'] == 'lock' for q in Dc), [(q['d'], q['s']) for q in Dc][:12])
     # E. 나가면 안 되는 때: HA와 끊김, 기기가 모두 연결 안 됨, 되돌려보기
     for tag, prep in (('HA와 끊긴 동안', "()=>{H.connected=false;card.hass={...H}}"), ('기기가 모두 연결 안 됨(unavailable)일 때', "()=>{const S={};for(const k in H.states)S[k]=/^(sun|weather|sensor)\\./.test(k)?H.states[k]:{...H.states[k],state:'unavailable'};H.states=S;card.hass={...H}}"), ('되돌려보기 중', None)):
-        E_ = []; did = []; why = []; look = lambda: [p.evaluate("(()=>{const v=card.v;return v?{up:v.up,큰화면:!!v.big,탭:v.layer,방:v.sel,창:!!v.pop,점검:!!v.ck,쉼:!!v.slp,lv:v.lv}:null})()"), [e['key'] for e in p.evaluate(SEEJS)][:25]]  # 못 들어갔으면 그때의 화면을 남김
+        E_ = []; did = []; why = []; out = []; look = lambda: [p.evaluate("(()=>{const v=card.v;return v?{up:v.up,큰화면:!!v.big,탭:v.layer,방:v.sel,창:!!v.pop,점검:!!v.ck,쉼:!!v.slp,lv:v.lv}:null})()"), [e['key'] for e in p.evaluate(SEEJS)][:25]]  # 못 들어갔으면 그때의 화면을 남김
         def efn():
             if prep: p.evaluate(prep); settle(p)
             else:
@@ -125,9 +125,10 @@ def run(pw, hn, sn, deep):
                 h.press(x['x'], x['y'])
                 try: settle(p, "!!card.v.rp", 15000)
                 except Exception: why.append(['눌러도 안 들어감', x, *look()]); return
-            did.append(1); p.evaluate('CMD.length=0'); h2 = Hand(p, touch, dialogs=False); h2.roam(22 if deep else 15, ('집 고치기', '되돌려보기', '실시간으로')); holds(1600, 3 if deep else 2, also_new=2 if prep else 0); E_.extend(take(tag))
+            did.append(1); p.evaluate('CMD.length=0'); h2 = Hand(p, touch, dialogs=False); h2.roam(22 if deep else 15, ('집 고치기', '되돌려보기', '실시간으로', *(() if prep else ('|정보|',)))); holds(1600, 3 if deep else 2, also_new=2 if prep else 0); E_.extend(take(tag))  # 정보 탭을 누르면 되돌려보기가 닫히고 지금 화면이 됨(정한 동작). 그 뒤의 명령은 정상이므로 여기서는 누르지 않음
+            if not prep and not p.evaluate('!!card.v.rp'): out.append(['누르는 사이 되돌려보기가 닫힘', h2.log[-6:]])
         each_room(efn); VE = judge(E_, c, st0, ents, quiet=True)
-        ok(N + f'{tag}에는 무엇을 눌러도 명령이 나가지 않음', bool(did) and not VE['나가면 안 되는 때'], VE['나가면 안 되는 때'][:4] or ['그 상태로 들어가지 못함', why])
+        ok(N + f'{tag}에는 무엇을 눌러도 명령이 나가지 않음', bool(did) and not out and not VE['나가면 안 되는 때'], out or VE['나가면 안 되는 때'][:4] or ['그 상태로 들어가지 못함', why])
     # F. 편집 화면의 3D로 보기(미리보기)에서는 실제 기기를 움직이지 않음
     fresh(); p.evaluate("c=>{window.LL={views:[{type:'panel',cards:[c]}]};const W=H.callWS;H.callWS=async(q)=>q.type==='lovelace/config'?structuredClone(LL):W(q)}", c)
     h3 = Hand(p, touch, dialogs=False, esc=False); opened = h3.find('|정보|') and h3.find('집 고치기') and h3.wait('3D로 보기') and h3.find('3D로 보기')
