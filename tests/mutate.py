@@ -208,6 +208,13 @@ M = [
     ('M58', U, 'this.c = o; this.busy = true; this.shut(); this.small(); this.fire(); }', 'this.c = o; this.busy = true; this.shut(); this.small(); this.fire(); this.fire(); }', '완료가 두 번 저장', ED),
     ('M59', U, 'delete c.plan.base; if (!c.plan.pass.length && !o.plan?.pass) delete c.plan.pass;', 'if (!c.plan.pass.length && !o.plan?.pass) delete c.plan.pass;', '편집용 임시 값(plan.base)이 저장됨', ED),
     ('M60', E, "if (id) { const to = /^(cover|vacuum)$/.test(d) ? ''", "if (false) { const to = /^(cover|vacuum)$/.test(d) ? ''", '명령 뒤 응답 기다림 표시가 없어짐(응답 없음 알림도)', CARD),
+    ('M188', E, 'if (this.sdg && this.up) return this.glid(t);', 'if (this.sdg && this.up) { this.need = true; this.lt = 0; return; }', '패널을 끄는 동안 눈과 팬이 멈춤', 'e57'),
+    ('M189', E, 'else if (fan || fx) this.draw(1, true); else { this.lt', 'else if (fan || fx) this.draw(1); else { this.lt', '패널을 끄는 동안 집까지 매번 다시 그려 버벅임', 'e57'),
+    ('M190', E, 'seat() { if (!this.moved) return this.frame();', 'seat() { return this.frame();', '패널을 옮기면 확대해 둔 화면이 풀림', 'e57'),
+    ('M191', E, 'Math.min(this.shs[this.lv], this.shs[1]) + 58', 'this.shs[this.lv] + 58', '패널을 맨 위로 올리면 가려진 집이 움직임', 'e57'),
+    ('M192', E, 'this.sgo = true; this.dirty(); };', 'this.dirty(); };', '손을 떼도 패널이 멈출 때까지 집이 기다림', 'e57'),
+    ('M193', E, 'if (n === A.r.value && A.on) return; A.on = true; A.r.value = n;', 'A.r.value = 6;', '눈과 비가 집 둘레에만 내림', 'e57'),
+    ('M194', E, 'Math.min(q.n, Math.round(4 * n * n * q.d))', 'q.n', '확대하면 눈과 비가 빽빽해짐', 'e57'),
 ]
 
 def sh(c, **k): return subprocess.run(c, shell=True, capture_output=True, text=True, **k)
