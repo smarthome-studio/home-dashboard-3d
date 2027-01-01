@@ -50,7 +50,7 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | 무엇이든 | `quick` |
 | 설정 형식, 붙여넣기 검사, 보안 | `e26 e31 e38 e21` |
 | 편집 화면 | `e34 e35 e36 e37 e40 e1` |
-| 손가락 조작 | `e39 e40 e61` |
+| 손가락 조작 | `e39 e40 e61 e62` |
 | 가구 | `e30`, 그리고 `python3 tools/look.py 이름표 종류`로 그림을 직접 봄 |
 | 정보 탭, 전력 | `e32 e33` |
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |

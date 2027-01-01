@@ -234,6 +234,8 @@ M = [
     ('M211', E, "nc = this.sdg && !q && !pn.contains(e.target);", "nc = false;", '카드가 미끄러지는 동안 닿은 방 단추가 눌림', 'e39'),
     ('M212', E, "mod((q+ij)*5.-vc.xz+vr.x,2.*vr.x)-vr.x;", "mod((q+ij)*5.-vc.xz,2.*vr.x)-vr.x;", '확대·축소하면 눈과 비의 모양이 통째로 바뀜', 'e57'),
     ('M213', E, "> 10) { D = null; nc = true; }", "> 1e4) { D = null; nc = true; }", '짧게 민 것이 그 밑의 단추를 누름', 'e61'),
+    ('M214', E, "left:0;top:0;z-index:32;", "left:0;top:0;z-index:30;", '길게 누르기 말풍선이 창 뒤에 숨음', 'e62'),
+    ('M215', E, "up = y - q.top - h - 44,", "up = y - q.top - h / 2,", '길게 누르기 말풍선이 손가락에 가림', 'e62'),
 ]
 
 def sh(c, **k): return subprocess.run(c, shell=True, capture_output=True, text=True, **k)
