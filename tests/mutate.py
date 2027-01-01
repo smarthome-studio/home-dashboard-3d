@@ -84,7 +84,7 @@ M = [
     ('M83', E, '() => (f() || this.free()) && go(false)', '() => f() && go(false)', '모르는 전등을 팝업에서 끌 수 없음', 'e47'),
     ('M84', E, "return s?.state === 'unknown' ? null : isOn(this.v.e, s)", 'return isOn(this.v.e, s)', '모르는 전등을 끈 뒤 응답을 기다리지 않음', 'e47'),
     ('M85', E, "{}, undefined, !!v.confirm), !!v.confirm);", "{}, undefined, false), !!v.confirm);", '확인이 있는 리모컨 TV를 끌 수 없음', 'e47'),
-    ('M93', E, "g = b.isConnected && !b.disabled && guard(); stop();", "g = f; stop();", '누르는 사이 끊기거나 뒤집혀도 명령을 보냄', 'e49'),
+    ('M93', E, "g = b.isConnected && !b.disabled && guard(); hb = ", "g = f; hb = ", '누르는 사이 끊기거나 뒤집혀도 명령을 보냄', 'e49'),
     ('M94', E, "return !!this.a().assumed_state || this.dunno();", "return this.dunno();", '리모컨 기기를 보이는 상태로만 막음', 'e49'),
     ('M95', E, ": v.d === 'lock' || SC.risky(v.e, s); }", ": v.d === 'lock'; }", '열린 차고문이 하나씩 확인에서 빠짐', 'e49'),
     ('M96', E, "if (!T || lost) {", "if (!T) {", '만드는 사이 그래픽을 잃으면 도면으로 남음', 'e49'),
