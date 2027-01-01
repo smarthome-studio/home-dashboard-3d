@@ -194,7 +194,7 @@ class Home3dEditor extends HTMLElement {
     const im1 = (L) => [...(L || [])].find((f) => /^image\/(png|jpeg|webp|gif|bmp)$/.test(f.type)), tk = (f, e) => { if (!f) return; e.preventDefault(); this.tab = 'room'; this.pO = true; this.sel = this.tool = null; this.load(f); };
     g.addEventListener('paste', (e) => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.composedPath()[0]?.tagName)) return; tk(im1(e.clipboardData?.files), e); }); g.addEventListener('dragover', (e) => e.preventDefault()); g.addEventListener('drop', (e) => { e.preventDefault(); tk(im1(e.dataTransfer?.files), e); });
     const m = this.mp; m.addEventListener('pointerdown', (e) => this.dn(e)); m.addEventListener('pointermove', (e) => this.mv(e)); for (const n of ['pointerup', 'pointercancel']) m.addEventListener(n, (e) => this.up(e)); m.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * 0.0015), e); }, { passive: false });
-    g.showModal(); this.ro = new ResizeObserver(() => { const r = m.getBoundingClientRect(); if (!r.width) return; const f = !this.W; this.W = r.width; this.H = r.height; if (f) this.fitV(); this.draw(); }); this.W = 0; this.ro.observe(m); this.all();
+    g.showModal(); this.z3 = false; this.ro = new ResizeObserver(() => { requestAnimationFrame(() => this.dg === g && this.fit3()); /* 여기서 바로 배치를 바꾸면 크기 알림이 꼬리를 묾 */ const r = m.getBoundingClientRect(); if (!r.width) return; const f = !this.W; this.W = r.width; this.H = r.height; if (f) this.fitV(); this.draw(); }); this.W = 0; this.ro.observe(m); this.ro.observe(g); this.all();
     this.ik = 'img:' + location.pathname; const l0 = this.ldF, im = await idb('readonly', (s) => s.get(this.ik)); if (im?.src && this.dg === g && this.ldF === l0 /* 그사이 새 도면을 넣었으면 그것이 이김 */) { this.img = im; if (!d.rooms.length) this.fitV(); this.all(); }
   }
   off3() { if (!this.v3 || this.sp3) return; this.prev(false); if (this.b3) this.prev(true, true); }
@@ -206,6 +206,7 @@ class Home3dEditor extends HTMLElement {
     /* 사진을 올리는 중이면 끝난 뒤에 저장(s_pic이 다시 부름). 실패하면 닫지 않고 까닭을 보임 */ this.dnW = !!this.upF?.size; if (this.dnW) { this.say = '사진을 올리고 있습니다. 다 올리면 저장합니다'; return this.all(); }
     /* 고친 것이 없으면 저장하지 않음: 열어 보기만 해서는 아무것도 바뀌지 않음 */ if (JSON.stringify(this.d) === this.t0 && !this.un) { this.shut(); this.small(); return; } this.lostN = 0;
     const o = this.out(), D = (d) => d.furniture.filter((f) => f.o).length, n = this.d.windows.length - o.windows.length, m = D(this.d) - D(o), p = this.d.plan.pass.length - (o.plan?.pass?.length || 0), L = [n && `창문 ${n}개`, m && `문 ${m}개`, p && `통로 ${p}개`].filter(Boolean);
+    if (!o.rooms.length && !confirm('방이 하나도 없습니다. 이대로 저장하면 지금 집이 모두 없어지고 처음 화면이 됩니다. 그대로 저장할까요?')) return; const ec = (o.info?.sys || []).filter((g) => !g.r?.length).length; if (ec && !confirm(`넣은 항목이 없는 내 카드 ${ec}개는 저장하면 없어집니다. 그대로 저장할까요?`)) return;
     const rm = this.d.rooms.length - o.rooms.length; if (rm > 0 && !confirm(`네모가 하나도 없는 방 ${rm}개와 그 방의 기기 ${this.d.devices.length - o.devices.length}개는 저장하면 없어집니다. 그대로 저장할까요?`)) return;
     if (L.length && !confirm(`${L.join(', ')}가 벽에서 떨어져 있어 저장하면 없어집니다. 그대로 저장할까요?\n\n취소를 누르면 돌아가서 빨간색으로 보이는 것을 벽으로 옮길 수 있습니다.`)) return;
     this.un = false; /* 여기까지 와야 저장함. 앞에서 지우면, 묻는 창에서 취소한 뒤 완료를 다시 눌렀을 때 저장 없이 닫힘 */ this.c = o; this.busy = true; this.shut(); this.small(); this.fire(); }

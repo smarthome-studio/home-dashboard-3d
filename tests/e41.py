@@ -90,7 +90,10 @@ with sync_playwright() as pw:
     ok('방을 지우면 함께 빠진 기기 수를 알려 줌','기기 3개' in (r['say'] or ''),r['say']); ok('문이 빠지게 되면 저장 전에 묻고, 아니요면 저장하지 않고 편집 화면에 남음',len(r['q'])==1 and '문 1개' in r['q'][0] and not r['o'] and r['open'],r)
     r=p.evaluate("()=>{window.confirm=()=>true;ed.done();return out.at(-1)}"); n=lambda k:len([f for f in k['furniture'] if f.get('o')])
     ok('예라고 하면 그 문 하나와 지운 방의 것만 빠짐',r and n(c)-n(r)==1 and len(c['windows'])==len(r['windows']) and len(c['rooms'])-len(r['rooms'])==1 and len(c['devices'])-len(r['devices'])==3,r and {k:(len(c[k]),len(r[k])) for k in ('rooms','windows','furniture','devices')})
-    E2=[e for e in ERR if '<path> attribute d' not in e]; ok('편집 화면 오류 없음',not E2,E2[:3]); ERR.clear(); b.close()
+    # 방을 모두 지우거나 항목이 없는 새 카드를 둔 채 완료하면 말없이 저장하지 않고 먼저 물음
+    for nm,js,w in (('방을 모두 지우고','d.rooms=[];d.devices=[];d.furniture=[];d.windows=[];d.walls=[]','방이 하나도'),('빈 카드를 두고',"d.info={...d.info,sys:[...(d.info?.sys||[]),{id:'u9',t:'새 카드',r:[]}]}",'내 카드 1개')):
+        p.evaluate(SET,c); p.evaluate(OPEN); r=p.evaluate("([j])=>{window.Q=[];window.confirm=(t)=>{Q.push(t);return false};ed.edit((d)=>{eval(j)});const n=out.length;ed.done();const a={q:[...Q],o:out.length-n,open:!!ed.dg};window.confirm=()=>true;ed.done();return {...a,o2:out.length-n}}",[js]); ok(nm+' 완료하면 먼저 묻고, 아니요면 저장하지 않음',len(r['q'])==1 and w in r['q'][0] and not r['o'] and r['open'] and r['o2']==1,r)
+    E2=ERR[:]; ok('편집 화면 오류 없음',not E2,E2[:3]); ERR.clear(); b.close()
     # 7 카드로 보기만: 저장도 내보내기도 없음. 8 여러 뷰·여러 카드 대시보드에서 집 고치기 → 완료: 이 카드만, 그것도 그대로
     b,p=page(pw,1280,900,draw=False); p.set_default_timeout(60000); SV=[]; p.expose_function('pySave',lambda s:SV.append(json.loads(s)))
     LL={'title':'t','views':[{'title':'A','path':'a','cards':[{'type':'markdown','content':'keep'},C,{'type':'entities','entities':['light.living'],'zz':{'q':[1,2]}}]},{'title':'B','path':'b','badges':[{'entity':'sun.sun'}],'cards':[{'type':'markdown','content':'other'}]}]}

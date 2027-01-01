@@ -18,7 +18,8 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | `dist/` | 사용자가 설치하는 파일 | **직접 고치지 않음.** `npm run build`가 만들고, 함께 커밋함 |
 | `AI-GUIDE.md`, `example.yaml` | 사용자의 AI에게 가는 지시서. `dist`에 들어가 모든 사용자에게 배포됨 | 가구 표(`### 소파·의자`~`## devices` 앞)는 `tools/gtab.py`가 만듦. 고친 뒤 빌드 |
 | `README.md` | 표시 줄(`여기부터는 docs에서`~`여기까지`) 사이는 `docs/*.md`에서 만듦 | `docs/`를 고치고 `node tools/readme.mjs` |
-| `tests/golden/dom.json.gz` | 화면 HTML의 기준 | 화면을 일부러 바꿨을 때만 `cd tests && SAVE=1 python3 dom.py` |
+| `tests/golden/dom.json.gz` | 화면 HTML, 편집 도면, 편집 동작 결과의 기준 | 화면을 일부러 바꿨을 때만 `cd tests && SAVE=1 python3 dom.py` |
+| `tests/golden/pic.png`, `pic.json` | 3D 그림의 기준 (가구 전체와 집의 여러 장면) | 모양이나 색을 일부러 바꿨을 때만 `cd tests && SAVE=1 python3 e70.py` 뒤에 그림을 열어 봄 |
 
 `AI-GUIDE.md`의 "카드 코드는 고치지 않습니다"는 설정을 만드는 AI에게 하는 말입니다. 코드를 고치는 지금의 일과는 상관없습니다.
 
@@ -49,13 +50,16 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 |---|---|
 | 무엇이든 | `quick` |
 | 설정 형식, 붙여넣기 검사, 보안 | `e26 e31 e38 e21` |
-| 편집 화면 | `e34 e35 e36 e37 e40 e1` |
-| 손가락 조작 | `e39 e40 e61 e62` |
-| 가구 | `e30`, 그리고 `python3 tools/look.py 이름표 종류`로 그림을 직접 봄 |
-| 정보 탭, 전력 | `e32 e33` |
+| 편집 화면 | `e34 e35 e36 e37 e40 e69 e1`, `cd tests && python3 dom.py` |
+| 손가락 조작 | `e39 e40 e61 e62 e64` |
+| 가구, 3D의 모양과 색 | `e30 e66 e70`, 그리고 `python3 tools/look.py 이름표 종류`로 그림을 직접 봄 |
+| 정보 탭, 전력 | `e32 e33 e65` |
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |
 | 계절과 이벤트, 화면에 겹치는 그림(날씨, 그림자) | `e59 e57 e60`, 규칙만 바꿨으면 `node tests/season.mjs` |
 | 집이 도는 빠르기 | `e58` |
+| 기기 창(팝업)의 조작 | `e63`. HA처럼 값을 반올림해 답하는 모의 기기로 모든 조작을 눌러 봄 |
+| CSS, 화면 상태 | `e68`(보이는 단추가 모두 눌리는 자리인지), `node tests/css.mjs` |
+| 아이폰·아이패드에서만 | `ENGINE=webkit`을 앞에 붙임(`playwright install webkit` 뒤에). GitHub의 "사파리 엔진"이 모두 돌림 |
 | 기기 명령, 저장, 개인정보, 설정 형식의 약속 | `cd tests && python3 inv_command.py` (`inv_save` `inv_privacy` `inv_schema`) |
 | 시험 자체 | 관련 번호로 `python3 tests/mutate.py M35` (`--list`로 봄). 일부러 심은 버그를 시험이 잡는지 확인 |
 | 예전 버전의 데이터가 남는지 | `cd tests && python3 upgrade.py` (`git fetch --tags` 뒤에). `npm test`에는 들어 있지 않고, GitHub가 main에 올릴 때마다 약속 시험 셋과 함께 돌림 |

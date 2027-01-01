@@ -1,7 +1,7 @@
 """손가락으로 민 것은 누른 것이 아님: 폰 화면 곳곳에서 네 방향으로 짧게·길게 밀어 보고, 방·탭·팝업·기기가 바뀌지 않는지.
 카드(시트)의 높이와 집의 각도, 목록의 넘김은 바뀌어도 됨. 브라우저는 15px쯤까지 밀린 것도 누른 것으로 쳐 주므로 13px이 가장 까다로움."""
 from et import *
-import time, os
+import time, os, json
 bad=[]
 def ok(n,c,x=''): print(('통과 ' if c else '실패 ')+n,'' if c else str(x)[:900]); c or bad.append(n)
 with sync_playwright() as pw:
@@ -28,4 +28,13 @@ with sync_playwright() as pw:
                     if s1!=s0 or p.evaluate("card.v.lv")!=st[2]: p.evaluate(SET,list(st)); settle(p,420); s0=p.evaluate("ST()")
         ok(f'{st}: 밀어서 눌리는 것이 없음',not F,(len(F),F[:6]))
     print('민 횟수',N); ok('화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3]); b.close()
+# 마우스: 누르다 조금 밀린 것(12px)은 누른 것, 같은 단추 안이라도 멀리 끈 것(45px)은 누른 것이 아님
+with sync_playwright() as pw:
+    b,p=page(pw,1100,760,draw=False); c=json.load(open(ROOT+'tests/fixtures/auto.json'))
+    p.evaluate("""(c)=>{for(const v of c.devices)H.states[v.e]||={entity_id:v.e,state:'on',attributes:{friendly_name:v.n||v.e},last_changed:'2026-12-28T10:00:00Z',last_updated:'2026-12-28T10:00:00Z'};document.body.innerHTML='';const v=document.createElement('home-dashboard-3d');v.style.cssText='position:fixed;inset:0;display:block';v.setConfig(c);v.hass=H;document.body.append(v);window.card=v}""",c)
+    p.wait_for_function("card.v?.up",timeout=60000); settle(p,400); p.evaluate("()=>{card.v.R.render=()=>{};card.v.segB.find(b=>b.k==='조명').click()}"); settle(p,500)
+    q=p.evaluate("()=>{const r=card.v.S.querySelector('.bd .tp').getBoundingClientRect();return [r.x+30,r.y+r.height/2,r.width]}"); N=lambda: p.evaluate("calls.filter(c=>!/forecast|system_log/.test(JSON.stringify(c))).length")
+    for d,w in ((45,0),(12,1),(0,1)):
+        p.evaluate("calls.length=0"); p.mouse.move(q[0],q[1]); p.mouse.down(); p.mouse.move(q[0]+d,q[1],steps=4); p.mouse.up(); settle(p,300); ok(f'마우스로 {d}px 밀면 {"누른 것" if w else "누르지 않은 것"}',N()==w and q[2]>90,(N(),q))
+    b.close()
 print('실패',bad); sys.exit(bool(bad))

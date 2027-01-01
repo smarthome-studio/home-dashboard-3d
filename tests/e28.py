@@ -19,7 +19,7 @@ with sync_playwright() as pw:
                 for s in p.evaluate("(card.v.sgB||[]).map(b=>b.k)"): p.evaluate("s=>card.v.sgB.find(b=>b.k===s)?.click()",s); settle(p,250); O+=[f'{k}/{s} {x}' for x in p.evaluate(CHK)]
             p.evaluate("card.v.segB[0].click()")
             for r in c['rooms']: p.evaluate("r=>card.v.pick(r)",r['id']); settle(p,200); O+=[str(r['id'])+' '+x for x in p.evaluate(CHK)]
-            sb=p.evaluate("card.v.bd.offsetWidth-card.v.bd.clientWidth"); ok(f'{W}x{H} {n}: 끝이 맞고 틀 안에 있음 (스크롤바 {sb})',not O and sb>0,O[:5])
+            sb=p.evaluate("card.v.bd.offsetWidth-card.v.bd.clientWidth"); ok(f'{W}x{H} {n}: 끝이 맞고 틀 안에 있음 (스크롤바 {sb})',not O and (sb>0 or os.environ.get('ENGINE')=='webkit'),O[:5])
         if W==1280:
             r=p.evaluate("()=>{const v=card.v,f=s=>v.trS({state:s,attributes:{}});return [f('off'),f('drying'),v.btN('sensor.x')]}"); ok('우리 말이 없으면 HA 번역',r[:2]==['꺼짐','HA:drying'],r)
             r=p.evaluate("()=>{const v=card.v,h=v.h;v.h={...h,states:{...h.states,'sensor.b':{entity_id:'sensor.b',state:'1',attributes:{friendly_name:'0xa4c1381234567890 Battery'}}},entities:{'sensor.b':{device_id:'d'}},devices:{d:{model:'3구 스위치'}}};const n=v.btN('sensor.b');v.h=h;return n}"); ok('Zigbee 주소 대신 모델',r=='이름 없는 기기 (3구 스위치)',r)

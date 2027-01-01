@@ -18,6 +18,7 @@ import json,re,threading,os,sys,io,atexit,shutil,subprocess,tempfile
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
+if os.environ.get('ENGINE')=='webkit': import wk; wk.on() # 같은 시험을 사파리 엔진으로
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';K=os.environ.get('DIST') or ROOT+'dist/'
 ME=os.path.splitext(os.path.basename(sys.argv[0] or 'x'))[0] or 'x'
 SLOW=bool(os.environ.get('SLOW'));CI=bool(os.environ.get('CI'));F=6 if SLOW else 4 if CI else 1 # 기다리는 한도에 곱하는 수
@@ -119,7 +120,7 @@ def watch(p,draw=True):
     return p
 def page(pw,w=1280,h=800,touch=False,draw=True):
     b=pw.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);x=b.new_context(viewport={'width':w,'height':h},has_touch=touch,is_mobile=touch);p=x.new_page()
-    p.on('console',lambda m:ERR.append(m.text[:300]) if m.type in('error','warning') and 'GPU stall' not in m.text and '404' not in m.text else None);p.on('pageerror',lambda e:ERR.append('PAGE '+str(getattr(e,'stack',e))[:700]))
+    p.on('console',lambda m:ERR.append(m.text[:300]) if m.type in('error','warning') and 'GPU stall' not in m.text and '404' not in m.text else None);p.on('pageerror',lambda e:ERR.append('PAGE '+(str(getattr(e,'stack','') or '') or f"{getattr(e,'name','')} {getattr(e,'message',e)}")[:700]))
     watch(p,draw or bool(os.environ.get('DRAW')));p.goto(f'http://127.0.0.1:{PORT}/');p.wait_for_function('window.up',timeout=20000);return b,p
 STUCK=[]
 def fixed_time(p,iso):
