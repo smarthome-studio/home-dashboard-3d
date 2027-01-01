@@ -8,7 +8,7 @@
 # - 확인한 커밋의 번호를 붙이는 작업에 넘깁니다. 그 사이 태그가 다른 코드로 옮겨졌으면 붙이지 않습니다.
 # - 그 커밋의 시험이 모두 통과했는지 봅니다(tested). 아직 도는 중이면 끝날 때까지 기다리고, 실패했거나 돌린 적이 없으면 붙이지 않습니다.
 #   그래도 붙여야 하면 Actions > 이 작업 > Run workflow에서 태그를 적고 force를 켭니다.
-# - 붙이는 파일은 아래 FILES의 여섯 개뿐입니다. 하나라도 더 있거나 빠졌으면 멈춥니다. 카드 파일을 더하거나 뺄 때 함께 고치세요.
+# - 붙이는 파일은 아래 FILES의 일곱 개뿐입니다. 하나라도 더 있거나 빠졌으면 멈춥니다. 카드 파일을 더하거나 뺄 때 함께 고치세요.
 # - 붙이는 작업(attach)은 외부 액션과 패키지를 쓰지 않고, 저장소의 코드도 실행하지 않습니다. 파일을 옮기기만 합니다.
 # - 저장소에서 릴리즈 변경 금지(immutable releases)를 켜면 게시한 뒤에 붙일 수 없으니 이 방식을 바꿔야 합니다.
 name: 릴리즈에 카드 파일 붙이기
@@ -118,7 +118,7 @@ jobs:
         run: |
           set -euo pipefail
           MAIN=home-dashboard-3d.js
-          FILES="$MAIN home-dashboard-3d-assets.js home-dashboard-3d-editor.js home-dashboard-3d-glb.js home-dashboard-3d-guide.js home3d-three.min.js"
+          FILES="$MAIN home-dashboard-3d-assets.js home-dashboard-3d-editor.js home-dashboard-3d-glb.js home-dashboard-3d-guide.js home-dashboard-3d-season.js home3d-three.min.js"
           die() { echo "::error::$1"; exit 1; }
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "태그 이름이 v1.2.3 모양이 아닙니다"
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "확인한 커밋의 번호를 받지 못했습니다"
@@ -131,7 +131,7 @@ jobs:
           [ "v$(jq -r .version package.json)" = "$TAG" ] || die "package.json의 버전이 $TAG와 다릅니다"
           [ -s "dist/$MAIN" ] || die "dist/$MAIN이 없습니다"
           [ -z "$(find dist -mindepth 1 \( -not -type f -o -not -name '*.js' -o -size 0 \))" ] || die "dist에 카드 파일이 아닌 것이 있습니다"
-          diff <(printf '%s\n' $FILES | sort) <(ls -A dist | sort) || die "dist의 파일이 정해진 여섯 개와 다릅니다"
+          diff <(printf '%s\n' $FILES | sort) <(ls -A dist | sort) || die "dist의 파일이 정해진 일곱 개와 다릅니다"
           cd dist
           sha256sum -- *.js | sed 's/^\([0-9a-f]*\)  /sha256:\1 /' | sort > ../want.txt
 
