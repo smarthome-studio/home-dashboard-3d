@@ -28,7 +28,7 @@ def house_risky():
     D = [('light.inv_main', 'a', '거실등', {}), ('switch.inv_fridge', 'a', '냉장고 플러그', {'confirm': True}), ('climate.inv_boiler', 'a', '보일러', {'boiler': True, 'confirm': True}), ('fan.inv_fan', 'a', '선풍기', {}), ('vacuum.inv_vac', 'a', '청소기', {}), ('media_player.inv_tv', 'a', 'TV', {}),
          ('humidifier.inv_hum', 'a', '가습기', {}), ('cover.inv_curtain', 'a', '커튼', {}), ('lock.inv_front', 'b', '현관 도어락', {}), ('cover.inv_door', 'b', '자동문', {}), ('cover.inv_garage', 'c', '차고문', {}), ('cover.inv_gate', 'c', '대문', {}), ('switch.inv_plain', 'c', '보통 스위치', {})]
     return {'type': TYPE, 'rooms': [{'id': 'a', 'name': '거실', 'rects': [[0, 0, 5, 4]]}, {'id': 'b', 'name': '현관', 'rects': [[5, 0, 7, 4]]}, {'id': 'c', 'name': '차고', 'rects': [[0, 4, 7, 8]]}],
-            'devices': [{'e': e, 'r': r, 'n': n, 'p': [(0.6 + i * 0.7) % 4 + (5.2 if r == 'b' else 0.3), 1 + (4 if r == 'c' else 0) + (i % 3) * 0.8, 1], **x} for i, (e, r, n, x) in enumerate(D)], 'furniture': [{'k': 'sofa', 'x': 2, 'z': 3}], 'windows': [[1, 7.9, 3, 8.1, 0.9]]}
+            'devices': [{'e': e, 'r': r, 'n': n, 'p': [(0.6 + i * 0.7) % 4 + (5.2 if r == 'b' else 0.3), 1 + (4 if r == 'c' else 0) + (i % 3) * 0.8, 1], **x} for i, (e, r, n, x) in enumerate(D)], 'furniture': [{'k': 'sofa', 'x': 2, 'z': 3}], 'windows': [[1, 7.9, 3, 8.1, 0.9]], 'season': {'on': True, 'days': ['3/14', '음 8/15'], 'plan': 'calendar.inv_plan', 'off': ['trip']}} # 꾸밈을 켠 채로도 같은 약속
 
 def house_big(n=36):
     R, D, F = [], [], []
@@ -112,13 +112,14 @@ def house_secret():
     return {'type': TYPE, 'weather': 'weather.%s_w' % e, 'rooms': [{'id': 'a', 'name': R + ' 하나', 'rects': [[0, 0, 5, 4]], 'temp': 'climate.%s_1' % e}, {'id': 'b', 'name': R + ' 둘', 'rects': [[5, 0, 8, 4]]}],
             'devices': [{'e': '%s.%s_%d' % (d, e, i % 2 + 1), 'r': 'ab'[i % 2], 'n': '%s %s' % (N, d), 'p': [(5.4 + (i // 2) * 0.4) if i % 2 else (0.6 + (i // 2) * 0.7), 0.8 + (i % 3) * 1.1, 1], **x} for i, (d, x) in enumerate(D)],
             'furniture': [{'k': 'sofa', 'x': 2, 'z': 3, 'nm': MARK['가구 이름']}, {'k': 'photo', 'x': 6, 'z': 0.1, 'img': '/local/%s.png' % MARK['파일 이름']}], 'windows': [[1, 3.95, 3, 4.15, 0.9]],
-            'info': {'air': {'a': {'t': 'climate.%s_1' % e, 'h': 'sensor.%s_1' % e}}, 'idle': {'dev': MARK['폰 기기 ID'], 'n': 'mobile_app_' + MARK['폰 이름'], 'day': 80, 'night': 10}}}
+            'info': {'air': {'a': {'t': 'climate.%s_1' % e, 'h': 'sensor.%s_1' % e}}, 'idle': {'dev': MARK['폰 기기 ID'], 'n': 'mobile_app_' + MARK['폰 이름'], 'day': 80, 'night': 10}}, 'season': {'on': True, 'days': ['3/14'], 'plan': 'calendar.%s_c' % e}}
 
 def ha_secret(c):
     """표식이 든 HA: 카드의 기기, 카드에 없는 기기, 사람, 집 좌표와 이름, 사용자. [states, hass에 덮어쓸 것]"""
     F, P, o = MARK['HA가 아는 이름'], MARK['사람 이름'], MARK['카드에 없는 기기']; lat, lon = float(MARK['위도']), float(MARK['경도'])
     S = {v['e']: state_for(v['e'], F + ' ' + v['e'].split('.')[0]) for v in c['devices']}
     S[c['weather']] = E(c['weather'], 'sunny', friendly_name=F + ' 날씨', temperature=3, supported_features=1)
+    S[c['season']['plan']] = E(c['season']['plan'], 'on', friendly_name=F + ' 달력', message=P + ' 병원 예약', location=MARK['집 이름(주소)'], description=P) # 일정의 제목과 자리는 어디에도 남지 않아야 함
     S['person.' + MARK['사람 엔티티']] = E('person.' + MARK['사람 엔티티'], 'home', friendly_name=P, latitude=lat, longitude=lon, user_id=MARK['사용자 ID'], source='device_tracker.' + MARK['폰 이름'])
     S['device_tracker.' + MARK['폰 이름']] = E('device_tracker.' + MARK['폰 이름'], 'home', friendly_name=P + ' 폰', latitude=lat, longitude=lon)
     S['zone.home'] = E('zone.home', '1', friendly_name=MARK['집 이름(주소)'], latitude=lat, longitude=lon, radius=100)

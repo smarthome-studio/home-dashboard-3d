@@ -14,7 +14,7 @@
   dBtn(t) { return this.btn(t, 'd', () => this.del(), 'mdi:delete-outline'); }
   side() {
     const E = [], a = (...x) => E.push(...x), d = this.d, s = this.sel, t = this.tool, keep = this.sd.scrollTop, sk = this.tab + (s ? s.t + s.i : '');
-    if (s && !this.exist(s)) this.sel = null; if (this.sel) this['s_' + ({ win: 'open', door: 'open', pass: 'open' }[s.t] || s.t)](a, d, s); else this['t_' + this.tab](a, d, t);
+    if (this.sP && !(this.tab === 'view' && this.sv2 === 'sea')) this.seaT(null); /* 계절 미리 보기는 그 탭에서만 */ if (s && !this.exist(s)) this.sel = null; if (this.sel) this['s_' + ({ win: 'open', door: 'open', pass: 'open' }[s.t] || s.t)](a, d, s); else this['t_' + this.tab](a, d, t);
     if (this.sel) E.push(...this.tryE()); else E.push(this.nextE()); this.sd.replaceChildren(...E.filter(Boolean)); if (sk === this.sk) this.sd.scrollTop = keep; else this.sd.scrollTop = 0; this.sk = sk;
     const H = { room: '빈 곳을 모서리에서 모서리까지 끌어 방을 그리세요', wall: '끌어서 벽을 그리세요', len: '길이를 아는 곳의 한쪽 끝을 누르세요', open: `${t?.o ? OPENS[t.o][0] : ''} 놓을 벽을 누르세요`, dev: `"${t?.e ? this.nm(t.e) : ''}" 위치를 누르세요`, pts: '등이 있는 자리를 차례로 누르세요', fur: `${(t?.f && AS?.ITEMS.find((q) => q[1] === t.f)?.[2]) || ''} 놓을 자리를 누르세요` }, m = this.say || (t ? H[t.k] : ''); const hs = Object.values(ELSE).includes(m) && this.hS && this.exist(this.hS) && this.hS; this.hE.replaceChildren(...(m ? [h$('span', '', m), hs && this.btn(hs.t === 'fur' ? '가구 탭으로' : '문·창문 탭으로', 'p', () => this.goS(hs))].filter(Boolean) : [])); this.hE.setAttribute('role', 'status'); this.mp.classList.toggle('dr', !!t);
   }
@@ -53,7 +53,7 @@
   }
   /* 화면: 색, 정보 탭, 조작 */
   t_view(a, d) {
-    const w = h$('div', 'wr'); for (const [k, n] of [['look', '색'], ['info', '정보 탭'], ['ctl', '조작']]) w.append(this.btn(n, this.sv2 === k ? 'on' : '', () => { this.sv2 = k; if (k !== 'look') this.off3(); this.side(); if (k === 'look' && !this.v3 && this.d.rooms.length) this.prev(true); })); a(w);
+    const w = h$('div', 'wr'); for (const [k, n] of [['look', '색'], ['sea', '계절'], ['info', '정보 탭'], ['ctl', '조작']]) w.append(this.btn(n, this.sv2 === k ? 'on' : '', () => { this.sv2 = k; const see = k === 'look' || k === 'sea'; if (k !== 'sea') this.seaT(null); if (!see) this.off3(); this.side(); if (see && !this.v3 && this.d.rooms.length) this.prev(true); })); a(w);
     this['t_' + this.sv2](a, d); if (this.sv2 === 'ctl') this.priv(a);
   }
   /* 방 탭에서 가구로 가는 길. 방 탭에서는 가구를 흐리게 보여 주기만 함 */
@@ -199,6 +199,25 @@
     const r = h$('input'), o = T.opacity ?? 92; r.type = 'range'; r.min = 40; r.max = 100; r.step = 1; r.value = o; r.onchange = () => set((q) => { q.opacity = +r.value; }); a(this.fld(`패널 진하기 (${o}%)`, r));
     if (T.preset !== 'ha') { const ok = Q.themeOf(d.theme, this)?.ok || {}; if (ok.tx) a(h$('p', 'er', '고른 글자색은 패널 배경에서 잘 안 보여서 읽히는 색으로 바꿔 보여 줍니다.')); if (ok.ac) a(h$('p', 'er', '강조색이 패널 배경과 비슷해서 글자에는 조금 다르게 보입니다.')); }
     if (d.theme) a(this.btn('모두 처음으로', '', () => { this.edit((x) => { delete x.theme; }); }));
+  }
+  /* ── 계절과 이벤트 ── */
+  /* 미리 보기: 고른 것만 바꿔 왼쪽 3D에 보임. 날씨와 해는 "움직여 보기"처럼 이 화면 안의 상태만 바꾸고 저장하지 않음 */
+  seaT(q) {
+    const w = this.d?.weather, was = this.sP; this.sP = q; const sx = q && Object.fromEntries(Object.entries({ ev: q.ev === 'no' ? '' : q.ev || undefined, season: q.ss || undefined, wx: q.wx || undefined }).filter(([, v]) => v !== undefined)); this.sX = sx && (Object.keys(sx).length || q.wx || q.at) ? sx : null;
+    for (const c of [this.v3, this.n3]) if (c?.v) { c.v.seX = this.sX; }
+    if (!q && !was) return; const W = { clear: ['sunny'], rain: ['rainy'], pour: ['pouring'], snow: ['snowy', { visibility: 9, visibility_unit: 'km' }], blizzard: ['snowy', { visibility: 0.2, visibility_unit: 'km' }], after: ['sunny'], wind: ['windy', { wind_speed: 6, wind_speed_unit: 'm/s' }], gale: ['windy', { wind_speed: 16, wind_speed_unit: 'm/s' }], dust: ['cloudy'] }[q?.wx], A = { day: 40, dusk: 2, night: -25 }[q?.at], t = { ...this.tr };
+    for (const e of [w, 'sun.sun']) delete t[e]; this.tr = Object.keys(t).length ? t : null; if (w && W) this.trS(w, W[0], { wind_speed: 0, wind_gust_speed: 0, ...W[1] }); if (A != null) this.trS('sun.sun', A > 0 ? 'above_horizon' : 'below_horizon', { elevation: A }); if (this.v3) this.v3.hass = this.safe(); this.no3U(); this.v3?.v?.seaGo?.();
+  }
+  t_sea(a, d) {
+    const S = d.season || {}, q = this.sP || {}, set = (fn) => this.edit((x) => { const o = (x.season ||= {}); fn(o); for (const k in o) if (o[k] == null || o[k] === '' || o[k] === false || (Array.isArray(o[k]) && !o[k].length)) delete o[k]; if (!Object.keys(o).length) delete x.season; }), see = (k, v) => { this.seaT({ ...this.sP, [k]: v }); this.side(); if (!this.v3 && d.rooms.length) this.prev(true); };
+    a(h$('h3', '', '계절과 이벤트'), h$('p', '', '계절과 날씨에 맞춰 배경이 바뀌고, 명절과 생일에는 집을 꾸밉니다. 꾸밈일 뿐 기기는 켜거나 끄지 않습니다.'), this.fChk('켜기', S.on, (v) => set((o) => { o.on = v; })));
+    const wx = [['', '지금 날씨'], ['clear', '맑음'], ['rain', '비'], ['pour', '폭우'], ['snow', '눈'], ['blizzard', '폭설'], ['after', '눈 온 뒤'], ['wind', '바람'], ['gale', '강풍'], ['dust', '미세먼지']];
+    a(h$('h4', '', '미리 보기'), h$('p', '', `고른 모습이 ${this.v3 && this.sp3 ? '옆' : '왼쪽'} 3D에 나옵니다. 저장되지 않고, 끈 상태에서도 볼 수 있습니다.`), this.fSel('이벤트', [['', '오늘 그대로'], ['no', '이벤트 없는 날'], ...Object.entries(SEN)], q.ev || '', (v) => see('ev', v)), this.fSel('계절', [['', '지금 계절'], ['spring', '봄'], ['summer', '여름'], ['autumn', '가을'], ['winter', '겨울']], q.ss || '', (v) => see('ss', v)), d.weather ? this.fSel('날씨', wx, q.wx || '', (v) => see('wx', v)) : h$('p', '', '날씨 엔티티를 고르지 않아 비와 눈은 나오지 않습니다. 이 화면을 닫고 카드 편집에서 고르세요.'), this.fSel('시각', [['', '지금'], ['day', '낮'], ['dusk', '해 질 녘'], ['night', '밤']], q.at || '', (v) => see('at', v)));
+    if (this.sP) a(this.btn('오늘 모습으로', '', () => { this.seaT(null); this.side(); }));
+    if (!S.on) return; a(h$('hr'), h$('h4', '', '보일 이벤트'), this.fChk('우리나라 명절과 기념일', S.country !== 'none', (v) => set((o) => { o.country = v ? null : 'none'; }))); const KR = S.country !== 'none', off = new Set(S.off || []); for (const [k, n] of Object.entries(SEN)) if (!SKR.has(k) || KR) a(this.fChk(n, !off.has(k), (v) => set((o) => { const L = new Set(o.off || []); v ? L.delete(k) : L.add(k); o.off = [...L]; })));
+    const ds = this.fTxt('생일 (달/날, 쉼표로 나눔)', (S.days || []).join(', '), (v) => { const L = v.split(/[,\n]/).map((t) => t.trim()).filter(Boolean), bad = L.find((t) => { const m = /^(음\s*)?(\d{1,2})\/(\d{1,2})$/.exec(t); return !m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31; }); if (bad) { this.say = `"${bad}"을 날짜로 읽지 못했습니다. 3/14, 음력은 음 8/15처럼 적어 주세요`; this.side(); return false; } this.say = ''; set((o) => { o.days = L; }); }, 300); a(h$('hr'), ds, h$('p', '', '예: 3/14, 음 8/15. 이름은 적지 않습니다.'));
+    const C = Object.keys(this.hs?.states || {}).filter((e) => e.startsWith('calendar.')).map((e) => [e, this.nm(e)]), one = (v) => [].concat(v || [])[0] || ''; if (C.length) a(this.fSel('일정 달력', [['', '쓰지 않음'], ...C], one(S.plan), (v) => set((o) => { o.plan = v; })), h$('p', '', '제목에 생일, 여행, 모임 같은 말이 든 일정이 진행 중일 때만 나옵니다. 다른 일정은 화면에 나타내지 않습니다.'), this.fSel('공휴일 달력', [['', '쓰지 않음'], ...C], one(S.holiday), (v) => set((o) => { o.holiday = v; })));
+    a(h$('hr'), this.fSel('계절 색', [['', '진하게'], ['soft', '은은하게'], ['off', '내가 고른 색만']], S.tint || '', (v) => set((o) => { o.tint = v; })), this.fSel('패널', [['', '색과 옅은 무늬'], ['color', '색만'], ['none', '바꾸지 않음']], S.deco || '', (v) => set((o) => { o.deco = v; })), this.fSel('화면을 누를 때', [['', '물결과 꽃잎'], ['ring', '물결만'], ['fx', '꽃잎만'], ['off', '아무 일 없음']], S.tap || '', (v) => set((o) => { o.tap = v; })));
   }
   t_info(a, d) {
     const S = this.hs?.states || {}, R = this.hs?.entities || {}, I = d.info || {}, up = (fn) => this.edit((x) => fn((x.info ||= {}))), G = I.sys || [], ids = Object.keys(S), dc = (e) => S[e].attributes.device_class, gid = (g, i) => g.id || 's' + i;
@@ -373,14 +392,14 @@
   }
   /* 단추: 같이 보기 / 크게 */
   pU() { const f = this.v3 && !this.sp3, s = this.v3 && this.sp3; this.pB?.classList.toggle('on', !!f); this.qB?.classList.toggle('on', !!s); this.qB?.setAttribute('aria-pressed', String(!!s)); this.pB?.setAttribute('aria-pressed', String(!!f)); }
-  no3U() { if (!this.no3) return; const t = !!this.tr; this.no3.replaceChildren(h$('span', '', t ? '시험하는 중입니다. 실제 기기는 그대로입니다' : '눌러 봐도 실제 기기는 움직이지 않습니다')); if (t) this.no3.append(this.btn('실제 상태로', '', () => this.trS(null))); }
+  no3U() { if (!this.no3) return; const t = !!this.tr; this.no3.replaceChildren(h$('span', '', t ? '시험하는 중입니다. 실제 기기는 그대로입니다' : '눌러 봐도 실제 기기는 움직이지 않습니다')); if (t) this.no3.append(this.btn('실제 상태로', '', () => { if (this.sP) { this.seaT(null); this.side(); } this.trS(null); })); }
   cf3() { return { ...this.out(), type: 'custom:home-dashboard-3d', edit: false, preview: true, ...(this.sp3 && { mini: true }) }; }
-  mk3() { const c = document.createElement('home-dashboard-3d'); try { c.setConfig(this.cf3()); } catch (e) { this.say = '3D로 띄우지 못했습니다: ' + e.message; return null; } c.hass = this.safe(); return c; }
+  mk3() { const c = document.createElement('home-dashboard-3d'); try { c.setConfig(this.cf3()); } catch (e) { this.say = '3D로 띄우지 못했습니다: ' + e.message; return null; } if (c.v && this.sX) c.v.seX = this.sX; c.hass = this.safe(); return c; }
   kil(c) { if (!c) return; c.remove(); /* 떼어 낼 때 나중에 치우라는 예약이 걸리므로, 뗀 뒤에 풀고 바로 치움 */ clearTimeout(c.v?.dt); c.v?.teardown?.(); }
   /* 고친 집을 다시 그림. 다 그려진 뒤에 바꿔 끼워 깜빡이지 않고, 보던 각도를 그대로 씀 */
   re3() {
     if (!this.v3) return; if (this.n3) { this.r3 = true; return; } this.r3 = false; if (!this.d.rooms.length) return this.prev(false);
-    let q; try { q = this.cf3(); } catch { return; } const ks = (o) => { const { theme, ...r } = o; return JSON.stringify(r); }; if (this.v3.k === ks(q)) { this.v3.setConfig(q); this.v3.hass = this.safe(); return; }
+    let q; try { q = this.cf3(); } catch { return; } const ks = (o) => { const { theme, season, ...r } = o; return JSON.stringify(r); }; if (this.v3.k === ks(q)) { this.v3.setConfig(q); this.v3.hass = this.safe(); return; }
     const c = this.mk3(); if (!c) return; this.n3 = c; c.style.cssText = 'position:absolute;inset:0;opacity:0;pointer-events:none'; this.w3.insertBefore(c, this.no3); this.w3.classList.add('bz'); const t0 = performance.now();
     const go = () => { if (this.n3 !== c) return; if (!c.v?.up && performance.now() - t0 < 20000) return setTimeout(go, 60); const a = this.v3?.v, b = c.v; if (a?.view && b?.view && a.moved) { b.moved = true; Object.assign(b.view, a.view); Object.assign(b.goal, a.goal); b.dirty?.(); } requestAnimationFrame(() => requestAnimationFrame(() => { if (this.n3 !== c) return; c.style.cssText = ''; this.kil(this.v3); this.v3 = c; this.n3 = null; c.hass = this.safe(); this.w3.classList.remove('bz'); if (this.r3) this.re3(); })); }; go();
   }

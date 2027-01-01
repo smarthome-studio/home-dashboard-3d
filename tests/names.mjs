@@ -1,7 +1,7 @@
 /* 코드 규칙 검사. node tests/names.mjs [dist 폴더]
    1) 선언하지 않은 이름, 상수에 대입, 없는 this.메서드() 2) 태그가 든 글자는 $h로만, innerHTML은 put 안에서만 3) on... 처리기가 false를 돌려주지 않음 */
 import ts from 'typescript'; import { fileURLToPath } from 'url';
-const U = (p) => fileURLToPath(new URL(p, import.meta.url)), D = (process.argv[2] || U('../dist')).replace(/\/*$/, '/'), F = [...['home-dashboard-3d.js', 'home-dashboard-3d-editor.js'].map((f) => D + f), /* 이 둘은 dist에서 줄여 놓으므로 원본을 봄 */ U('../src/glb.js'), U('../src/guide.js')], K = ts.SyntaxKind;
+const U = (p) => fileURLToPath(new URL(p, import.meta.url)), D = (process.argv[2] || U('../dist')).replace(/\/*$/, '/'), F = [...['home-dashboard-3d.js', 'home-dashboard-3d-editor.js'].map((f) => D + f), /* 여기부터는 dist에서 줄여 놓으므로 원본을 봄 */ U('../src/glb.js'), U('../src/guide.js'), ...['layer', 'rules', 'pack', 'props', 'sky', 'hero', 'mood', 'letters'].map((f) => U(`../src/season/${f}.js`))], K = ts.SyntaxKind;
 for (const f of F) if (!ts.sys.fileExists(f)) { console.log('실패 검사할 파일이 없음: ' + f); process.exit(1); }
 const P = ts.createProgram(F, { allowJs: true, checkJs: true, noEmit: true, noResolve: true, skipLibCheck: true, types: [], target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, lib: ['lib.es2023.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'] });
 const OUT = new Set(['http://www.w3.org/2000/svg', 'https://github.com/smarthome-studio/home-dashboard-3d', 'https://land.naver.com', 'https://www.eais.go.kr']), B = [], say = (s, n, m) => B.push(`${s.fileName.split('/').pop()}:${s.getLineAndCharacterOfPosition(n.getStart ? n.getStart() : n).line + 1} ${m}`);

@@ -11,6 +11,8 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | `src/engine.js` | 카드 본체 (88만 자, 3,400줄, 한 줄이 수천 자) | 직접 고침 |
 | `src/editor/*.js` | 편집 화면. `ui`·`ui2` 화면, `geo` 벽, `tpl` 기본 평면, `auto` 자동 만들기 | 직접 고침 |
 | `src/schema.js` | 설정 형식표. 여기 없는 속성은 카드에 못 들어옴 | 직접 고침. 느슨하게 만들지 않음 |
+| `src/season/*.js` | 계절과 이벤트. `rules` 날짜와 날씨 규칙(화면 없이 셈만), `layer` 하늘·장식·반짝임, `props` 3D 장식, `pack` 미리 줄여 둔 장식을 끼움, `mood` 장면마다의 색. 설정의 `season.on`을 켠 집에서만 받음 | 직접 고침. 이벤트를 더하면 `rules`의 `DAYS`, `schema.js`의 `SEV`, `ui.js`의 `SEN`, `AI-GUIDE.md`를 함께 (`season.mjs`가 맞춰 봄) |
+| `src/season/props.bin.gz` | 줄여 둔 장식 모양 | **직접 고치지 않음.** `props.js`의 모양을 바꾸면 `tools/bake.py`로 다시 만듦 |
 | `src/html.js` | 화면에 태그를 넣는 유일한 길 (`$h`, `put`) | 고치지 않음 |
 | `src/assets.js` | 가구 목록과 그림 | **직접 고치지 않음.** `tools/catalog.py`가 만듦 |
 | `dist/` | 사용자가 설치하는 파일 | **직접 고치지 않음.** `npm run build`가 만들고, 함께 커밋함 |
@@ -52,6 +54,8 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | 가구 | `e30`, 그리고 `python3 tools/look.py 이름표 종류`로 그림을 직접 봄 |
 | 정보 탭, 전력 | `e32 e33` |
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |
+| 계절과 이벤트 | `e59 e57`, 규칙만 바꿨으면 `node tests/season.mjs` |
+| 집이 도는 빠르기 | `e58` |
 | 기기 명령, 저장, 개인정보, 설정 형식의 약속 | `cd tests && python3 inv_command.py` (`inv_save` `inv_privacy` `inv_schema`) |
 | 시험 자체 | 관련 번호로 `python3 tests/mutate.py M35` (`--list`로 봄). 일부러 심은 버그를 시험이 잡는지 확인 |
 | 예전 버전의 데이터가 남는지 | `cd tests && python3 upgrade.py` (`git fetch --tags` 뒤에). `npm test`에는 들어 있지 않고, GitHub가 main에 올릴 때마다 약속 시험 셋과 함께 돌림 |

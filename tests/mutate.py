@@ -220,6 +220,14 @@ M = [
     ('M197', E, 'Math.max(hx1 - hx0, hz1 - hz0) > 14 ? 8 : 0', 'false ? 8 : 0', '방 하나를 봐도 집 전체를 그림', 'e58'),
     ('M198', E, 'for (const g of [...this.pks, ...this.fans', 'for (const g of [...[], ...[]', '눈 오는 화면에서 청소기·팬을 조각조각 그림', 'e58'),
     ('M199', E, '* 0.95, C = [', '* 6, C = [', '가벼운 모델이 눈에 띄게 거침', 'e58'),
+    ('M200', E, "if (!this.seX && (!this.c.season?.on || this.c.mini)) return this.seaOff();", 'if (this.c.mini) return this.seaOff();', '안 켠 집에도 꾸밈이 나옴', 'e59'),
+    ('M201', E, "if (this.sea && this.seaDo('hitAt')) return; /* 장식을 누름 */", '', '장식을 누르면 그 밑의 방이 열림', 'e59'),
+    ('M202', 'src/season/layer.js', 'catch (e) { return v0.seaBad(e); }', 'catch (e) { throw e; }', '꾸밈의 오류로 꾸밈이 얼어붙음', 'e59'),
+    ('M203', 'src/season/layer.js', "this.k0 = k; this.act = Math.max(this.act, performance.now() - 9000); this.sync(); this.wake();", "this.k0 = k; this.wake();", '집을 돌릴 때 전구 빛이 집과 따로 놂', 'e59'),
+    ('M204', 'src/season/layer.js', "Math.min(con(w0), con(mix(w0, w1, 0.6))) < 4.6", "false", '날씨 칸 글자가 안 읽힘', 'e59'),
+    ('M205', 'src/season/layer.js', "if (i >= 0) L.splice(i, 1);", "", '꾸밈을 끄고 켤 때마다 눈이 쌓임', 'e59'),
+    ('M206', E, "this.sxA = true; const g = this.gen; this.h.callWS", "const g = this.gen; this.h.callWS", '날씨 기록을 계속 다시 물음', 'e59'),
+    ('M207', 'src/editor/ui2.js', "if (this.sP && !(this.tab === 'view' && this.sv2 === 'sea')) this.seaT(null);", "", '계절 미리 보기가 다른 탭에서도 남음', 'e59'),
 ]
 
 def sh(c, **k): return subprocess.run(c, shell=True, capture_output=True, text=True, **k)
