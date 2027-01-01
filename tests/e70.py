@@ -24,9 +24,9 @@ def house(p):
     for n in ('auto','made','example'):
         c=L[n]; c['weather']='weather.home'; S=p.evaluate(dom.ST,c); [q.update(state='off') for e,q in S.items() if e.startswith('fan.')] # 도는 날개의 각도는 그린 때에 따라 다름
         p.evaluate(dom.CARD,[c,S]); p.wait_for_function("card.v?.up",timeout=180000); settle(p,900)
-        p.evaluate("(s)=>{const q=document.createElement('style');q.textContent=s;card.v.S.append(q);{const v=card.v,f=v.fxTick;for(const k of ['r1','r2','snow'])v.wxL[k].traverse(q=>q.layers.disableAll());v.fxTick=function(){this.fxT=3;f.call(this,0);return false}};card.v.probe=async()=>{};window.SW=(f)=>{const S=structuredClone(HH.states);f(S);card.hass={...HH,states:S}}}",HIDE)
+        p.evaluate("(s)=>{const q=document.createElement('style');q.textContent=s;card.v.S.append(q);{const v=card.v,f=v.fxTick,cs=v.csD;v.csD=function(){const n=performance.now;performance.now=()=>4e4;try{cs.call(this)}finally{performance.now=n}};for(const k of ['r1','r2','snow'])v.wxL[k].traverse(q=>q.layers.disableAll());v.fxTick=function(){this.fxT=3;f.call(this,0);return false}};card.v.probe=async()=>{};window.SW=(f)=>{const S=structuredClone(HH.states);f(S);card.hass={...HH,states:S}}}",HIDE)
         def shot(k): settle(p,700); return f'집 {n} {k}',Image.open(io.BytesIO(p.screenshot())).convert('RGB').resize((HW,HH),Image.BOX)
-        # 눈송이와 빗방울은 자리가 그때그때 달라 뺌(e57 e60이 봄). 여기서는 쌓인 눈, 젖은 땅, 빛을 봄
+        # 눈송이와 빗방울은 자리가 그때그때 달라 뺌. 흐르는 구름 그림자는 한 시각에 멈춤(둘 다 e57 e60이 봄). 여기서는 쌓인 눈, 젖은 땅, 빛을 봄
         sw=lambda wx,el,on: p.evaluate("([w,e,on])=>SW(S=>{S['weather.home']&&(S['weather.home'].state=w);S['sun.sun'].state=e>0?'above_horizon':'below_horizon';S['sun.sun'].attributes={elevation:e,azimuth:200};for(const k in S)if(/^(light|switch|cover|climate)/.test(k))S[k].state=k.startsWith('cover')?(on?'open':'closed'):on?(k.startsWith('climate')?'heat':'on'):'off'})",[wx,el,on])
         sw('sunny',40,False); yield shot('낮 끔'); sw('sunny',40,True); yield shot('낮 켬'); sw('sunny',-20,True); yield shot('밤 켬'); sw('cloudy',-20,False); yield shot('밤 끔')
         if n=='auto':
