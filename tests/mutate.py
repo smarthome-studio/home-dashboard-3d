@@ -215,6 +215,11 @@ M = [
     ('M192', E, 'this.sgo = true; this.dirty(); };', 'this.dirty(); };', '손을 떼도 패널이 멈출 때까지 집이 기다림', 'e57'),
     ('M193', E, 'if (n === A.r.value && A.on) return; A.on = true; A.r.value = n;', 'A.r.value = 6;', '눈과 비가 집 둘레에만 내림', 'e57'),
     ('M194', E, 'Math.min(q.n, Math.round(4 * n * n * q.d))', 'q.n', '확대하면 눈과 비가 빽빽해짐', 'e57'),
+    ('M195', E, '(!this.mvg && n - (this.fuT || 0) > 140)', '(n - (this.fuT || 0) > 140)', '큰 집은 한 장이 오래 걸려 가벼운 모델을 못 씀', 'e58'),
+    ('M196', E, 'this.dirty(); }, 200);', '}, 200);', '돌리다 멈춰도 거친 모델이 남음', 'e58'),
+    ('M197', E, 'Math.max(hx1 - hx0, hz1 - hz0) > 14 ? 8 : 0', 'false ? 8 : 0', '방 하나를 봐도 집 전체를 그림', 'e58'),
+    ('M198', E, 'for (const g of [...this.pks, ...this.fans', 'for (const g of [...[], ...[]', '눈 오는 화면에서 청소기·팬을 조각조각 그림', 'e58'),
+    ('M199', E, '* 0.95, C = [', '* 6, C = [', '가벼운 모델이 눈에 띄게 거침', 'e58'),
 ]
 
 def sh(c, **k): return subprocess.run(c, shell=True, capture_output=True, text=True, **k)
