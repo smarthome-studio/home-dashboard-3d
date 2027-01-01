@@ -55,5 +55,12 @@ with sync_playwright() as pw:
             except Exception: d=False
             p.evaluate("()=>{card.v.R.render=card.v.R.R1}"); ok(f'끄는 중에 {nm} 돌려도 끌기가 끝나고 3D가 그려짐 ({how})',r is True and d and not [e for e in ERR[e0:] if 'PAGE' in e],(r,d,ERR[e0:][:2]))
             p.evaluate("()=>{card.style.cssText='position:fixed;inset:0;display:block'}"); p.wait_for_function("()=>card.v.S.classList.contains('nar')&&card.v.shs&&!card.v.sdg",timeout=15000)
+    # 카드 바로 위 방 단추 줄에서 시작한 세로 밀기: 카드가 움직이고 방은 눌리지 않음. 옆으로 밀기와 누르기는 그대로
+    NB="()=>{const v=card.v,T=v.bd.parentNode.getBoundingClientRect().top;v.navE.scrollLeft=0;if(v.sel)v.pick(null);const b=v.navB[2].getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2,T]}"; SL="()=>card.v.sel?.id||card.v.sel||null"
+    for d,ms,w in ((-60,80,2),(60,80,0),(-12,80,1),(12,80,1)):
+        at('.hd h2'); q=p.evaluate(NB); settle(p,400); q=p.evaluate(NB); r=sw(q[0],q[1],d,ms); settle(p,450); ok(f'방 단추 줄에서 {d}px 밀면 카드가 움직이고 방은 그대로',r==w and p.evaluate(SL) is None,(r,p.evaluate(SL)))
+    at('.hd h2'); q=p.evaluate(NB); settle(p,400); q=p.evaluate(NB); p.touchscreen.tap(q[0],q[1]); settle(p,500); ok('방 단추를 누르면 그 방으로 감',p.evaluate(SL) is not None and p.evaluate('card.v.lv')==1,p.evaluate(SL))
+    # 카드가 미끄러지는 동안 그 위를 누른 것은 방이나 집을 누른 것이 아님
+    at('.hd h2'); q=p.evaluate(NB); settle(p,400); q=p.evaluate(NB); r=p.evaluate("()=>{card.v.shSet(0);const b=card.v.navB[2],o={bubbles:true,cancelable:true,detail:1,pointerId:9,pointerType:'touch'},g=card.v.sdg;b.dispatchEvent(new PointerEvent('pointerdown',o));b.dispatchEvent(new PointerEvent('pointerup',o));b.dispatchEvent(new MouseEvent('click',o));return [g,card.v.sel?.id||card.v.sel||null]}"); settle(p,500); ok('카드가 미끄러지는 동안 닿은 방 단추는 눌리지 않음',r==[True,None],r)
     ok('끄는 동안 기기가 켜지거나 꺼지지 않음',p.evaluate("()=>calls.filter(c=>!/forecast|system_log/.test(JSON.stringify(c))).length")==0,p.evaluate("()=>JSON.stringify(calls)")); ok('화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3]); b.close()
 print('실패',bad); sys.exit(bool(bad))

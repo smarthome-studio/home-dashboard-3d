@@ -213,8 +213,8 @@ M = [
     ('M190', E, 'seat() { if (!this.moved) return this.frame();', 'seat() { return this.frame();', '패널을 옮기면 확대해 둔 화면이 풀림', 'e57'),
     ('M191', E, 'Math.min(this.shs[this.lv], this.shs[1]) + 58', 'this.shs[this.lv] + 58', '패널을 맨 위로 올리면 가려진 집이 움직임', 'e57'),
     ('M192', E, 'this.sgo = true; this.dirty(); };', 'this.dirty(); };', '손을 떼도 패널이 멈출 때까지 집이 기다림', 'e57'),
-    ('M193', E, 'if (n === A.r.value && A.on) return; A.on = true; A.r.value = n;', 'A.r.value = 6;', '눈과 비가 집 둘레에만 내림', 'e57'),
-    ('M194', E, 'Math.min(q.n, Math.round(4 * n * n * q.d))', 'q.n', '확대하면 눈과 비가 빽빽해짐', 'e57'),
+    ('M193', E, 'A.r.value.set((m * WXS) / 2, R, f);', 'A.r.value.set(WXS, 6, f);', '눈과 비가 집 둘레에만 내림', 'e57'),
+    ('M194', E, 'q.g.instanceCount = m * m;', 'q.g.instanceCount = WXM * WXM;', '확대하면 눈과 비가 빽빽해짐', 'e57'),
     ('M195', E, '(!this.mvg && n - (this.fuT || 0) > 140)', '(n - (this.fuT || 0) > 140)', '큰 집은 한 장이 오래 걸려 가벼운 모델을 못 씀', 'e58'),
     ('M196', E, 'this.dirty(); }, 200);', '}, 200);', '돌리다 멈춰도 거친 모델이 남음', 'e58'),
     ('M197', E, 'Math.max(hx1 - hx0, hz1 - hz0) > 14 ? 8 : 0', 'false ? 8 : 0', '방 하나를 봐도 집 전체를 그림', 'e58'),
@@ -228,6 +228,12 @@ M = [
     ('M205', 'src/season/layer.js', "if (i >= 0) L.splice(i, 1);", "", '꾸밈을 끄고 켤 때마다 눈이 쌓임', 'e59'),
     ('M206', E, "this.sxA = true; const g = this.gen; this.h.callWS", "const g = this.gen; this.h.callWS", '날씨 기록을 계속 다시 물음', 'e59'),
     ('M207', 'src/editor/ui2.js', "if (this.sP && !(this.tab === 'view' && this.sv2 === 'sea')) this.seaT(null);", "", '계절 미리 보기가 다른 탭에서도 남음', 'e59'),
+    ('M208', E, "h = Math.ceil(this.H / q), mk", "h = Math.ceil((this.H - (this.pad?.b || 0)) / q), mk", '구름 그림자가 단추 줄 위에서 가로로 끊김', 'e60'),
+    ('M209', E, "if (!mv && this.lt && t - this.lt < 22) return nx();", "if (this.lt && t - this.lt < 22) return nx();", '패널과 함께 집이 움직일 때 한 장씩 건너뜀', 'e57'),
+    ('M210', E, "for (const el of [hd, this.navE]) el.addEventListener('pointerdown'", "for (const el of [hd]) el.addEventListener('pointerdown'", '방 단추 줄에서 밀면 카드는 그대로이고 방이 눌림', 'e39'),
+    ('M211', E, "nc = this.sdg && !q && !pn.contains(e.target);", "nc = false;", '카드가 미끄러지는 동안 닿은 방 단추가 눌림', 'e39'),
+    ('M212', E, "mod((q+ij)*5.-vc.xz+vr.x,2.*vr.x)-vr.x;", "mod((q+ij)*5.-vc.xz,2.*vr.x)-vr.x;", '확대·축소하면 눈과 비의 모양이 통째로 바뀜', 'e57'),
+    ('M213', E, "> 10) { D = null; nc = true; }", "> 1e4) { D = null; nc = true; }", '짧게 민 것이 그 밑의 단추를 누름', 'e61'),
 ]
 
 def sh(c, **k): return subprocess.run(c, shell=True, capture_output=True, text=True, **k)
