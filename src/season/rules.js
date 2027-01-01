@@ -43,7 +43,8 @@ export function weather(s, a = {}) {
 }
 /* 눈 온 뒤: 눈이 그친 뒤 LEFT시간까지, 그 전이라도 영상 기온이 쌓여 MELT(도×시간)가 되면 녹은 것으로 봄. 비가 오면 바로 사라짐.
    H: 날씨 기록 [[언제(ms), 상태, 섭씨 기온]] 오래된 것부터 */
-export const LEFT = 24, MELT = 24;
+/* MELT: 영상 1도로 하루에 물 3~5mm가 녹음(Hydrol. Earth Syst. Sci. 30, 2613, 2026). 갓 온 눈 3~5cm에 해당. LEFT: 영하가 이어져도 사흘까지만 */
+export const LEFT = 72, MELT = 24;
 export function after(H, now) {
   let end = 0, heat = 0, on = false; for (let i = 0; i < H.length; i++) { const [t, s, c] = H[i], e = Math.min(now, H[i + 1]?.[0] ?? now), h = Math.max(0, e - t) / 36e5; if (/^snowy/.test(s)) { on = true; heat = 0; end = e; } else if (on) { if (/^(rainy|pouring|lightning-rainy)$/.test(s)) on = false; else heat += Math.max(0, c ?? 1) * h; } }
   return on && end < now && now - end < LEFT * 36e5 && heat < MELT;
