@@ -24,5 +24,6 @@ with sync_playwright() as pw:
         R=[look((ev,el),ev,'clear',SS.get(ev,'winter'),el) for ev in p.evaluate("()=>Object.keys(cw.v.seM.EVENTS)") for el in (35,-20)]; R=[r for r in R if r]; ok(f'{nm}: 모든 이벤트, 낮과 밤',not R,R[:6])
         if T: # 폰: 목록 카드를 내리고 올려도
             for lv in (0,2,1): p.evaluate("(l)=>{cw.v.setLv(l)}",lv); settle(p,500); p.evaluate("()=>bare()"); real(p,300,'다시 그리는 시간'); r=see(); e=p.evaluate('()=>edges()'); ok(f'{nm}: 목록 카드 자리 {lv}',r[0]<=LIM and not e,(r,e))
+        if T: a=p.evaluate("()=>getComputedStyle(cw.v.segE).backgroundColor"); ok(f'{nm}: 아래 탭 줄 뒤로 목록의 글자와 눈이 비치지 않음',a.startswith('rgb('),a)
         ok(f'{nm}: 화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3]); b.close()
 print('실패',bad); sys.exit(bool(bad))

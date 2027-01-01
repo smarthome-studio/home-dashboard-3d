@@ -236,6 +236,7 @@ M = [
     ('M213', E, "> 10) { D = null; nc = true; }", "> 1e4) { D = null; nc = true; }", '짧게 민 것이 그 밑의 단추를 누름', 'e61'),
     ('M214', E, "left:0;top:0;z-index:32;", "left:0;top:0;z-index:30;", '길게 누르기 말풍선이 창 뒤에 숨음', 'e62'),
     ('M215', E, "up = y - q.top - h - 44,", "up = y - q.top - h / 2,", '길게 누르기 말풍선이 손가락에 가림', 'e62'),
+    ('M216', E, ".nar .seg.gl{background:rgb(var(--sf,16 19 30))}", "", '아래 탭 줄 뒤로 목록의 글자가 비침', 'e60'),
 ]
 
 def sh(c, **k): return subprocess.run(c, shell=True, capture_output=True, text=True, **k)

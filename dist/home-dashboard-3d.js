@@ -327,7 +327,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 .hd{display:flex;align-items:center;gap:10px;padding:16px 16px 10px 20px;flex:none}
 .nar .hd{padding:18px 14px 8px 20px;position:relative;cursor:pointer;touch-action:none}.wide .fd{display:none}.nar .fd{display:grid}
 /* 세로 화면: 첫째 줄 탭은 엄지가 닿는 맨 아래로 */
-.nar .seg{left:0;right:0;top:auto;bottom:0;z-index:5;gap:0;padding:0 6px var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));border-radius:0;border-width:1px 0 0;box-shadow:none;background:rgb(var(--sf,10 13 20)/.96)}
+.nar .seg{left:0;right:0;top:auto;bottom:0;z-index:5;gap:0;padding:0 6px var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));border-radius:0;border-width:1px 0 0;box-shadow:none;background:rgb(var(--sf,10 13 20))}
 .nar .seg button{flex:1;position:relative;flex-direction:column;justify-content:center;gap:3px;height:62px;padding:0;font-size:12px}.nar .seg ha-icon{--mdc-icon-size:22px;display:grid;place-items:center;width:56px;height:28px;border-radius:14px}.nar .seg .sel{background:none}.nar .seg .sel ha-icon{background:rgb(var(--acr,134 217 222)/.22)}.nar .nav.tx ha-icon{display:none!important}.nar .nav.tx button{padding:0 12px}.nar .seg u{position:absolute;top:6px;left:calc(50% + 10px)}
 .nar .hd:before{content:"";position:absolute;left:50%;top:7px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgb(var(--w,255 255 255)/.24)}
 .hd h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.25}.hd p{margin:2px 0 0;font-size:13px;color:var(--sub)}
@@ -446,7 +446,7 @@ input.ct{background:linear-gradient(90deg,#ff9f45,#ffd9a8 45%,#fff 70%,#cfe2ff)}
 .cl.bar{grid-column:1/-1;order:-1;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 62%,transparent) var(--b),rgb(var(--w,255 255 255)/.055) 0)!important}.cl.bar.on b,.cl.bar.on small{color:var(--tx1,#fff)}.cl.bar .tp u{font-size:22px;font-weight:300;top:50%;transform:translateY(-50%)}.cl.bar small{display:none}.cl.bar .tp{touch-action:pan-y}
 .bd h3{color:var(--tx);font-weight:700}
 /* 밝은 3D 위에서도 읽히게 바탕을 더 짙게 */
-.gl,.slow .gl{background:rgb(var(--sf,16 19 30)/.9)}.rp.gl,.nav .gl:not(.sel),.seg.gl{background:rgb(var(--sf,16 19 30)/.93)}.mk i{background:rgb(var(--sf,16 19 30)/.92)}.mk span{background:rgb(var(--sf,7 9 14)/.86)}
+.gl,.slow .gl{background:rgb(var(--sf,16 19 30)/.9)}.rp.gl,.nav .gl:not(.sel),.seg.gl{background:rgb(var(--sf,16 19 30)/.93)}.nar .seg.gl{background:rgb(var(--sf,16 19 30))}.mk i{background:rgb(var(--sf,16 19 30)/.92)}.mk span{background:rgb(var(--sf,7 9 14)/.86)}
 .mk.dead i{opacity:1;border-style:dashed;color:var(--tx2,#9aa1b6)}.cl.dead .tp>i{opacity:1;border:1.5px dashed rgb(var(--l,203 211 238)/.35)}
 .pp button:disabled,.pp input:disabled{opacity:.6}
 .cl.bar.on em,.cl.bar.on small,.cl.bar.on u,.cl.bar.on .tp>ha-icon{color:var(--tx1,#fff);opacity:1}.cl.bar{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 38%,rgb(var(--p3,19 23 36))) var(--b),rgb(var(--w,255 255 255)/.055) 0)!important}
