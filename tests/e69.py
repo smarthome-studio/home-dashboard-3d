@@ -74,5 +74,7 @@ with sync_playwright() as pw:
     for bx in ((6,0,6.3,3),(6,0,9,.3),(6,0,8,3)):
         p.evaluate("()=>{ed.tab='room';ed.setTool({k:'room'});ed.fitV();ed.v.s=60;ed.draw()}"); n=p.evaluate("ed.d.rooms.length"); A,Z=xy(p,bx[0],bx[1]),xy(p,bx[2],bx[3]); p.mouse.move(*A); p.mouse.down(); p.mouse.move(*Z,steps=5); p.mouse.up(); settle(p,100); R.append((p.evaluate("ed.d.rooms.length")-n,'너무 작' in p.evaluate("ed.say")))
     ok('가로나 세로가 40cm보다 작으면 방이 안 생기고 알려 줌',R==[(0,True),(0,True),(1,False)],R)
+    # 19) 방 구석의 가구를 하나 더 놓아도 그 방 안에, 원래 것과 다른 자리에
+    r=p.evaluate("""(c)=>{const B=[];for(const k of ['rug','plant','sofa'])for(const [x,z] of [[4.9,3.9],[.1,.1],[4.9,.1],[.1,3.9],[2.5,2]]){ed.dg&&ed.shut();ed.setConfig({...c,rooms:[{id:'a',name:'거실',rects:[[0,0,5,4]]}],devices:[],furniture:[{k,x,z,room:'a'}]});ed.open();ed.pick({t:'fur',i:0});ed.dup();const [f,g]=ed.d.furniture;if(!g||g.x<0||g.x>5||g.z<0||g.z>4||Math.hypot(f.x-g.x,f.z-g.z)<.1)B.push([k,x,z,g&&[g.x,g.z]])}return B}""",HOME); ok('구석의 가구를 하나 더 놓아도 방 안',not r,r)
     ok('화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3])
     b.close(); print('실패',bad); sys.exit(bool(bad))

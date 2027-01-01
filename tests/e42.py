@@ -191,6 +191,8 @@ def run_card(pw,n,seed,phone):
     t0=time.time()
     for i in range(n):
         if time.time()-t0>max(30,LIMIT*.25): break # 편집 화면이 시간을 다 썼어도 카드는 제 몫만큼 돌림
+        # 연달아 누르기를 모아 한 번에 보내는 명령(온도 +)은 앞 동작의 것. 다 나간 뒤에 다음 동작을 함
+        p.wait_for_function("()=>!Object.values(card.v?.pop?.wt||{}).some(w=>w.s)",timeout=20000)
         p.evaluate("calls.length=0"); k=R.choices(['tap','ctl','ctl','hold','drag','wheel','state','cfg','size','theme','off','room','seg','key'],[8,20,10,6,6,3,8,2,2,2,2,5,5,2])[0]; op={'k':k}; taps=0; held=False
         try:
             if k=='tap': x,y=R.randrange(W),R.randrange(Hh); op['at']=[x,y]; (p.touchscreen.tap(x,y) if phone else p.mouse.click(x,y)); taps=1

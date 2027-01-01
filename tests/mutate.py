@@ -251,6 +251,7 @@ M = [
     ('M229', U, "all = D[ax] === D[ax + 2] ? D[ax] : 0", "all = 0", '방을 옮겨도 창이 따라오지 않음', 'e69'),
     ('M230', E, "e.pointerType === 'mouse' ? 30 : 10]", "e.pointerType === 'mouse' ? 1e9 : 10]", '마우스로 길게 끌어도 불이 켜짐', 'e61'),
     ('M231', U, "requestAnimationFrame(() => this.dg === g && this.fit3());", "", '같이 보기를 켠 채 좁아지면 도면이 사라짐', 'e69'),
+    ('M232', U, "[x, z] = (R && [[0.3, 0.3], ", "[x, z] = [0.3, 0.3] || (R && [[0.3, 0.3], ", '구석의 가구를 하나 더 놓으면 방 밖', 'e69'),
 ]
 
 def sh(c, **k): return subprocess.run(c, shell=True, capture_output=True, text=True, **k)
