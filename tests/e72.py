@@ -12,6 +12,8 @@ with sync_playwright() as pw:
         for q in range(1,6): T('touchMove',[{'x':x0+(18*q if i%2==0 else -18*q),'y':400}]); real(p,16,'손가락이 움직이는 간격')
         T('touchEnd',[])
     r=p.evaluate("()=>({...G,n:cw.v.bkd.filter(m=>m.userData.lo).length,t:performance.now()-T0})"); ok('계속 만지는 중에도 가벼운 모델이 만들어짐',r.get('lo') and r['lo']<r['t']-200 and r['n']>3,r)
+    # 손을 한 번도 쉬지 않아도: 늘 방금 만진 것으로 해 두고 처음부터 다시 만듦
+    r=p.evaluate("async()=>{const v=cw.v;for(const m of v.bkd){if(m.userData.hi)m.geometry=m.userData.hi;delete m.userData.lo}const g=setInterval(()=>{v.dT=performance.now()},15);v.dT=performance.now();const t=performance.now();v.thin();while(v.lgK&&performance.now()-t<6000)await new Promise(r=>setTimeout(r,20));clearInterval(g);return [Math.round(performance.now()-t),v.lgK===null,v.bkd.filter(m=>m.userData.lo).length]}"); ok('손을 한 번도 쉬지 않아도 만들어짐',r[1] and r[2]>3,r)
     # 아직 재지 않은 느린 기기: 움직이는 열두 장만에 해상도를 낮춤. 빠른 기기는 그대로
     f=lambda ms: p.evaluate("(ms)=>{const v=cw.v,a=[v.qm1,v.mvg,v.lt];v.qm1=1;v.mvg=true;v.lt=1;v.qnA=null;for(let i=0;i<12;i++)v.qNow(ms);const r=v.qm1;[v.qm1,v.mvg,v.lt]=a;v.qnA=null;return r}",ms); R=[f(8.3),f(16.7),f(26),f(50)]; ok('실제 프레임으로 바로 맞춤: 120·60fps는 그대로, 38fps와 20fps는 낮춤',R[:2]==[1,1] and R[3]<R[2]<1,R)
     p.evaluate("()=>{cw.v.qd=false;cw.v.qm1=.65}"); p.evaluate("()=>{cw.v.sc1=1;clearTimeout(cw.v.pbT);cw.v.probe()}"); p.wait_for_function("()=>cw.v.qd",timeout=60000); ok('손을 쉬면 정확히 재서 정함',p.evaluate("()=>!!JSON.parse(localStorage.getItem('hd3d_q')||'0')")); ok('화면 오류 없음',not [e for e in ERR if 'PAGE' in e],ERR[:3]); b.close()
