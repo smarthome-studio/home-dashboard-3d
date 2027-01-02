@@ -12,6 +12,7 @@ def ok(n,c,x=''): print(('통과 ' if c else '실패 ')+n,'' if c else str(x)[:9
 MKJS=open(HERE+'mk.js').read() if os.path.exists(HERE+'mk.js') else open(os.path.dirname(os.path.abspath(__file__))+'/mk.js').read()
 TPL=['원룸','15평 안팎','24평 (오래된','25평 방','34평 (베란다','34평 (방이 나란히','25평 타워형','34평 타워형 (ㄱ자','34평 타워형 (거실이','45평 안팎']
 SMALL={'type':'custom:home-dashboard-3d','rooms':[{'id':'a','name':'거실','rects':[[0,0,4,4]]},{'id':'b','name':'안방','rects':[[4,0,7,4]]}],'devices':[{'e':'light.living','r':'a','n':'등','p':[2,2]},{'e':'climate.living','r':'b','n':'보일러','p':[5,1]}],'furniture':[{'k':'sofa','x':1,'z':3},{'k':'bed','x':5.5,'z':2.5}],'windows':[[1,3.95,3,4.15,0.9]]}
+_M=json.load(open(HERE+'fixtures/models.json')); SMALL={**_M,'devices':_M.get('devices') or [{'e':'light.living','r':_M['rooms'][0]['id'],'n':'등','p':[1,1]}],'furniture':_M['furniture']+[{'k':'sofa','x':1,'z':3}],'season':{'on':True,'deco':'pic','my':[{'id':'a','n':'생일','d':'03-05','fx':'petal'}]}} # 점검용: 새 기능이 모두 든 집
 def big():
     R=[];D=[];F=[]
     for i in range(36):
