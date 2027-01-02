@@ -262,6 +262,11 @@ M = [
     ('M241', E, "if (Object.keys(this.wt).length < n)", "if (0)", '됐는데도 보내는 중이 남음', 'e63'),
     ('M242', E, "k: 'made' + (e || '')", "k: 'made'", '빛나는 부품이 다른 조명의 상태를 따라감', 'e74'),
     ('M243', 'src/editor/ui2.js', "if (im) this.hs.callWS({ type: 'image/delete'", "if (0) this.hs.callWS({ type: 'image/delete'", 'AI에게 보여 준 사진이 HA에 남음', 'e74'),
+    ('M244', S, "'o', 'url', 'img', 'lk', 'nm', 'hinge', 'gy']) delete q[k]", "'o', 'url', 'img', 'lk', 'nm', 'hinge', 'gy']) q[k]", '수정본의 설정으로 종류와 기기를 바꿔 치움', 'e74'),
+    ('M245', E, "(this.mT1 || 0) > 3e5 || (this.mTA || 0) > 1.5e6", "0", '부품이 지나치게 많은 설정이 폰을 멈춤', 'e74'),
+    ('M246', U2, "'string' ? v.replace(/[\\p{C}\\p{Zl}\\p{Zp}`]+/gu, ' ').slice(0, 80) : v)); /* 이름에", "'string' ? v : v)); /* 이름에", '모양 이름으로 AI에게 지시를 끼워 넣음', 'e74'),
+    ('M247', E, "c.push(b[1] + S[1] - B0); else", "c.length = 1; else", '크기를 바꾼 수정본에서 부품을 못 찾음', 'e74'),
+    ('M248', U2, "if (i < 0) throw new Error('기다리는 동안 그 가구가", "if (0) throw new Error('기다리는 동안 그 가구가", '기다리는 사이 바뀐 가구에 늦은 답을 넣음', 'e74'),
     ('M237', E, "if (m <= 18.3) { this.qnB", "if (m <= 21) { this.qnB", '재기 전의 느린 기기가 계속 버벅임', 'e72'),
 ]
 

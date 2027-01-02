@@ -53,7 +53,7 @@ def houses(kinds=('empty', 'one', 'two', 'risky', 'names', 'fx', 'old', 'big', '
     if 'risky' in kinds: H['모든 기기'] = house_risky()
     if 'names' in kinds: H['이상한 이름'] = house_names()
     if 'fx' in kinds:
-        for f in ('cfg', 'auto', 'made'): H['시험용 ' + f] = json.load(open(ROOT + 'tests/fixtures/%s.json' % f))
+        for f in sorted(glob.glob(ROOT + 'tests/fixtures/*.json')): H['시험용 ' + os.path.basename(f)[:-5]] = json.load(open(f))  # 새 기능이 든 집을 더하면 저절로 들어감
     if 'old' in kinds:
         for f in sorted(glob.glob(ROOT + 'tests/fixtures/old/*.json')): H['예전 ' + os.path.basename(f)[:-5]] = json.load(open(f))
     if 'big' in kinds: H['큰 집'] = house_big()
