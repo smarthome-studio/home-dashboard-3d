@@ -3688,7 +3688,8 @@ const ex = (P2, w2, bv = 0.0015) => { const g2 = new T.ExtrudeGeometry(new T.Sha
   /* 움직이는 동안 실제로 걸린 시간을 계속 봄. probe는 3D만 재므로 계절 그림과 화면 합치기에 드는 시간은 여기서만 드러남. 가끔 한 장씩 빠지는 것은 가운데 값에 안 보이므로 평균으로 봄.
      느리면 움직일 때의 해상도와 계절 그림의 해상도를 함께 낮추고, 끝까지 낮춰도 그대로면(저전력 모드의 초당 30장, CPU가 느린 기기) 되돌리고 그만둠. 나아졌으면 기억해 다음에는 처음부터 씀 */
   qNow(ms) {
-    if (this.qnS || !this.mvg || !this.lt || ms > 400) { this.qnA = null; return; } const A = (this.qnA ||= []); A.push(ms); if (A.length < 14) return; this.qnA = null; const m = (A.reduce((a, b) => a + b, 0) - Math.max(...A)) / 13, o = this.qn0;
+    if (!this.mvg || !this.lt || ms > 400) { this.qnA = null; return; } const A = (this.qnA ||= []); A.push(ms); if (A.length < 14) return; this.qnA = null; const m = (A.reduce((a, b) => a + b, 0) - Math.max(...A)) / 13, o = this.qn0;
+    if (this.qnS) { /* 그만뒀어도, 묶였던 것이 풀려(사파리는 끼워 넣은 화면을 처음 누르기 전까지, 저전력 모드는 끌 때까지 30장) 확 빨라지면 처음부터 다시 봄 */ if (this.qn0 && m < this.qn0.m * 0.8) { this.qnS = false; this.qn0 = null; this.qnB = 0; } return; }
     if (m <= 18.3) { this.qnB = 0; if (o && !o.ok && ++o.n > 2) { o.ok = true; this.qnM = this.qm1; if (this.qd) this.qty({ q: this.qv, m: this.qm1, l: this.ql, s: this.sqk }); } return; }
     if (o) o.n = 0; if (this.qm1 > 0.5) { /* 뜬 직후의 한순간 끊김에 속지 않게 두 번 이어질 때만 */ if (!o && (this.qnB = (this.qnB || 0) + 1) < 2) return; this.qn0 ||= { m, q: this.qm1, s: this.sqk, n: 0 }; this.qm1 = Math.max(0.5, this.qm1 - (m > 32 ? 0.35 : 0.2)); this.sqk = 0.7; }
     else { if (o && !o.ok && m > o.m * 0.94) { this.qm1 = o.q; this.sqk = o.s; } this.qnS = true; }

@@ -22,6 +22,7 @@ with sync_playwright() as pw:
     r=f('(n,q)=>q<.9?16.7:n%4?16.7:33.4'); ok('넉 장에 한 장씩 빠짐(가운데 값은 멀쩡)',r[0]==.8 and r[2]<60,r)
     r=f('(n,q,s)=>s<1?16.7:22'); ok('계절 그림이 무거운 것도 풀림',r[1]==.7 and r[3] is not None,r)
     r=f('(n,q)=>q<.6?16.7:50'); ok('많이 느리면 끝까지',r[0]==.5 and r[3]==.5,r)
+    r=f('(n,q)=>n<150?33.3:q<.9?16.7:22'); ok('30장으로 묶였다가 풀린 뒤에도 다시 맞춤',r[0]==.8 and r[3]==.8,r)
     r=f('()=>33.3'); ok('저전력 모드(늘 30장)는 낮춰도 소용없으니 선명하게 되돌림',r[:2]==[1,1] and r[3] is None,r)
     # 계절 그림: 느리다고 알려 오면 정말 작게 그리고, 그동안에도 비어 보이지 않음
     p.evaluate("()=>{document.body.innerHTML='';const v=document.createElement('home-dashboard-3d');v.style.cssText='position:fixed;inset:0;display:block';window.cw=v;v.setConfig({...CF,season:{on:true,event:'on'}});v.hass=H;document.body.append(v)}".replace('CF',json.dumps(c))); p.wait_for_function("()=>cw.v?.up&&cw.v.sea&&cw.v.sea.nd>2",timeout=90000)
