@@ -270,6 +270,7 @@ M = [
     ('M249', E, "if (!h) return; h = GATE(h); const o = this.h;", "if (!h) return; const o = this.h;", '카드가 HA의 틀린 속성에 멈춤', 'e75'),
     ('M250', E, "alone(v, f) { try { f(); } catch (e) {", "alone(v, f) { f(); try { } catch (e) {", '기기 하나의 오류로 나머지 화면이 멈춤', 'e75'),
     ('M251', U, "if (!h) return; h = GATE(h); const f", "if (!h) return; const f", '편집 화면이 HA의 틀린 속성에 멈춤', 'e75'),
+    ('M253', E, "} catch (e) { no(e); q.result.close(); } }; });", "} finally { } }; });", '화면 그림을 저장하지 못하면 오류가 밖으로 새고 기다리던 쪽이 멈춤', 'e75'),
     ('M252', U2, "const q0 = m?.b && c.v.partsL", "const q0 = 0 && c.v.partsL", '크기를 바꾼 수정본을 다시 고치면 앞서 고친 것이 사라짐', 'e74'),
     ('M237', E, "if (m <= 18.3) { this.qnB", "if (m <= 21) { this.qnB", '재기 전의 느린 기기가 계속 버벅임', 'e72'),
 ]
