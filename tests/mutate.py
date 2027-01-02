@@ -96,7 +96,7 @@ M = [
     ('M102', U, "if (k.focus && same4(k.focus, O[i]))", "if (k.focus)", '따로 정한 볼 곳이 지워짐', 'e48'),
     ('M103', A, "SC.dropRooms(d, () => true);", "delete d.info;", '자동 만들기가 내 카드를 지움', 'e48'),
     ('M104', U, "if (SC.risky(v.e) && !(this.c.devices", "if (false && !(this.c.devices", 'HA에 아직 없는 도어락을 묻지 않고 넣음', 'e49'),
-    ('M105', U, "Y = [...Z('rooms', 'id'), ...Z('devices', 'e')];", "Y = [];", '개수가 같으면 기기가 바뀌어도 안 알림', 'e49'),
+    ('M105', U, "Y = [...Z('rooms', 'id'), ...Z('devices', 'e'), ...Z('models', 'id')];", "Y = [];", '개수가 같으면 기기가 바뀌어도 안 알림', 'e49'),
     ('M106', E, "(v.d === 'light' && !(v.confirm && isOn(v.e, s)))", "v.d === 'light'", '끌 때 확인하는 조명을 길게 눌러 끌 수 없음', 'e49'),
     ('M107', S, "for (const v of c.devices) if (v.al && gone(v.al)) delete v.al;", "", '지운 방의 표시가 기기에 남음', 'e49'),
     ('M108', E, "if (q.type !== 'grid' || !(q.flow_from || q.flow_to || q.power)) return [q];", "return [q];", '예전 HA의 에너지 계량기를 못 읽음', 'e49'),
@@ -260,6 +260,8 @@ M = [
     ('M239', E, "o.receiveShadow = b.rs;", "o.receiveShadow = true;", '합친 천장 팬이 회색이 됨', 'e72'),
     ('M240', E, "(sk ? 'k' : gz ? 'z' + gz[0] : '')", "(sk ? 'k' : '')", '다른 재질이 셰이더를 돌려 씀(TV 화면이 새까맘)', 'e73'),
     ('M241', E, "if (Object.keys(this.wt).length < n)", "if (0)", '됐는데도 보내는 중이 남음', 'e63'),
+    ('M242', E, "k: 'made' + (e || '')", "k: 'made'", '빛나는 부품이 다른 조명의 상태를 따라감', 'e74'),
+    ('M243', 'src/editor/ui2.js', "if (im) this.hs.callWS({ type: 'image/delete'", "if (0) this.hs.callWS({ type: 'image/delete'", 'AI에게 보여 준 사진이 HA에 남음', 'e74'),
     ('M237', E, "if (m <= 18.3) { this.qnB", "if (m <= 21) { this.qnB", '재기 전의 느린 기기가 계속 버벅임', 'e72'),
 ]
 

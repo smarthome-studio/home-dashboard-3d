@@ -56,6 +56,7 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | 정보 탭, 전력 | `e32 e33 e65` |
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |
 | 계절과 이벤트, 화면에 겹치는 그림(날씨, 그림자) | `e59 e57 e60 e71`, 규칙만 바꿨으면 `node tests/season.mjs` |
+| 직접 만든 모양(`models`), HA의 AI 연결 | `e74`. 크기 셈(`SC.mbox`)과 그리는 것(`made`)은 `SC.spread`를 함께 씀 |
 | 집이 도는 빠르기 | `e58 e72` |
 | 재질, 셰이더 | `e73`. 셰이더를 다르게 만드는 것은 `customProgramCacheKey`에도 넣을 것 |
 | 그리는 방식, 합치기, 크게 고친 뒤, 릴리즈 전 | `python3 tests/vs.py v지난릴리즈 auto PC`, `python3 tests/vs_cmd.py v지난릴리즈 PC 켜짐`. 이미 쓰이는 릴리즈와 그림·명령을 견줌. 다른 것은 하나도 빠짐없이 까닭을 말할 수 있어야 함. 기준 그림(golden)은 만들 때 이미 틀린 것을 못 잡음 |

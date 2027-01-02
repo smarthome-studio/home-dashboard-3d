@@ -3,6 +3,8 @@ import { load } from 'js-yaml';
 import GUIDE from '../AI-GUIDE.md';
 import EXAMPLE from '../example.yaml';
 export { GUIDE, EXAMPLE };
+/* 물건 하나를 만들 때 AI에게 주는 규칙. 지시서의 그 자리를 그대로 써서 설명이 둘로 갈라지지 않게 함 */
+export const MAKE = GUIDE.slice(GUIDE.indexOf('\n## models') + 1, GUIDE.indexOf('\n## furniture'));
 /* 짧은 글이 수억 개로 불어나는 설정(YAML 별칭 폭탄)은 펼치기 전에 세어 보고 막음 */
 const MAXT = 3e6, MAXN = 3e5;
 /* 코드 블록을 닫는 줄이 없었는지. 답이 중간에 끊겼을 때 알려 주는 데 씀 */
