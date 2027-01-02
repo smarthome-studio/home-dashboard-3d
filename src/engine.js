@@ -410,7 +410,7 @@ class Pop {
     if (n) ([...this.B.querySelectorAll('button,input')].find((b) => (b.getAttribute('aria-label') || b.textContent) === n) || this.x).focus({ preventScroll: true, focusVisible: false });
   }
   see(o, h) { if (o.connected !== h.connected) return this.upd(); for (const e of this.ex) if (o.states[e] !== h.states[e]) return this.upd(); }
-  upd() { if (this.dead) return; this.again(); for (const f of this.U) f(); }
+  upd() { if (this.dead) return; this.again(); const n = Object.keys(this.wt).length; for (const f of this.U) f(); /* 머리의 '보내는 중'은 아래 조작이 '됐다'고 정리하기 전에 그려짐. 정리된 것이 있으면 한 번 더 */ if (Object.keys(this.wt).length < n) for (const f of this.U) f(); }
   st(e) { this.ex.add(e); return this.k.h?.states[e]; }
   s() { return this.st(this.v.e); }
   a() { return this.s()?.attributes || {}; }
@@ -1617,7 +1617,7 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
         .replace('#include <color_fragment>', '#include <color_fragment>\nif(wu.x+wu.y>0.&&hW.y>' + (this.wh - 0.0015).toFixed(4) + '&&hM.y>.6){float q=.5+.25*sin(hW.x*7.1+sin(hW.z*5.3)*1.7)+.25*sin(hW.z*8.7+sin(hW.x*4.1)*1.9);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.45*wu.y),vec3(.9,.94,1.),wu.x*smoothstep(-.25,.35,q));}')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{vec3 a=vec3(0.),n=normalize(hM);for(int i=0;i<${MAXL};i++){if(i>=hN)break;vec3 L=hP[i].xyz-hW;float d=length(L);float sp=hP[i].w>1.5?mix(.03,2.9,smoothstep(.72,.98,L.y/d)):hP[i].w>0.?mix(.2,1.75,smoothstep(.5,.96,L.y/d))*mix(1.,1.25,smoothstep(.9,.995,L.y/d)):1.;a+=sp*hC[i]*${o.v && !o.mg ? '(abs(dot(n,L/d))*.55+.45)' : 'clamp(dot(n,L/d)*.75+.25,0.,1.)'}/(1.+.55*d*d);}${o.mg ? 'a=mix(a,vec3(dot(a,vec3(.3,.59,.11))),vR.z);' : o.n ? 'a=mix(a,vec3(dot(a,vec3(.3,.59,.11))),' + o.n.toFixed(2) + ');' : ''}totalEmissiveRadiance+=diffuseColor.rgb*a;}`);
     };
-    m.customProgramCacheKey = () => this.wh + (sk ? 'k' : '') + (o.mg ? 'h3dm' : o.v ? 'h3dc' : 'h3d' + (o.n || '') + (o.s ? 's' + o.s : '')); return (this.mc[k] = m);
+    /* 위에서 셰이더를 다르게 만드는 것은 빠짐없이 이름표에 들어가야 함. 빠지면 먼저 만든 것을 서로 돌려 써, 만든 순서에 따라 TV 화면이 새까맣거나 다른 재질이 번들거림 (e73) */ m.customProgramCacheKey = () => this.wh + (sk ? 'k' : gz ? 'z' + gz[0] : '') + (o.mg ? 'h3dm' : o.v ? 'h3dc' : 'h3d' + (o.n || '') + (o.s ? 's' + o.s : '')); return (this.mc[k] = m);
   }
   /* 월넛 나뭇결 판재 */
   wal(g) {

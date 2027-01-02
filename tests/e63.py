@@ -56,6 +56,7 @@ with sync_playwright() as pw:
                 if to: F.append((nm,'알림',to,{k:v2 for k,v2 in A.items() if k in ('percentage','brightness','color_temp_kelvin','volume_level')}))
                 w=p.evaluate("()=>Object.keys(card.v.pop?.wt||{})")
                 if w: F.append((nm,'아직 기다리는 표시',w))
+                if not w and p.evaluate("()=>/보내는 중/.test(card.v.pop?.el.textContent||'')"): F.append((nm,'됐는데도 머리에 보내는 중이 남음'))
                 # 고르지 않았던 것을 눌렀으면, 기기가 답한 뒤에 그것이 골라져 있어야 함(다른 단이 켜지면 안 됨)
                 if was=='false' and L and p.evaluate("(i)=>[...card.v.S.querySelectorAll('.pp button,.pp input')][i]?.getAttribute('aria-pressed')",it['i'])!='true': F.append((nm,'눌렀는데 그것이 골라지지 않음',L,A))
         ok(f'{e}: 모든 조작이 알맞게 나가고 실패했다고 하지 않음',not F,F[:6])

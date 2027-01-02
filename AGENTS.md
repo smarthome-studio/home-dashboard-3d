@@ -57,6 +57,8 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |
 | 계절과 이벤트, 화면에 겹치는 그림(날씨, 그림자) | `e59 e57 e60 e71`, 규칙만 바꿨으면 `node tests/season.mjs` |
 | 집이 도는 빠르기 | `e58 e72` |
+| 재질, 셰이더 | `e73`. 셰이더를 다르게 만드는 것은 `customProgramCacheKey`에도 넣을 것 |
+| 그리는 방식, 합치기, 크게 고친 뒤, 릴리즈 전 | `python3 tests/vs.py v지난릴리즈 auto PC`, `python3 tests/vs_cmd.py v지난릴리즈 PC 켜짐`. 이미 쓰이는 릴리즈와 그림·명령을 견줌. 다른 것은 하나도 빠짐없이 까닭을 말할 수 있어야 함. 기준 그림(golden)은 만들 때 이미 틀린 것을 못 잡음 |
 | 기기 창(팝업)의 조작 | `e63`. HA처럼 값을 반올림해 답하는 모의 기기로 모든 조작을 눌러 봄 |
 | CSS, 화면 상태 | `e68`(보이는 단추가 모두 눌리는 자리인지), `node tests/css.mjs` |
 | 아이폰·아이패드에서만 | `ENGINE=webkit`을 앞에 붙임(`playwright install webkit` 뒤에). GitHub의 "사파리 엔진"이 모두 돌림 |
