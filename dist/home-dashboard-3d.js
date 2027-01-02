@@ -2401,11 +2401,16 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
   }
   /* 수정본(설정의 models에서 of가 이 종류인 것)을 입힘. 부품은 자리와 크기가 가장 가까운 것으로 찾고, 비슷한 것이 없으면 건너뜀 */
   modF(f, G, mesh, m) {
-    const L = this.pcs(G), S = this.all6(L), k = m.b ? S.map((v, i) => v / m.b[i]) : [1, 1, 1], lim = 0.03 + 0.04 * Math.max(...S), used = new Set(), r = (f.room && this.room(f.room)) || this.at(f.x, f.z) || {}, g = r.group || r.id || '_', M = (c, o) => this.mat(g, c, o); let miss = 0;
+    const L = this.pcs(G), S = this.all6(L), k = m.b ? S.map((v, i) => v / m.b[i]) : [1, 1, 1], lim = 0.03 + 0.04 * Math.max(...S) + 0.25 * Math.max(...S.map((v, i) => Math.abs(v - (m.b?.[i] ?? v)))), used = new Set(), r = (f.room && this.room(f.room)) || this.at(f.x, f.z) || {}, g = r.group || r.id || '_', M = (c, o) => this.mat(g, c, o); let miss = 0;
     /* 크기를 바꾼 가구에서는 부품이 함께 늘어나기도(상판), 두께는 그대로인 채 가장자리를 따라가기도(다리) 함. 축마다 가까운 쪽으로 봄 */
     const near = (v, b, i) => { const a = i % 3, B0 = m.b?.[a] ?? S[a], c = [b[i] * k[a], b[i]]; if (i > 2) return Math.min(...[...c, b[i] + S[a] - B0].map((x) => Math.abs(v - x))); if (a === 1) c.push(b[1] + S[1] - B0); else c.push(Math.sign(b[i]) * (S[a] / 2 - (B0 / 2 - Math.abs(b[i])))); return Math.min(...c.map((x) => Math.abs(v - x))); };
-    const find = (b) => { let bs = lim, hit = null; for (const e of L) { if (used.has(e)) continue; const d = e[1].reduce((a, v, i) => a + near(v, b, i), 0); if (d < bs) { bs = d; hit = e; } } if (hit) used.add(hit); else miss++; return hit?.[0]; };
-    const H = (m.hide || []).map(find), C = (m.set || []).map((q) => [find(q.at), q]); for (const o of H) o?.removeFromParent();
+    /* 크기를 바꿨으면 원래 크기로 한 번 만들어 거기서 찾고, 같은 순번의 부품을 씀. 크게 늘린 식탁에서는 옆 의자의 다리가 더 가까울 수 있음.
+       의자 수처럼 부품 수가 달라졌을 때만 지금 모양에서 가까운 것을 찾음 */
+    let P = L; if (m.b && S.some((v, i) => Math.abs(v - m.b[i]) > 0.005)) try { const q = this.partsL({ x: f.x, z: f.z, r: f.r, room: f.room, ...(m.df || {}), k: f.k }); if (q.L.length === L.length && q.b.every((v, i) => Math.abs(v - m.b[i]) < 0.02)) P = q.L.map((e, i) => [L[i][0], e.at]); } catch { /* 아래에서 지금 모양으로 찾음 */ }
+    const same = P !== L;
+    /* 하나씩 차례로 고르면 앞의 것이 남의 짝을 가져갈 수 있어, 모든 짝을 가까운 순서로 맞춤 */
+    const W = [...(m.hide || []), ...(m.set || []).map((q) => q.at)], A = [], hit = new Map(); W.forEach((b, j) => { for (const e of P) { const d = e[1].reduce((a, v, i) => a + (same ? Math.abs(v - b[i]) : near(v, b, i)), 0); if (d < lim) A.push([d, j, e]); } }); A.sort((a, b) => a[0] - b[0]); for (const [, j, e] of A) if (!hit.has(j) && !used.has(e)) { hit.set(j, e[0]); used.add(e); } miss = W.length - hit.size;
+    const nh = m.hide?.length || 0, H = (m.hide || []).map((_, j) => hit.get(j)), C = (m.set || []).map((q, j) => [hit.get(nh + j), q]); for (const o of H) o?.removeFromParent();
     for (const [o, q] of C) { if (!o) continue; const a = [].concat(o.material)[0], c = q.c || (a.color ? '#' + a.color.getHexString() : '#b9b4ab'); o.material = M(c, q.f && q.f !== 'glow' ? MFN[q.f] : { r: a.roughness ?? 0.85, m: a.metalness || 0, t: a.transparent ? 0 : undefined, ...(a.transparent ? { a: a.opacity } : {}) }); if (q.f === 'glow') { o.material = M(c, { r: 0.6, t: 0, k: 'made' + (f.e || '') }); if (typeof f.e === 'string') this.emOn(f.e, o.material, c); else { o.material.emissive.set(c); o.material.emissiveIntensity = 0.75; } } }
     if (m.add?.length) { const K = new T.Group(); K.scale.set(...k); G.add(K); this.made({ parts: m.add }, K, M, mesh, typeof f.e === 'string' ? f.e : ''); } return miss;
   }
