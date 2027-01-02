@@ -16,6 +16,10 @@ for (const f of ['auto', 'cfg', 'made']) chk(f, JSON.parse(fs.readFileSync(R + `
 /* 형식표의 속성이 문서에 있는지. 일부러 안 알리는 것은 여기에 적음. 새 속성을 넣고 둘 다 빠뜨리면 실패 */
 const GD = fs.readFileSync(R + 'AI-GUIDE.md', 'utf8'), HID = { TOP: 'check preview edit start', ROOM: 'short label th wz mb', DEV: 's ev pend info cob px pn gh edge es in al lo ex any map tm onv txt', FUR: 'img nm s y H n dr', INFO: 'heat with idle mart', JOB: 'c bat dry cnt', CHECK: 'pos flags', ROW: 's sz tp to', THEME: '' };
 for (const [t, L] of Object.entries(SC.keys)) for (const k of L) { n++; if (!new RegExp('(^|[^\\w])' + k + '(`|:)', 'm').test(GD) && !HID[t].split(' ').includes(k)) fail(`${t}의 ${k}가 AI-GUIDE.md에 없음`); }
+/* 묶음(season, theme)의 안쪽 항목과 고를 수 있는 값까지 그 자리의 설명에 있는지. 새 꾸밈을 형식표에 더하고 AI에게 안 알리면 실패 */
+{ const t = fs.readFileSync(R + 'src/schema.js', 'utf8'), sev = /const SEV = '([^']+)'/.exec(t)[1].split(' '), part = { SEASON: GD.slice(GD.indexOf('### season'), GD.indexOf('## rooms')), THEME: GD.split('\n').find((l) => l.startsWith('| `theme` |')) };
+  for (const T of ['SEASON', 'THEME']) { const i = t.indexOf(`const ${T} = {`), b = t.slice(i, t.indexOf('};', i)), K = [...b.matchAll(/(?:^|[{,]\s*)(\w+): /g)].map((m) => m[1]), V = [...b.matchAll(/one\(([^)]*)\)/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])), M = [...b.matchAll(/\[((?:'\w+',? ?)+)\]\.map/g)].flatMap((m) => [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]));
+    if (K.length < 2) fail(`${T}를 형식표에서 찾지 못함`); for (const k of [...K, ...V.filter((v) => v !== 'KR'), ...M, ...(T === 'SEASON' ? sev : [])]) { n++; if (!new RegExp('`\\{?' + k + '[`:]').test(part[T])) fail(`${T}의 ${k}가 AI-GUIDE.md의 그 설명에 없음`); } } }
 /* 목록의 가구가 모두 문서의 표에 있는지 (빠지면 python3 tools/gtab.py) */
 const { ITEMS } = await import('../src/assets.js'); for (const it of ITEMS) if (!it[7]) { n++; if (!GD.includes(`| ${it[2]} | \`{k: ${it[1].split('#')[0]}`)) fail(`가구 ${it[2]}가 AI-GUIDE.md의 표에 없음`); }
 /* 놓을 수 있는 가구는 눌렀을 때 이름이 떠야 함 */

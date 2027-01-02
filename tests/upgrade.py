@@ -4,6 +4,11 @@
 import sys,os,glob,copy,json,re,subprocess as sp
 import et; from et import *
 import yaml
+# 사용자가 /config/www에 넣어 둔 3D 파일 (삼각형 하나)
+def my_glb():
+    import struct; B=struct.pack('<9f',0,0,0,1,0,0,0,1,0); j=json.dumps({'asset':{'version':'2.0'},'scene':0,'scenes':[{'nodes':[0]}],'nodes':[{'mesh':0}],'meshes':[{'primitives':[{'attributes':{'POSITION':0}}]}],'buffers':[{'byteLength':len(B)}],'bufferViews':[{'buffer':0,'byteLength':len(B)}],'accessors':[{'bufferView':0,'componentType':5126,'count':3,'type':'VEC3','min':[0,0,0],'max':[1,1,0]}]}).encode(); j+=b' '*(-len(j)%4)
+    open(LOCAL+'my-sofa.glb','wb').write(struct.pack('<4sII',b'glTF',2,28+len(j)+len(B))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(B),b'BIN\0')+B)
+my_glb()
 NEW=et.K; REL=TMP+'rel/'; bad=[]
 for t in sp.run(['git','-C',ROOT,'tag','-l','v*'],capture_output=True,text=True).stdout.split():
     if not sys.argv[1:] or t in sys.argv[1:]: os.makedirs(REL+t); sp.run(f'git -C {ROOT} archive {t} dist | tar -x -C {REL}{t}',shell=True,check=True)

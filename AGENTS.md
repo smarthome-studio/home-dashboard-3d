@@ -81,6 +81,14 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 
 열리면 위험한 것(밸브, 문, 차고)은 `SC.risky`에 넣어 길게 눌러야 움직이게 하세요.
 
+## 설정 하나 더하기 (색, 꾸밈, 효과)
+
+사용자는 설정을 외부 AI에게 주고받으며 고칩니다. 형식표에 없는 것은 AI가 써도 빠지므로, 화면에서 바꿀 수 있는 것을 더하면 아래를 함께 봅니다.
+
+1. `src/schema.js`에 받을 값과 범위. 2. 편집 화면의 단추. 3. `AI-GUIDE.md`에 항목과 고를 수 있는 값(`guide.mjs`가 `season`·`theme`의 안쪽까지 맞춰 봄)
+4. `tests/e69.py`의 20번(모든 항목을 채운 집이 저장과 붙여 넣기에서 그대로인지)에 더함
+5. 릴리즈한 뒤 `tests/fixtures/old/v버전-user.json`에 그 설정이 든 집을 더함. 다음 버전부터 `upgrade.py`가 살아남는지 봄
+
 ## 버전
 
 `package.json`의 `version`만 바꾸고 `npm run build`. 본체에 버전이 들어가므로 `dist`가 바뀝니다. 릴리즈 태그는 `v` + 그 버전입니다.
