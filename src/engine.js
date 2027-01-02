@@ -48,6 +48,8 @@ const themeOf = (t, el0) => {
 const LOGD = new Set();
 /* 색과 거칠기로 무엇인지 짐작: 1 천, 2 나무(결 방향은 긴 쪽), 5 러그 */
 const skin = (c, o) => { if (o.map || o.a) return 0; if (o.m >= 0.15 && (o.r ?? 0.85) >= 0.25) return 8; if (o.m || o.s) return 0; const r = o.r ?? 0.85; if (r >= 0.93) return 1; if (r < 0.4) return 0; let R, G, B; if (typeof c === 'number') { R = c >> 16; G = (c >> 8) & 255; B = c & 255; } else { const q = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); if (!q) return 0; [R, G, B] = q.slice(1).map((x) => parseInt(x, 16)); } const a = Math.max(R, G, B), b = Math.min(R, G, B), d = a - b, l = (a + b) / 510, s = d / (255 - Math.abs(a + b - 255) || 1), h = a === R ? (60 * (G - B)) / (d || 1) : 99; return h >= 14 && h <= 44 && s > 0.2 && l > 0.13 && l < 0.73 ? 2 : 0; };
+/* 직접 만든 모양의 재질 */
+const MFN = { matte: { r: 0.85, t: 0 }, satin: { r: 0.5, t: 0 }, gloss: { r: 0.16, t: 0 }, wood: { r: 0.6, t: 2 }, fabric: { r: 0.96, t: 1 }, metal: { r: 0.35, m: 0.6, t: 8 }, chrome: { r: 0.12, m: 0.9, t: 0 }, stone: { r: 0.45, t: 6 }, glass: { r: 0.1, a: 0.3 } };
 /*@poly*/
 /* 바닥 덮는 면: 볼록한 테두리를 부채꼴로 */
 const fanQ = (q, P, I, y) => { const n = P.length / 3, O = outl(q); for (const [x, z] of O) P.push(x, y, z); for (let i = 1; i < O.length - 1; i++) I.push(n, n + i + 1, n + i); return O; };
@@ -1764,7 +1766,7 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
     for (const [e, q] of [...(this.c.windows || []).map((q) => [q[7]?.e, q]), ...(this.c.furniture || []).filter((f) => f.o).map((f) => [f.e, f.o])]) {
       if (typeof e !== 'string' || !e.startsWith('binary_sensor.')) continue; const m = new T.Mesh(new T.BoxGeometry(q[2] - q[0] + 0.02, 0.035, q[3] - q[1] + 0.06), new T.MeshBasicMaterial({ color: '#ffb347' })); m.position.set((q[0] + q[2]) / 2, this.wh + 0.03, (q[1] + q[3]) / 2); m.userData.dyn = true; m.userData.open = e; m.castShadow = false; sc.add(m); this.ids.add(e); const go = () => (m.visible = isOn(e, this.st(e))); go(); this.moving.push(go);
     }
-    { const L = this.c.furniture || []; for (let i = 0; i < L.length; i++) { yield 0.1 + (0.5 * i) / L.length; const n0 = sc.children.length; try { this.tn = L[i].tn; this.inF = true; this.nM = 0; this.furn(L[i], mesh); this.inF = false; this.tn = null; this.note(L[i], sc.children[n0]); } catch (e) { this.tn = null; this.inF = false; this.bad(`가구 ${L[i]?.k} (x ${L[i]?.x}, z ${L[i]?.z})`, e); } } }
+    { const L = this.c.furniture || []; for (let i = 0; i < L.length; i++) { yield 0.1 + (0.5 * i) / L.length; const n0 = sc.children.length; try { this.tn = L[i].tn; this.inF = true; this.nM = 0; this.furn(L[i], mesh); this.inF = false; this.tn = null; this.note(L[i], sc.children[n0]); if (L[i].m && L[i].k !== 'made' && sc.children[n0]) { const q = this.c.models?.find((x) => x.id === L[i].m && x.of === L[i].k); if (q) this.modF(L[i], sc.children[n0], mesh, q); } } catch (e) { this.tn = null; this.inF = false; this.bad(`가구 ${L[i]?.k} (x ${L[i]?.x}, z ${L[i]?.z})`, e); } } }
     /* 조명 기구와 빛 번짐 */
     const hc = document.createElement('canvas'); hc.width = hc.height = 128; const hg = hc.getContext('2d', TX2), gr = hg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.16, 'rgba(255,255,255,.5)'); gr.addColorStop(0.45, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); hg.fillStyle = gr; hg.fillRect(0, 0, 128, 128); const ht = new T.CanvasTexture(hc);
     this.lamps = [];
@@ -2232,9 +2234,27 @@ outgoingLight+=gl*f*e*hemisphereLights[0].skyColor*.6;
       /* 꽃잎: 구의 일부를 겹겹이. 바깥으로 갈수록 벌어지고 끝이 젖혀짐 */
       [[0.0085, 3, 0, 1.25, 0.02], [0.013, 4, 0.5, 1.2, 0.1], [0.0175, 5, 0.2, 1.1, 0.2], [0.0215, 5, 0.85, 0.98, 0.34], [0.0245, 5, 0.3, 0.84, 0.5]].forEach(([r0, n, o, sy, tl], j) => { for (let i = 0; i < n; i++) { const g = new T.SphereGeometry(r0, 14, 12, -0.62 * (1 + 4 / n) / 1.3, 1.24 * (1 + 4 / n) / 1.3, 0.72, 2.35), p = g.attributes.position; for (let v = 0; v < p.count; v++) { const y = p.getY(v) / r0, x = p.getX(v), z = p.getZ(v), e = Math.max(0, y - 0.32), l = 1 + e * (0.3 + j * 0.28); p.setXYZ(v, x * l, (p.getY(v) - e * e * r0 * j * 0.16) * sy + r0 * sy, z * l + Math.sin(x * 420 + i) * 0.0006 * e); } g.computeVertexNormals(); const q = new T.Group(); q.rotation.y = o + (i / n) * 6.283; H.add(q); const m = mesh(g, M(['#6f0e16', '#84131c', '#981923', '#a91f2a', '#b52732'][j], { t: 0, r: 0.72, side: T.DoubleSide }), 0, 0, 0, q); m.rotation.z = tl * 0.55; } }); }
   }
+  /* 가구 하나의 부품마다 [메시, 자리와 크기]. 가구를 돌리고 옮기기 전의 자리 */
+  pcs(G) { G.updateMatrixWorld(true); const V = G.matrixWorld.clone().invert(), M = new T.Matrix4(), B = new T.Box3(), L = []; G.traverse((o) => { if (!o.isMesh || !o.geometry?.attributes?.position?.count) return; o.geometry.boundingBox || o.geometry.computeBoundingBox(); B.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(V, o.matrixWorld)); const a = B.min, b = B.max; L.push([o, [(a.x + b.x) / 2, a.y, (a.z + b.z) / 2, b.x - a.x, b.y - a.y, b.z - a.z]]); }); return L; }
+  all6(L) { const B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const [, b] of L) [0, 1, 2].forEach((i) => { const c = i === 1 ? b[1] + b[4] / 2 : b[i], h = b[i + 3] / 2; B[i] = Math.min(B[i], c - h); B[i + 3] = Math.max(B[i + 3], c + h); }); return L.length ? [0, 1, 2].map((i) => Math.max(0.001, B[i + 3] - B[i])) : [1, 1, 1]; }
+  /* AI에게 보일 부품 목록. 집에 놓인 것은 건드리지 않고 따로 한 번 만들어 봄 */
+  partsL(f) {
+    const g = new T.Group(), o = Object.assign(Object.create(this), { sc: g, moving: [], anim: [], fans: [], pks: [], tvU: [], mirs: [], doors: [], ids: new Set(), ex: new Set(), rb: null, clk: null, shg: null, inF: true, nM: 0, tn: f.tn }); let n = 0; const mesh = (G, m, x = 0, y = 0, z = 0, p = g) => { if (++n > 5000) throw new Error('모양이 너무 많습니다'); const q = new T.Mesh(G, m); q.position.set(x, y, z); p.add(q); return q; }; o.furn(f, mesh); const G = g.children[0]; if (!G) return { b: [1, 1, 1], L: [] };
+    const L = this.pcs(G); return { b: this.all6(L).map((v) => +v.toFixed(3)), L: L.map(([q, b]) => { const m = [].concat(q.material)[0]; return { at: b.map((v) => +v.toFixed(3)), c: m.color ? '#' + m.color.getHexString() : '', g: /Sphere/.test(q.geometry.type) ? 'ball' : /Cylinder/.test(q.geometry.type) ? 'cyl' : '' }; }) };
+  }
+  /* 수정본(설정의 models에서 of가 이 종류인 것)을 입힘. 부품은 자리와 크기가 가장 가까운 것으로 찾고, 비슷한 것이 없으면 건너뜀 */
+  modF(f, G, mesh, m) {
+    const L = this.pcs(G), S = this.all6(L), k = m.b ? S.map((v, i) => v / m.b[i]) : [1, 1, 1], lim = 0.03 + 0.04 * Math.max(...S), used = new Set(), r = (f.room && this.room(f.room)) || this.at(f.x, f.z) || {}, g = r.group || r.id || '_', M = (c, o) => this.mat(g, c, o); let miss = 0;
+    /* 크기를 바꾼 가구에서는 부품이 함께 늘어나기도(상판), 두께는 그대로인 채 가장자리를 따라가기도(다리) 함. 축마다 가까운 쪽으로 봄 */
+    const near = (v, b, i) => { const a = i % 3, B0 = m.b?.[a] ?? S[a], c = [b[i] * k[a], b[i]]; if (i > 2) return Math.min(...[...c, b[i] + S[a] - B0].map((x) => Math.abs(v - x))); if (a === 1) c.push(b[1] + S[1] - B0); else c.push(Math.sign(b[i]) * (S[a] / 2 - (B0 / 2 - Math.abs(b[i])))); return Math.min(...c.map((x) => Math.abs(v - x))); };
+    const find = (b) => { let bs = lim, hit = null; for (const e of L) { if (used.has(e)) continue; const d = e[1].reduce((a, v, i) => a + near(v, b, i), 0); if (d < bs) { bs = d; hit = e; } } if (hit) used.add(hit); else miss++; return hit?.[0]; };
+    const H = (m.hide || []).map(find), C = (m.set || []).map((q) => [find(q.at), q]); for (const o of H) o?.removeFromParent();
+    for (const [o, q] of C) { if (!o) continue; const a = [].concat(o.material)[0], c = q.c || (a.color ? '#' + a.color.getHexString() : '#b9b4ab'); o.material = M(c, q.f && q.f !== 'glow' ? MFN[q.f] : { r: a.roughness ?? 0.85, m: a.metalness || 0, t: a.transparent ? 0 : undefined, ...(a.transparent ? { a: a.opacity } : {}) }); if (q.f === 'glow') { o.material = M(c, { r: 0.6, t: 0, k: 'made' + (f.e || '') }); if (typeof f.e === 'string') this.emOn(f.e, o.material, c); else { o.material.emissive.set(c); o.material.emissiveIntensity = 0.75; } } }
+    if (m.add?.length) { const K = new T.Group(); K.scale.set(...k); G.add(K); this.made({ parts: m.add }, K, M, mesh, typeof f.e === 'string' ? f.e : ''); } return miss;
+  }
   /* 직접 만든 모양의 부품을 그림. 자리와 되풀이는 SC.spread가 풀어 줌(크기 셈과 같은 것을 씀) */
   made(q, K, M, mesh, e) {
-    const D = Math.PI / 180, FN = { matte: { r: 0.85, t: 0 }, satin: { r: 0.5, t: 0 }, gloss: { r: 0.16, t: 0 }, wood: { r: 0.6, t: 2 }, fabric: { r: 0.96, t: 1 }, metal: { r: 0.35, m: 0.6, t: 8 }, chrome: { r: 0.12, m: 0.9, t: 0 }, stone: { r: 0.45, t: 6 }, glass: { r: 0.1, a: 0.3 } }, mid = (g) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()); return g.translate(-c.x, -c.y, -c.z); };
+    const D = Math.PI / 180, FN = MFN, mid = (g) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new T.Vector3()); return g.translate(-c.x, -c.y, -c.z); };
     const geo = ({ q: a, sx, sz }) => {
       const [w, h, d] = a.size || [], t = a.t || 0.02, V = (v) => new T.Vector3(v[0] * sx, v[1], v[2] * sz);
       if (a.s === 'cyl') { const k = a.top ?? 1, g = this.cyl((w / 2) * Math.max(k, 0.0001), w / 2, h); return d === w ? g : g.scale(1, 1, d / w); }
