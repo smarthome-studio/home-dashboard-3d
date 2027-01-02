@@ -56,7 +56,7 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | 정보 탭, 전력 | `e32 e33 e65` |
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |
 | 계절과 이벤트, 화면에 겹치는 그림(날씨, 그림자) | `e59 e57 e60 e71`, 규칙만 바꿨으면 `node tests/season.mjs` |
-| 집이 도는 빠르기 | `e58` |
+| 집이 도는 빠르기 | `e58 e72` |
 | 기기 창(팝업)의 조작 | `e63`. HA처럼 값을 반올림해 답하는 모의 기기로 모든 조작을 눌러 봄 |
 | CSS, 화면 상태 | `e68`(보이는 단추가 모두 눌리는 자리인지), `node tests/css.mjs` |
 | 아이폰·아이패드에서만 | `ENGINE=webkit`을 앞에 붙임(`playwright install webkit` 뒤에). GitHub의 "사파리 엔진"이 모두 돌림 |
