@@ -179,7 +179,7 @@ M = [
     ('M128', E, "r[id]?.some((x) => x.change != null) ?", "r[id]?.length ?", '값 없는 통계를 0kWh라고 함', 'e51'),
     ('M129', S, "tap: b.tap === 'toggle' && a.tap !== 'toggle'", "tap: false", 'AI가 누르기 방식을 바꿔도 묻지 않음', 'e51'),
     ('M130', E, "if (this.hz && !this.up) {", "if (false) {", '가려진 동안에도 도면을 그림', 'e51'),
-    ('M92', E, "if (this.dead) return; this.again(); for", "if (this.dead) return; for", '창을 연 동안 바뀐 기능의 조작부가 안 나옴', 'e47'),
+    ('M92', E, "if (this.dead) return; this.again(); const n", "if (this.dead) return; const n", '창을 연 동안 바뀐 기능의 조작부가 안 나옴', 'e47'),
     ('M89', E, "|| (!this.pend[v.e] && !this.on(v) && (v.any ?", "|| (false && (v.any ?", '연결이 끊긴 기기를 꺼졌다고 함', 'e47'),
     ('M90', U, "...[...T, ...I, ...F].map(", "...[...T, ...I].map(", 'AI 답에서 문에 이어 둔 센서가 빠진 것을 안 알림', 'e47'),
     ('M91', S, "Number.isFinite(+q)) ? +(x !== +q) : 2", "Number.isFinite(+q)) ? 0 : 2", '따옴표로 쓴 숫자를 말없이 줄임', 'e47'),
