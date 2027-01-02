@@ -13,7 +13,7 @@ run() { timeout ${LIMIT:-580} python3 $1.py > $2/$1.log 2>&1; r=$?; if [ $r != 0
 cp -r ../dist $L/dist0; node ../src/build.mjs > /dev/null || echo "실패: 빌드"; diff -rq $L/dist0 ../dist > /dev/null || echo "실패: dist가 src와 달랐습니다. 방금 다시 만들었으니 dist도 함께 저장하세요"
 [ -z "$*" ] && { node ../tools/readme.mjs --check || echo "실패: README"
   python3 release.py > $L/release.log 2>&1 || { echo "실패: release"; grep 실패 $L/release.log; }
-  for c in names guide season css; do node $c.mjs > $L/$c.log || { echo "실패: $c"; grep 실패 $L/$c.log; }; done
+  for c in names guide season css gate; do node $c.mjs > $L/$c.log || { echo "실패: $c"; grep 실패 $L/$c.log; }; done
   # 심은 버그 목록이 지금 코드와 맞는지, 형식과 로그 가리기의 약속 (브라우저 없이 몇 초)
   python3 mutate.py --check > $L/mutate.log || { echo "실패: mutate --check"; grep 못함 $L/mutate.log; }
   for c in inv_schema inv_logmask; do python3 $c.py > $L/$c.log 2>&1 || { echo "실패: $c"; tail -5 $L/$c.log; }; done

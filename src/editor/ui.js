@@ -94,7 +94,7 @@ hr{width:100%;border:0;border-top:1px solid var(--ln);margin:0}
 
 class Home3dEditor extends HTMLElement {
   setConfig(c) { if (this.dg?.open || (this.c && this.isConnected && JSON.stringify(c) === JSON.stringify(this.c))) return; this.c = clone(c); this.c.rooms ||= []; if (this.isConnected) this.small(); }
-  set hass(h) { const f = !this.hs; this.hs = h; if (f && this.c && !this.dg && this.box && !this.c.rooms.length) this.small(); if (this.v3) this.v3.hass = this.safe(); if (this.n3) this.n3.hass = this.safe(); }
+  set hass(h) { if (!h) return; h = GATE(h); const f = !this.hs; this.hs = h; if (f && this.c && !this.dg && this.box && !this.c.rooms.length) this.small(); if (this.v3) this.v3.hass = this.safe(); if (this.n3) this.n3.hass = this.safe(); }
   get hass() { return this.hs; }
   connectedCallback() { if (!this.shadowRoot) { this.attachShadow({ mode: 'open' }); this.shadowRoot.append(h$('style', '', CSS)); this.box = h$('div', 'sm'); this.shadowRoot.append(this.box); } if (this.c) this.small(); }
   disconnectedCallback() { this.shut(); }

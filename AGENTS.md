@@ -13,6 +13,7 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | `src/schema.js` | 설정 형식표. 여기 없는 속성은 카드에 못 들어옴 | 직접 고침. 느슨하게 만들지 않음 |
 | `src/season/*.js` | 계절과 이벤트. `rules` 날짜와 날씨 규칙(화면 없이 셈만), `layer` 하늘·장식·반짝임, `props` 3D 장식, `pack` 미리 줄여 둔 장식을 끼움, `mood` 장면마다의 색. 설정의 `season.on`을 켠 집에서만 받음 | 직접 고침. 이벤트를 더하면 `rules`의 `DAYS`, `schema.js`의 `SEV`, `ui.js`의 `SEN`, `AI-GUIDE.md`를 함께 (`season.mjs`가 맞춰 봄) |
 | `src/season/props.bin.gz` | 줄여 둔 장식 모양 | **직접 고치지 않음.** `props.js`의 모양을 바꾸면 `tools/bake.py`로 다시 만듦 |
+| `src/gate.js` | HA에서 온 기기 상태가 들어오는 문. 기기 통합이 틀린 꼴의 속성을 보내도 지난 뒤에는 맞는 꼴이거나 아예 없음 | 기기 속성을 새로 쓰면 이름을 표(`NUM` `LIST` `TEXT`)에 더함. 쓰는 자리마다 따로 막지 않음. `node tests/gate.mjs` |
 | `src/html.js` | 화면에 태그를 넣는 유일한 길 (`$h`, `put`) | 고치지 않음 |
 | `src/assets.js` | 가구 목록과 그림 | **직접 고치지 않음.** `tools/catalog.py`가 만듦 |
 | `dist/` | 사용자가 설치하는 파일 | **직접 고치지 않음.** `npm run build`가 만들고, 함께 커밋함 |
@@ -56,6 +57,7 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | 정보 탭, 전력 | `e32 e33 e65` |
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |
 | 계절과 이벤트, 화면에 겹치는 그림(날씨, 그림자) | `e59 e57 e60 e71`, 규칙만 바꿨으면 `node tests/season.mjs` |
+| HA에서 읽는 속성, 기기 표시 | `node tests/gate.mjs`, `e75`(기괴한 속성값, HA와 브라우저가 이상할 때) |
 | 직접 만든 모양(`models`), HA의 AI 연결 | `e74`. 크기 셈(`SC.mbox`)과 그리는 것(`made`)은 `SC.spread`를 함께 씀 |
 | 집이 도는 빠르기 | `e58 e72` |
 | 재질, 셰이더 | `e73`. 셰이더를 다르게 만드는 것은 `customProgramCacheKey`에도 넣을 것 |
@@ -94,7 +96,13 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 
 ## 버전
 
-`package.json`의 `version`만 바꾸고 `npm run build`. 본체에 버전이 들어가므로 `dist`가 바뀝니다. 릴리즈 태그는 `v` + 그 버전입니다.
+`package.json`의 `version`만 바꾸고 `npm run build`. 본체에 버전이 들어가므로 `dist`가 바뀝니다. 릴리즈 태그는 `v` + 그 버전입니다. 번호와 릴리즈는 사용자가 정합니다.
+
+| 올리는 자리 | 언제 |
+|---|---|
+| 1.6.**4** | 오류만 고침 |
+| 1.**7**.0 | 기능이 늘었지만 만들어 둔 집과 설정은 손대지 않아도 그대로임 |
+| **2**.0.0 | 만들어 둔 집을 사용자가 손봐야 하거나, 있던 기능이 없어지거나, 되던 브라우저에서 안 됨. 되도록 만들지 않음 |
 
 ## 시험을 쓸 때
 

@@ -267,6 +267,10 @@ M = [
     ('M246', U2, "'string' ? v.replace(/[\\p{C}\\p{Zl}\\p{Zp}`]+/gu, ' ').slice(0, 80) : v)); /* 이름에", "'string' ? v : v)); /* 이름에", '모양 이름으로 AI에게 지시를 끼워 넣음', 'e74'),
     ('M247', E, "if (q.L.length === L.length && ", "if (0 && ", '크기를 바꾼 수정본에서 남의 부품을 고침', 'e74'),
     ('M248', U2, "if (i < 0) throw new Error('기다리는 동안 그 가구가", "if (0) throw new Error('기다리는 동안 그 가구가", '기다리는 사이 바뀐 가구에 늦은 답을 넣음', 'e74'),
+    ('M249', E, "if (!h) return; h = GATE(h); const o = this.h;", "if (!h) return; const o = this.h;", '카드가 HA의 틀린 속성에 멈춤', 'e75'),
+    ('M250', E, "alone(v, f) { try { f(); } catch (e) {", "alone(v, f) { f(); try { } catch (e) {", '기기 하나의 오류로 나머지 화면이 멈춤', 'e75'),
+    ('M251', U, "if (!h) return; h = GATE(h); const f", "if (!h) return; const f", '편집 화면이 HA의 틀린 속성에 멈춤', 'e75'),
+    ('M252', U2, "const q0 = m?.b && c.v.partsL", "const q0 = 0 && c.v.partsL", '크기를 바꾼 수정본을 다시 고치면 앞서 고친 것이 사라짐', 'e74'),
     ('M237', E, "if (m <= 18.3) { this.qnB", "if (m <= 21) { this.qnB", '재기 전의 느린 기기가 계속 버벅임', 'e72'),
 ]
 

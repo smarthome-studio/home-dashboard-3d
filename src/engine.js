@@ -59,6 +59,7 @@ const CAMU = (u) => (typeof u === 'string' && /^\/api\/camera_proxy\/camera\.[a-
 const camG = async (u) => { const r = await fetch(u, { cache: 'no-store', credentials: 'same-origin', redirect: 'error', referrerPolicy: 'no-referrer' }); if (!r.ok) throw 0; const b = await r.blob(); if (!/^image\/(jpeg|png|webp|gif)/.test(b.type) || b.size > 2e7) throw 0; const i = new Image(); i.alt = ''; i.src = URL.createObjectURL(b); try { await i.decode(); } finally { URL.revokeObjectURL(i.src); } return i; };
 const MAXL = 24, CB = 0.136;
 /*@html*/
+/*@gate*/
 /*@schema*/
 /* AI가 준 집의 '확인할 것'. 이 탭에서만, 닫을 때까지 */
 const sayW = (L) => { try { L?.length ? sessionStorage.setItem('hd3d_warn', JSON.stringify({ p: location.pathname.split('/')[1], L: L.slice(0, 30).map((x) => String(x).slice(0, 300)) })) : sessionStorage.removeItem('hd3d_warn'); } catch (e) {} };
@@ -578,8 +579,8 @@ class Pop {
     this.el.classList.add('cam'); const e = this.v.e, w = this.put(el('div', 'cv0')), t = el('p', '', '카메라에 연결하는 중'); w.append(t); this.stat = () => ['', '']; let C = null, im = null, fail = 0, sq = 0, sn = 0;
     const still = () => { const u = CAMU(this.st(e)?.attributes.entity_picture); if (this.dead || !u || document.hidden || !this.k.isConnected) return; const me = ++sq; camG(u).then((n) => { if (this.dead || me < sn || !this.ok()) return; sn = me; /* 늦게 온 옛 화면이 새 화면이나 끊김 안내를 덮지 않게 */ n.alt = this.n; im?.remove(); w.append((im = n)); t.hidden = true; delete w.dataset.old; fail = 0; }, () => { if (this.dead || me < sn) return; if (!im) { t.hidden = false; t.textContent = '카메라가 응답하지 않습니다'; } else if (++fail > 2) w.dataset.old = '멈춘 화면입니다. 카메라가 응답하지 않습니다'; }); };
     const only = this.k.c.cam === 'still', snap = () => { if (this.cI || this.dead) return; still(); this.cI = setInterval(still, only && !this.k.camM?.get(e)?.bat ? 3000 : 10000); };
-    const go = async () => { if (C || this.cS) return; this.cS = 1; try { if (only || !window.loadCardHelpers) throw 0; const H = await window.loadCardHelpers(); if (this.dead) return; const c = H.createCardElement({ type: 'picture-entity', entity: e, camera_view: 'live', show_name: false, show_state: false, tap_action: { action: 'none' }, hold_action: { action: 'none' }, double_tap_action: { action: 'none' } }); c.hass = this.k.h; C = c; w.append(c); t.hidden = true; } catch (x) { snap(); } };
-    this.U.push(() => { const ok = this.ok(); if (!ok) { t.hidden = false; t.textContent = '카메라 연결이 끊겨 있습니다'; if (C) C.hidden = true; if (im) im.hidden = true; return; } if (C) { C.hidden = false; C.hass = this.k.h; t.hidden = true; } else if (im) { im.hidden = false; t.hidden = true; } go(); });
+    const go = async () => { if (C || this.cS) return; this.cS = 1; try { if (only || !window.loadCardHelpers) throw 0; const H = await window.loadCardHelpers(); if (this.dead) return; const c = H.createCardElement({ type: 'picture-entity', entity: e, camera_view: 'live', show_name: false, show_state: false, tap_action: { action: 'none' }, hold_action: { action: 'none' }, double_tap_action: { action: 'none' } }); c.hass = RAWH(this.k.h); C = c; w.append(c); t.hidden = true; } catch (x) { snap(); } };
+    this.U.push(() => { const ok = this.ok(); if (!ok) { t.hidden = false; t.textContent = '카메라 연결이 끊겨 있습니다'; if (C) C.hidden = true; if (im) im.hidden = true; return; } if (C) { C.hidden = false; C.hass = RAWH(this.k.h); t.hidden = true; } else if (im) { im.hidden = false; t.hidden = true; } go(); });
     { const lim = this.k.camM?.get(e)?.bat ? 12e4 : 6e5; let q; const arm = () => { clearTimeout(q); this.armT = q = setTimeout(() => !this.dead && this.k.popEnd(), lim); }; arm(); this.el.addEventListener('pointerdown', arm); }
     if (document.fullscreenEnabled) this.F.append(this.btn('크게 보기', 'mid', () => w.requestFullscreen?.().catch(() => {})));
   }
@@ -609,7 +610,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
   getCardSize() { return 12; }
   static getStubConfig() { return { rooms: [], devices: [] }; }
   set hass(h) {
-    const o = this.h; this.h = h; if (this.tz0 !== h?.config?.time_zone) { this.tz0 = h?.config?.time_zone; TZ = tzOk(this.tz0); } this.camX();
+    if (!h) return; h = GATE(h); const o = this.h; this.h = h; if (this.tz0 !== h?.config?.time_zone) { this.tz0 = h?.config?.time_zone; TZ = tzOk(this.tz0); } this.camX();
     if (!this.ready || !this.isConnected) return; /* 떨어져 있는 동안에는 값만 받아 둠. 돌아오면 connectedCallback이 다시 그림 */
     let ch = !o, sc = !o;
     if (o && this.isConnected) for (const e of Object.keys(this.cvs || {})) if (o.states[e] !== h.states[e]) this.cvSee(e, o.states[e], h.states[e]);
@@ -619,7 +620,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     if (!ch && this.cards()) this.cdT ||= this.late(() => { this.cdT = 0; if (this.h && this.isConnected && this.cards()) this.sync(true); }, 1000);
     /* 끊겼다 다시 이어짐: 그사이의 일(세탁기가 계속 돌았는지, 문이 언제 열렸는지)은 기록에 물어봄 */ if (o && o.connected === false && h.connected !== false) { this.paNew(); this.paN = 0; this.paT = this.late(() => this.isConnected && !this.rp && this.past(), 3000); }
     /* 단위를 몰라 못 읽은 플러그가 살아남 */ else if (this.paU?.size && !this.rp && [...this.paU].some((e) => !isDead(h.states[e]))) this.past();
-    if (o && this.pop) this.pop.see(o, h);
+    if (o && this.pop) this.alone(this.pop.v, () => this.pop.see(o, h));
     if (ch) this.sync(!sc);
   }
   connectedCallback() { clearTimeout(this.dt); if (this.slp) this.wake(); this.lkF ||= () => this.link(); for (const n of ['location-changed', 'popstate']) window.addEventListener(n, this.lkF); /* 숨은 탭에서는 그리기를 쉬므로 돌아오면 이어서 */ this.viF ||= () => { if (document.hidden) { /* 아래 카드를 끄는 중에 떠나면 손을 뗀 것을 못 들음. 그대로 두면 돌아와도 3D가 멈춰 있음 */ if (this.sdg) this.shStop(); return; } this.reGl(300); this.dirty(); }; document.addEventListener('visibilitychange', this.viF); if (!this.built) return this.start(); if (this.sdg) this.shStop(); /* 목록 카드를 끌다가 떠났던 것. 크기를 다시 재므로 붙은 뒤에 함 */ this.reGl(300); /* 떠나 있는 동안 그래픽을 잃었으면 다시 */ if (this.rtU && !this.up && !this.ldg) this.retry(Math.max(300, this.rtU - Date.now())); if (Date.now() - (this.offT || 0) > 800) { this.moved = false; this.frame(true); } /* 다른 화면에 갔다 오면 시작 각도로 */ if (this.link(true)) return; if (Date.now() - (this.offT || 0) > 6e4) { if (this.sel) this.pick(null, true); if (this.c.info) this.past(); /* 떠나 있던 동안의 일 */ } this.sync(); this.dirty(); }
@@ -981,7 +982,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
       if (li !== L.ic) put(ic, icon((li = L.ic))); if (sm.k !== L.t + L.sh) { sm.k = L.t + L.sh; put(sm, L.sh ? $h`<q>${L.t}</q><s>${L.sh}</s>` : L.t); } bg.textContent = L.big; if (this.rich(v) && !box.sl) { box.classList.add('bar'); setB(box, L.on ? this.val(v) || 0 : 0); bg.textContent = L.on ? Math.round(this.val(v) || 0) + '%' : ''; }
       top.setAttribute('aria-pressed', L.on);
     };
-    const me = { el: box, upd }; return me;
+    const me = { el: box, upd, v }; return me;
   }
   /* 조명 막대: 옆으로 확실히(14px 넘게, 위아래보다 두 배 이상) 밀 때만 밝기가 바뀜. 뗄 때 한 번만 보냄 */
   slideBar(v, box, top, bg) {
@@ -1098,6 +1099,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     if (this.sxA || !this.h?.callWS) return; this.sxA = true; const g = this.gen; this.h.callWS({ type: 'history/history_during_period', start_time: new Date(now - 3456e5).toISOString(), end_time: new Date(now).toISOString(), entity_ids: [e], minimal_response: false, no_attributes: false, significant_changes_only: false }).then((r) => { if (g !== this.gen) return; let a = {}; const P = (r?.[e] || []).map((q) => [(q.lu || q.lc) * 1000, q.s, c((a = q.a || a))]); this.sxH = [...P.filter((q) => Number.isFinite(q[0]) && q[0] < now), ...this.sxH.filter((q) => q[0] >= now)]; this.seaGo(); }, () => {});
   }
   /* calm: 3D에 보이지 않는 값만 바뀜 */
+  alone(v, f) { try { f(); } catch (e) { const k = (v?.e || v?.id || '') + e?.message; if (!(this.alS ||= new Set()).has(k) && this.alS.size < 50) { this.alS.add(k); this.bad(`기기 "${v?.e || v?.id || ''}"`, e); } } }
   sync(calm) {
     if (!this.ready || !this.h || !this.mk) return;
     if (this.rp && !this.rp.D) return;
@@ -1105,7 +1107,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
     this.seaGo(); if (this.onS && this.layer === '조명' && !this.sel && this.sb() === 'on') { const n = this.devs.filter((v) => v.d === 'light' && this.on(v) && !this.onS.has(v.e)); if (n.length) { n.forEach((v) => this.onS.add(v.e)); this.panel(); this.marks(); } }
     const V = this.vw(); if (this.c.info && this.up) this.alarm(V); if (this.c.info) { if (!this.rp) { this.feed(); this.badge(); } this.tint(V); if (V) this.pins(V); }
     for (const m of this.mk) {
-      if (m.f) continue;
+      if (m.f) continue; /* 기기 하나에서 난 오류로 나머지 화면이 멈추지 않게 */ this.alone(m.v || m.r, () => {
       if (m.r) {
         const r = m.r, n = this.lit(r.id), tp = this.deg(r.temp), pr = r.presence && this.st(r.presence)?.state === 'on', al = this.alr?.get(r.id), ht = r.temp && this.heat(r.temp), k = [n, tp, pr, !!ht, al && al.n + al.t].join();
         if (m.k !== k) { m.k = k; put(m.el, $h`${icon(r.icon)}<span class="nm">${(r.small && r.short) || r.name}</span>${tp != null ? $h`<small${ht ? $h` class="ht"` : ''}>${tp}°${ht ? ' ↑' : ''}</small>` : ''}${pr ? $h`<span class="dot" title="재실"></span>` : ''}`); m.el.classList.toggle('lit', n > 0); m.el.classList.toggle('mini', !!r.small && !al && this.W - this.pad.l - this.pad.r < 640); m.el.classList.toggle('alp', !!al); if (al) { m.el.style.setProperty('--k', al.k); put(m.el, $h`<i>${icon(al.i)}</i><span><b>${al.n}</b><small>${al.t}${ht && tp != null ? ` · ${tp}° ↑` : ''}</small></span>`); } m.el.setAttribute('aria-label', r.name + (n ? `, 조명 ${n}개 켜짐` : '')); m.w = 0; }
@@ -1114,6 +1116,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
         const h = L.big ? $h`<b>${L.big}</b>` : icon(L.ic); if (`${m.k}` !== `${h}`) put(e.firstChild, m.k = h);
         e.lastChild.textContent = this.sel ? m.v.s || this.nm(m.v) : `${this.room(m.v.r).name} ${m.v.n}`; e.setAttribute('aria-label', `${m.v.n} ${L.t}`); e.setAttribute('aria-pressed', L.on);
       }
+      });
     }
     if (this.mk.some((m) => !m.w)) this.sv = true;
     this.navB.forEach((b) => b.classList.toggle('lit', b.k ? this.lit(b.k) > 0 : false));
@@ -1122,7 +1125,7 @@ const { mini, ...c1 } = c, N = SC.norm(c1); this.c = N.c; if (mini === true && c
       this.S.style.setProperty('--au', (() => { const L = this.devs.filter((v) => this.inR(v, r.id) && v.d === 'light' && isOn(v.e, this.st(v.e))); if (!L.length) return 'transparent'; const q = L.map((v) => (this.rich(v) ? lightRGB(this.st(v.e)) : [255, 214, 150])); return `rgb(${[0, 1, 2].map((i) => Math.round(q.reduce((a, b) => a + b[i], 0) / q.length))})`; })()); 
       this.hS.textContent = [tp != null && `${Math.round(tp * 10) / 10}°`, n ? `조명 ${n}개 켜짐` : ((q) => (q ? `조명 ${q}` : '조명 꺼짐'))(this.noT(this.devs.filter((v) => this.inR(v, r.id) && v.d === 'light' && !v.sub))), r.presence && this.st(r.presence)?.state === 'on' && '사람 있음'].filter(Boolean).join(' · ');
     } else if (V) this.info(V); else if (this.layer === 'room') { this.overview(); this.cams(); } else this.count(); if (this.sel || this.layer !== 'room' || this.rp || this.ck) this.cams();
-    this.ctls.forEach((c) => c.upd());
+    this.ctls.forEach((c) => this.alone(c.v, () => c.upd()));
     this.bgd(); if (this.tg) { put(this.tg.el, this.tg.st()); this.tg.w = this.tg.el.offsetWidth; } if (calm && this.up && !this.rp && !this.ck && !V && !this.sv && !this.tg && this.pM === Math.floor(Date.now() / 6e4)) return; if (this.R) this.paint(); this.dirty();
   }
   /* 폭염(체감온도)·한파(기온) 수준. 실제 특보가 아니라 수치 기준이며, 경계에서 깜빡이지 않게 1도 여유를 둠 */
