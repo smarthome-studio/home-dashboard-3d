@@ -256,7 +256,7 @@ M = [
     ('M234', 'src/season/layer.js', "if (my?.items) for (const q of my.items)", "if (0) for (const q of my.items)", '내 장식 대신 원래 장식이 나옴', 'e71'),
     ('M235', E, "if (this.fk !== fk) { this.fk = fk; this.v.setFx(fx); }", "", '효과를 바꿔도 화면이 그대로', 'e71'),
     ('M236', E, "n < 5 && a.index?.count > 4e5 && this.up && this.lgK === k && this.busyH(150)", "n < 1e9 && this.up && this.lgK === k && this.busyH()", '계속 만지면 가벼운 모델이 안 만들어짐', 'e72'),
-    ('M237', E, "if (m > 21 && this.qm1 > 0.5)", "if (0)", '재기 전의 느린 기기가 계속 버벅임', 'e72'),
+    ('M237', E, "if (m <= 18.3) { this.qnB", "if (m <= 21) { this.qnB", '재기 전의 느린 기기가 계속 버벅임', 'e72'),
 ]
 
 def sh(c, **k): return subprocess.run(c, shell=True, capture_output=True, text=True, **k)
