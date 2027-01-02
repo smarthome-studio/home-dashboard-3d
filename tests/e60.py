@@ -18,9 +18,11 @@ with sync_playwright() as pw:
     for nm,W,Hh,T in (('폰',393,852,True),('PC',1100,760,False)):
         b,p=page(pw,W,Hh,T); p.set_default_timeout(120000)
         see=lambda:p.evaluate("seam",base64.b64encode(p.screenshot()).decode())
-        def look(k,*a): p.evaluate("(a)=>go(...a)",list(a)); real(p,500,'바뀐 배경이 그려지고 장식이 자리 잡는 시간'); r=see(); e=p.evaluate('()=>edges()')
-            if r[0]>LIM: real(p,400,'눈송이와 빗방울이 자리를 옮기는 시간'); q=see(); r=q if q[0]<=LIM else r # 이음매는 늘 같은 줄에 남고, 우연히 줄지은 눈송이는 흩어짐
-            return (e or r,k) if e or r[0]>LIM else None
+        def twice(): # 이음매는 늘 같은 줄에 남고, 우연히 줄지은 눈송이와 빗방울은 흩어짐
+            r=see()
+            if r[0]>LIM: real(p,400,'눈송이와 빗방울이 자리를 옮기는 시간'); q=see(); r=q if q[0]<=LIM else r
+            return r
+        def look(k,*a): p.evaluate("(a)=>go(...a)",list(a)); real(p,500,'바뀐 배경이 그려지고 장식이 자리 잡는 시간'); r=twice(); e=p.evaluate('()=>edges()'); return (e or r,k) if e or r[0]>LIM else None
         p.evaluate(MK,[c,False]); p.wait_for_function("()=>cw.v?.up"); p.evaluate(BARE); p.evaluate("()=>go('','clear','',35)"); settle(p,800); R=[look((wx,el),'',wx,'',el) for wx in ('clear','cloud','wind','rain','pour','snow','fog') for el in (35,-20)]; R=[r for r in R if r]; ok(f'{nm}: 꾸밈을 안 켠 집의 날씨 일곱 가지, 낮과 밤',not R,R[:4])
         p.evaluate("()=>{cw.v.S.lastChild.remove();cw.remove()}"); p.evaluate(MK,[c,True]); p.wait_for_function("()=>cw.v?.up&&cw.v.sea"); p.evaluate(BARE); R=[look((wx,ss,el),'',wx,ss,el) for wx in ('clear','cloud','wind','rain','pour','snow','after','fog') for ss,el in (('spring',35),('summer',2),('autumn',35),('winter',-20))]; R=[r for r in R if r]; ok(f'{nm}: 켠 집의 날씨와 계절',not R,R[:4])
         R=[look((ev,el),ev,'clear',SS.get(ev,'winter'),el) for ev in p.evaluate("()=>Object.keys(cw.v.seM.EVENTS)") for el in (35,-20)]; R=[r for r in R if r]; ok(f'{nm}: 모든 이벤트, 낮과 밤',not R,R[:6])
