@@ -252,6 +252,9 @@ M = [
     ('M230', E, "e.pointerType === 'mouse' ? 30 : 10]", "e.pointerType === 'mouse' ? 1e9 : 10]", '마우스로 길게 끌어도 불이 켜짐', 'e61'),
     ('M231', U, "requestAnimationFrame(() => this.dg === g && this.fit3());", "", '같이 보기를 켠 채 좁아지면 도면이 사라짐', 'e69'),
     ('M232', U, "[x, z] = [[0.3, 0.3], [-0.3, 0.3]", "[x, z] = [0.3, 0.3] || [[0.3, 0.3], [-0.3, 0.3]", '구석의 가구를 하나 더 놓으면 방 밖', 'e69'),
+    ('M233', E, "u.am.value = this.fxV1(k, 'n') / 3;", "u.am.value = 1 / 3;", '눈의 양을 정해도 그대로', 'e71'),
+    ('M234', 'src/season/layer.js', "if (my?.items) for (const q of my.items)", "if (0) for (const q of my.items)", '내 장식 대신 원래 장식이 나옴', 'e71'),
+    ('M235', E, "if (this.fk !== fk) { this.fk = fk; this.v.setFx(fx); }", "", '효과를 바꿔도 화면이 그대로', 'e71'),
 ]
 
 def sh(c, **k): return subprocess.run(c, shell=True, capture_output=True, text=True, **k)

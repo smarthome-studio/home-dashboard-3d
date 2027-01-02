@@ -55,7 +55,7 @@ Home Assistant 커스텀 카드 `custom:home-dashboard-3d`의 저장소입니다
 | 가구, 3D의 모양과 색 | `e30 e66 e70`, 그리고 `python3 tools/look.py 이름표 종류`로 그림을 직접 봄 |
 | 정보 탭, 전력 | `e32 e33 e65` |
 | 카드 화면의 HTML | `cd tests && python3 dom.py` |
-| 계절과 이벤트, 화면에 겹치는 그림(날씨, 그림자) | `e59 e57 e60`, 규칙만 바꿨으면 `node tests/season.mjs` |
+| 계절과 이벤트, 화면에 겹치는 그림(날씨, 그림자) | `e59 e57 e60 e71`, 규칙만 바꿨으면 `node tests/season.mjs` |
 | 집이 도는 빠르기 | `e58` |
 | 기기 창(팝업)의 조작 | `e63`. HA처럼 값을 반올림해 답하는 모의 기기로 모든 조작을 눌러 봄 |
 | CSS, 화면 상태 | `e68`(보이는 단추가 모두 눌리는 자리인지), `node tests/css.mjs` |

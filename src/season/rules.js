@@ -26,8 +26,14 @@ export const word = (s) => Object.keys(WORD).find((k) => WORD[k].test(s || '')) 
 /* 오늘 보일 이벤트 하나. 생일 > 명절과 기념일(그날인 것, 가까운 것 먼저) > 여행과 모임 > 공휴일
    o: { ymd, country, off: [끈 이벤트], bdays: ['3/14'], now: [지금 진행 중인 일정 제목], holiday: 공휴일 달력이 켜짐 } */
 export function today(o) {
-  const ok = (k) => !(o.off || []).includes(k), W = (o.now || []).map(word); if (ok('bday') && ((o.bdays || []).some((s) => isDay(o.ymd, s)) || W.includes('bday'))) return 'bday';
+  const m = mine(o); if (m) return m; const ok = (k) => !(o.off || []).includes(k), W = (o.now || []).map(word); if (ok('bday') && ((o.bdays || []).some((s) => isDay(o.ymd, s)) || W.includes('bday'))) return 'bday';
   const d = near(o.ymd, o.country).find(([k]) => ok(k)); if (d) return d[0]; for (const k of ['trip', 'party']) if (ok(k) && W.includes(k)) return k; return o.holiday && ok('holiday') ? 'holiday' : '';
+}
+/* 내가 만든 이벤트. 적은 날(며칠 전과 뒤까지)이거나, 진행 중인 일정 제목에 정한 말이 있을 때. 가까운 날 먼저 */
+export function mine(o) {
+  let b = ''; let d = 99; const t = utc(...o.ymd); for (const e of o.my || []) { if ((o.off || []).includes(e.id)) continue; const w = (e.word || '').trim().toLowerCase(); if (w && (o.now || []).some((s) => String(s || '').toLowerCase().includes(w)) && d > 0) { b = e.id; d = 0; }
+    for (let i = -(e.after || 0); i <= (e.before || 0); i++) { if (Math.abs(i) >= d) continue; const q = new Date(t + i * DAY); if ((e.days || []).some((s) => isDay([q.getUTCFullYear(), q.getUTCMonth() + 1, q.getUTCDate()], s))) { b = e.id; d = Math.abs(i); } } }
+  return b;
 }
 /* 계절. 여름이 긴 것(6월~9월 20일)은 기상청이 기온으로 나눈 계절 길이에 맞춤. 남반구는 여섯 달 어긋나고, 적도 가까이는 늘 여름 */
 export function season([, m, d], lat = 37) {

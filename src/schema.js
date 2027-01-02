@@ -39,8 +39,16 @@ const SC = (() => {
   const THEME = { preset: one('gray', 'black', 'green', 'brown', 'light', 'cream', 'ha'), opacity: num(0, 100), ...Object.fromEntries(['bg', 'panel', 'chip', 'ac', 'on', 'tx'].map((k) => [k, re(/^#[0-9a-f]{6}$/i)])) };
   /* 계절과 이벤트. off와 days의 이름과 꼴은 src/season/rules.js의 EVENTS, isDay와 같음 (tests/season.mjs가 맞춰 봄) */
   const SEV = 'newyear seol full buddha kids parents memorial nation chuseok hallow xmas bday party trip holiday'.split(' ');
-  const SEASON = { on: bool, country: one('KR', 'none'), off: list(one(...SEV), 20), days: list(re(/^(음\s*)?\d{1,2}\/\d{1,2}$/, 12), 40), plan: many(ent('calendar')), holiday: many(ent('calendar')), tint: one('full', 'soft', 'off'), deco: one('pic', 'color', 'none'), tap: one('both', 'ring', 'fx', 'off') };
-  const TOP = { season: sub(SEASON), type: str(60), weather: ent('weather'), height: num(2, 4), wall: color, outer: color, face: num(-360, 360), floor: str(20), check: bool, touch: one('3d'), tap: one('toggle'), view: tup(num(-180, 180), num(12, 71)), cam: one('still'), preview: bool, edit: bool, start: bool };
+  /* 내가 만든 이벤트와 장식. 종류 이름은 src/season/layer.js의 KIT과 같음 (tests/season.mjs가 맞춰 봄) */
+  const DECO = 'wreath magpie magpie2 magpie3 buddha moktak flag halfmast hibiscus hibiscus2 lounge picnic pinwheel teddy carnation carnation2 nuts nuts2 persimmon persimmon2 pumpkin pumpkin2 pumpkin3 wine wine2 suitcase suitcase2 balloon balloon2 balloon3 glb'.split(' '), DAY = re(/^(음\s*)?\d{1,2}\/\d{1,2}$/, 12), HEX6 = re(/^#[0-9a-f]{6}$/i);
+  const ITEM = { k: one(...DECO), url, at: one('left', 'right', 'wall', 'top', 'free'), side: one('front', 'back', 'left', 'right'), x: num(-1, 1), p: tup(pos, pos), h: num(-2, 12), r: num(-360, 360), size: num(0.1, 6), c: HEX6 };
+  const MY = { id: re(/^[a-z][a-z0-9_]{0,19}$/), n: str(30), days: list(DAY, 20), before: num(0, 60), after: num(0, 60), word: str(20), like: one(...SEV, 'spring', 'summer', 'autumn', 'winter'), light: one('warm', 'hallow', 'color', 'none'), text: bool, sky: tup(HEX6, HEX6), panel: tup(HEX6, HEX6), items: list((v) => { if (!ob(v)) return X; const q = obj(ITEM, v); if (q.k && (q.k !== 'glb' || q.url)) return q; say(`${at}의 장식 하나를 뺐습니다. k가 없거나 모르는 종류입니다. glb에는 url이 있어야 합니다`); return X; }, 16) };
+  const myEv = list((v) => { if (!ob(v)) return X; const q = obj(MY, v); if (q.id && !(q.id in {})) return q; say(`${at}의 my에서 id가 없거나 틀린 것을 뺐습니다. 영문 소문자로 시작해야 합니다`); return X; }, 30);
+  /* 눈, 비, 바람 같은 효과의 모양. 1이 원래 모습 */
+  const AMT = num(0, 3), SPD = num(0.2, 3), SZ = num(0.3, 3);
+  const FX = { snow: { n: AMT, size: SZ, speed: SPD, c: HEX6, ground: bool }, rain: { n: AMT, size: SZ, speed: SPD, c: HEX6, ground: bool }, wind: { n: AMT, speed: SPD }, leaf: { n: AMT, size: SZ, speed: SPD }, dust: { n: AMT }, fog: { n: AMT }, cloud: { n: AMT } };
+  const SEASON = { my: myEv, on: bool, country: one('KR', 'none'), off: list(one(...SEV), 20), days: list(re(/^(음\s*)?\d{1,2}\/\d{1,2}$/, 12), 40), plan: many(ent('calendar')), holiday: many(ent('calendar')), tint: one('full', 'soft', 'off'), deco: one('pic', 'color', 'none'), tap: one('both', 'ring', 'fx', 'off') };
+  const TOP = { season: sub(SEASON), fx: sub(Object.fromEntries(Object.entries(FX).map(([k, v]) => [k, sub(v)]))), type: str(60), weather: ent('weather'), height: num(2, 4), wall: color, outer: color, face: num(-360, 360), floor: str(20), check: bool, touch: one('3d'), tap: one('toggle'), view: tup(num(-180, 180), num(12, 71)), cam: one('still'), preview: bool, edit: bool, start: bool };
   const HASS = /^(view_layout|grid_options|layout_options|visibility)$/; /* HA가 쓰는 자리. 카드는 읽지 않음 */
 
   /* 받침에 맞는 조사. 한글이 아니면 둘 다 */
