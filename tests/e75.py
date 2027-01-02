@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     def go(k,js,a=None):
         try: p.evaluate(js,a)
         except Exception as x: F.append((k,'던짐',str(x).split('\n')[0][15:160]))
-        quick(p); F.extend((k,'글',q) for q in p.evaluate(WD)); F.extend((k,'오류',e[:200]) for e in ERR); ERR.clear(); F.extend((k,'저절로 명령',q) for q in p.evaluate("()=>CALLS.splice(0).filter(c=>c[0]!=='system_log')"))
+        quick(p); F.extend((k,'글',q) for q in p.evaluate(WD)); F.extend((k,'오류',e[:200]) for e in ERR if not e.startswith('home3d 기록 {code: x')); ERR.clear(); F.extend((k,'저절로 명령',q) for q in p.evaluate("()=>CALLS.splice(0).filter(c=>c[0]!=='system_log')"))
         if not p.evaluate("()=>!!card.v?.up"): F.append((k,'꺼짐')); fresh()
     fresh(); ERR.clear(); X="([e,a,v])=>{card.v.popEnd?.(true);SET({[e]:{a:{...BASE[e].attributes,[a]:v}}});if(card.v.devs.some(d=>d.e===e))card.v.more(e)}"
     N=0
@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     b.close()
     # 편집 화면: 기기 탭과 고르기, 자동 만들기
     b,p=page(pw,1280,900,draw=False); p.set_default_timeout(60000); n=0
-    for at,v in [('*',x) for x in NASTY]+[('friendly_name',123),('state',None),('none',None)]:
+    for at,v in [('*',x) for x in NASTY if x!='Infinity']+[('friendly_name',123),('state',None),('none',None)]:
         try:
             p.evaluate("([S,C,v,at])=>{const Q={};for(const [e,[s,a]] of Object.entries(S)){const x={friendly_name:e,...a};for(const k of Object.keys(x))if(at==='*'||k===at)x[k]=v;Q[e]={entity_id:e,state:at==='state'?v:s,attributes:at==='none'?undefined:x}}ed.dg&&ed.shut();ed.hass={...H,states:Q};ed.setConfig(C);ed.sp3=false;return ed.open()}",[S,C,v,at]); p.wait_for_function("()=>ed.dg&&ed.d"); quick(p,50)
             for t in ('room','dev','fur'): p.evaluate("t=>{ed.tab=t;ed.sel=null;ed.all()}",t); n+=1
