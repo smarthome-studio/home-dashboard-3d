@@ -18,6 +18,17 @@ import json,re,threading,os,sys,io,atexit,shutil,subprocess,tempfile
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
+import playwright.sync_api._generated as _g
+def _ls(v): return [_ls(x) for x in v] if isinstance(v,(list,tuple)) else {k:_ls(x) for k,x in v.items()} if isinstance(v,dict) else v
+for _C in (_g.Page,_g.Frame,_g.ElementHandle,_g.JSHandle):
+    _e=_C.evaluate; _C.evaluate=(lambda _e:lambda s,x,arg=None:_e(s,x,_ls(arg)))(_e)
+_wf=_g.Page.wait_for_function; _g.Page.wait_for_function=lambda s,x,**k:_wf(s,x,**{**k,**({'arg':_ls(k['arg'])} if 'arg' in k else {})})
+_gp=_g.BrowserContext.grant_permissions
+def _gr(s,P,**k):
+    for q in P:
+        try: _gp(s,[q],**k)
+        except Exception: pass
+_g.BrowserContext.grant_permissions=_gr
 if os.environ.get('ENGINE')=='webkit': import wk; wk.on() # 같은 시험을 사파리 엔진으로
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';K=os.environ.get('DIST') or ROOT+'dist/'
 ME=os.path.splitext(os.path.basename(sys.argv[0] or 'x'))[0] or 'x'
