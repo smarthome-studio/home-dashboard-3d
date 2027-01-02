@@ -72,7 +72,7 @@ with sync_playwright() as pw:
     # 18) 너무 작게 그린 방은 만들지 않고 까닭을 말함. 가로나 세로 하나만 작아도
     p.evaluate(SET,{**HOME,'rooms':HOME['rooms'][:1]}); R=[]
     for bx in ((9,7,9.2,10),(9,7,12,7.2),(9,7,11,10)):  # 이웃 벽의 선에 달라붙지 않게 집에서 떨어진 곳
-        p.evaluate("()=>{ed.tab='room';ed.setTool({k:'room'});ed.v={s:60,x:0,z:0};ed.draw()}"); n=p.evaluate("ed.d.rooms.length"); A,Z=xy(p,bx[0],bx[1]),xy(p,bx[2],bx[3]); p.mouse.move(*A); p.mouse.down(); p.mouse.move(*Z,steps=5); p.mouse.up(); settle(p,100); R.append((p.evaluate("ed.d.rooms.length")-n,'너무 작' in p.evaluate("ed.say")))
+        p.evaluate("()=>{ed.tab='room';ed.setTool({k:'room'})}"); settle(p,500); p.evaluate("()=>{ed.v={s:60,x:0,z:0};ed.draw()}"); n=p.evaluate("ed.d.rooms.length"); A,Z=xy(p,bx[0],bx[1]),xy(p,bx[2],bx[3]); p.mouse.move(*A); p.mouse.down(); p.mouse.move(*Z,steps=5); p.mouse.up(); settle(p,100); R.append((p.evaluate("ed.d.rooms.length")-n,'너무 작' in p.evaluate("ed.say")))
     ok('가로나 세로가 40cm보다 작으면 방이 안 생기고 알려 줌',R==[(0,True),(0,True),(1,False)],R)
     # 19) 방 구석의 가구를 하나 더 놓아도 그 방 안에, 원래 것과 다른 자리에
     r=p.evaluate("""(c)=>{const B=[];for(const k of ['rug','plant','sofa'])for(const [x,z] of [[4.9,3.9],[.1,.1],[4.9,.1],[.1,3.9],[2.5,2],[5.05,4.05],[-.05,-.05]]){ed.dg&&ed.shut();ed.setConfig({...c,rooms:[{id:'a',name:'거실',rects:[[0,0,5,4]]}],devices:[],furniture:[{k,x,z,room:'a'}]});ed.open();ed.pick({t:'fur',i:0});ed.dup();const [f,g]=ed.d.furniture;if(!g||g.x<0||g.x>5||g.z<0||g.z>4||Math.hypot(f.x-g.x,f.z-g.z)<.1)B.push([k,x,z,g&&[g.x,g.z]])}return B}""",HOME); ok('구석의 가구를 하나 더 놓아도 방 안',not r,r)

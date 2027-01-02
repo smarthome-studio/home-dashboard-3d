@@ -33,7 +33,7 @@
     return L;
   };
   /* 저장될 설정이 형식 검사를 통과하는지, 형식 검사가 값을 바꾸는지 */
-  MK.vet = (ed, o) => { const c = structuredClone(o), r = ed.vet(c); const L = r.er.map((x) => '형식 오류: ' + x); if (r.c) { const P = MK.paths(o, r.c).filter((x) => !/\/n: undefined/.test(x)); for (const x of P.slice(0, 4)) L.push('형식 검사가 값을 바꿈 ' + x); } return L; };
+  MK.vet = (ed, o) => { const c = structuredClone(o), r = ed.vet(c); const L = r.er.map((x) => '형식 오류: ' + x); if (r.c) { const P = MK.paths(o, r.c).filter((x) => !/\/n: undefined/.test(x)).filter((x) => { const m = /: (-?[\d.]+) → (-?[\d.]+)$/.exec(x); return !(m && Math.abs(m[1] - m[2]) < 0.0015); /* 1mm 반올림 */ }); for (const x of P.slice(0, 4)) L.push('형식 검사가 값을 바꿈 ' + x); } return L; };
   /* 집 밖: 기기는 제 방 안, 가구는 집 둘레 0.6m 안 */
   MK.out = (D) => { const R = (D.rooms || []).flatMap((r) => r.rects), o = {}; if (!R.length) return o; const bx = [Math.min(...R.map((q) => q[0])), Math.min(...R.map((q) => q[1])), Math.max(...R.map((q) => q[2])), Math.max(...R.map((q) => q[3]))]; const inn = (x, z, q, m) => x >= q[0] - m && x <= q[2] + m && z >= q[1] - m && z <= q[3] + m; (D.devices || []).forEach((v) => { const r = D.rooms.find((r) => r.id === v.r); if (v.p && r && !r.rects.some((q) => inn(v.p[0], v.p[1], q, 0.31))) o['dev ' + v.e] = J(v.p.slice(0, 2)); }); (D.furniture || []).forEach((f, i) => { if (!inn(f.x, f.z, bx, 0.6)) o['fur ' + (f.id || '') + f.k + (f.o ? 'door' : '')+ '#' + J([f.w, f.d, f.nm || '', f.c || ''])] = J([f.x, f.z]); }); return o; };
 })();

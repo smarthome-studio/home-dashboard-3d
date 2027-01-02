@@ -86,7 +86,7 @@ class Walk:
             elif k=='ctl': op['_l']=p.evaluate(CTL,[op['i'],op['v']]); op['pas']=False
             elif k=='backup':
                 t=p.evaluate("JSON.stringify(ed.c,null,1)"); p.evaluate("MK.yes=true"); p.locator('input[type=file][aria-label="백업 파일"]').set_input_files({'name':'home-dashboard-3d-backup.json','mimeType':'application/json','buffer':t.encode()}); settle(p,350)
-                r=p.evaluate("(t)=>{const a=JSON.parse(t),b=ed.c;return [MK.paths(a,b).filter(x=>!/^\\/(walls|plan)/.test(x)).slice(0,5),ed.shadowRoot.querySelector('details.ai p[role=status]')?.textContent||'',MK.dlg.slice(-1)]}",t)
+                r=p.evaluate("(t)=>{const a=JSON.parse(t),b=ed.c,I=a.info;if(I?.sys){/* 항목이 없는 내 카드는 빠지고 그렇다고 알려 줌 */const E=new Set(I.sys.filter(g=>!g.r?.length).map(g=>g.id));if(E.size){I.sys=I.sys.filter(g=>!E.has(g.id));if(!I.sys.length)delete I.sys;if(I.tab){I.tab=I.tab.filter(k=>!E.has(k))}}}return [MK.paths(a,b).filter(x=>!/^\\/(walls|plan)/.test(x)).slice(0,5),ed.shadowRoot.querySelector('details.ai p[role=status]')?.textContent||'',MK.dlg.slice(-1)]}",t)
                 if r[0] or not r[2]: return ['백업을 받아 그대로 불러오면 달라지거나 아무 일도 없음: '+json.dumps(r,ensure_ascii=False)[:500]]
             elif k in('aipaste','aibad'):
                 t=p.evaluate("JSON.stringify(ed.c)") if k=='aipaste' else random.Random(op['i']).choice(['rooms: [','{"rooms":[]}','rooms:\n - id: a\n   name: x\n   rects: [[0,0,NaN,3]]','{"views":[]}','- a\n- b','{"rooms":[{"id":"a","name":"x","rects":[[0,0,3,3]]}],"devices":[{"e":"light.living","r":"nope"}]}','{"rooms":[{"id":"__proto__","rects":[[0,0,1,1]]}]}',''])
